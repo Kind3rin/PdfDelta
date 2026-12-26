@@ -106,7 +106,9 @@ async function validate(page, bytes, numbers, task) {
   assert(pages.every(item => item.header), 'Intestazione assente');
   if (task === 'compress') assert(pages[0].photo, 'Immagine assente');
   if (task === 'sign') {
-    assert.match(pages[0].text, /Ada Esempio/);
+    // The former editor wrote the name as text. Studio stamps a transparent
+    // image instead. The ink check below reads the exported PDF in both cases.
+    if (baseline) assert.match(pages[0].text, /Ada Esempio/);
     assert(pages[0].ink && !pages[1].ink, 'Firma non visibile o sulla pagina errata');
   }
   return pages.map(item => item.text);
@@ -183,9 +185,10 @@ async function journey(browser, origin, files, kind, scenario, capture) {
     const directSplit = task === 'split' && !baseline;
     const usesTool = !shortcut && !directSplit && task !== 'sign' && !(task === 'merge' && !baseline);
     await control(usesTool ? '#runTool:enabled' : directSplit ? '#splitDialog[open]' :
-      task === 'sign' ? '#editorInkCanvas' : '#wsExport:enabled').waitFor();
+      task === 'sign' ? (baseline ? '#editorInkCanvas' : '#studioSheet[aria-busy=false]') : '#wsExport:enabled').waitFor();
     await screenshot('opened');
     if (task === 'extract' && shortcut) {
+      if (!baseline) await press('#studioPages','Pagine');
       await press('[data-position="1"]', 'Pagina 2');
       await press('[data-position="2"]', 'Pagina 3');
     } else if (task === 'extract') await fill('[data-option="ranges"]', '2-3');
@@ -193,14 +196,20 @@ async function journey(browser, origin, files, kind, scenario, capture) {
       if (baseline) await fill('[data-option="ranges"]', '1-2;3-4;5-6');
       else await fill('#splitCount', '2');
     }
-    if (task === 'sign') {
+    if (task === 'sign' && !baseline) {
+      await press('#studioSign', 'Firma');
+      await press('#studioSignatureType', 'Digita il nome');
+      await fill('#studioSignatureName', 'Ada Esempio');
+      await press('#studioSignatureConfirm', 'Inserisci firma');
+      await control('#studioSelection').waitFor();
+    } else if (task === 'sign') {
       await press('[data-editor-mode="signature"]', 'Firma');
       await fill('#editorTextInput', 'Ada Esempio');
       await press('#editorInkCanvas', 'Posiziona firma');
       await control('#editorUndoInsertion:enabled').waitFor();
       await press('#editorSave', 'Applica modifiche');
     }
-    if (task !== 'split' && (usesTool || task === 'sign')) {
+    if (task !== 'split' && (usesTool || (baseline && task === 'sign'))) {
       if (usesTool) await press('#runTool', 'Applica strumento');
       const title = { merge: /unito\.pdf/i, extract: /estratto\.pdf/i, compress: /compresso\.pdf/i, sign: /firmato\.pdf/i }[task];
       await control('#wsTitle').filter({ hasText: title }).waitFor();

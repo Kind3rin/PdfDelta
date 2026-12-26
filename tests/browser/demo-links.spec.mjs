@@ -31,6 +31,9 @@ test('demo links open only built-in examples and leave processing to the visitor
   await expect(page.locator('[data-page]')).toHaveCount(3);
   await expect(page.locator('#wsExport')).toBeEnabled();
   await page.goto(link('firma'));
+  await expect(page.locator('#studioNum')).toHaveText('1 di 3');
+  await page.locator('#studioPages').click();
+  await page.locator('[data-flow-tool="edit-pdf"]').click();
   await expect(page.locator('#editorPageInfo')).toHaveText('1 / 3');
   await page.goto(link('oscuramento'));
   await expect(page.locator('#redaction')).toBeVisible();

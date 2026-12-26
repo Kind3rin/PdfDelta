@@ -197,6 +197,13 @@ async function checkViewport(browser, width, height) {
   await page.locator('#compressionDialog[data-state=miss] .compression-preview[data-ready]').waitFor();
   await inspect(page, 'Limite superato');
   await load('/?demo=firma');
+  await page.locator('#studioSheet[aria-busy="false"]').waitFor();
+  await page.locator('#studioSign').click();
+  await page.locator('#studioSignatureType').click();
+  await inspect(page, 'Firma sulla pagina');
+  await page.keyboard.press('Escape');
+  await page.locator('#studioPages').click();
+  await page.locator('[data-flow-tool="edit-pdf"]').click();
   await page.locator('#editorPageInfo', { hasText: '1 / 3' }).waitFor();
   await inspect(page, 'Editor');
   await load('/?demo=confronto');

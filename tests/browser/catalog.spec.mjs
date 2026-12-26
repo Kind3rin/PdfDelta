@@ -66,6 +66,9 @@ test('create a blank PDF without an upload and download the requested page count
 test('contextual example applies the chosen tool, resumes and resets without stale pages', async ({ page }) => {
   await page.locator('[data-home-tool="edit-pdf"]').click();
   await page.locator('#wsDemo').click();
+  await expect(page.locator('#studioNum')).toHaveText('1 di 3');
+  await page.locator('#studioPages').click();
+  await page.locator('[data-flow-tool="edit-pdf"]').click();
   await expect(page.locator('#editorPageInfo')).toHaveText('1 / 3');
   await expect(page.locator('#wsExport')).toBeHidden();
   await page.locator('#flowBack').click();
