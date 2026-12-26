@@ -4,6 +4,8 @@
 
 Durante il rilascio su Vercel una richiesta al nuovo modulo iniziale ha ricevuto un 404 temporaneo con la stessa regola di cache annuale dei file validi. Nella [prova locale](docs/HOSTING-HEADERS.md) Chromium conservava l’errore anche dopo **Riprova**. La nuova regola chiede di ricontrollare la risorsa. Il test usa la cache HTTP del browser e lo stesso link con parametro di tracciamento. Rimane da verificare il caso su telefono fisico.
 
+Sul runner Linux, WebKit modifica gli spazi nel nome del download della guida illustrata. Il [controllo dei nomi](docs/BROWSER-VERIFICATION.md#nome-del-pdf-su-webkit-per-linux) distingue il titolo nell’app dalla proposta del browser.
+
 ## 2.12.0 · Il documento su schermo stretto
 
 Il [nuovo catalogo](docs/DESIGN.md) distingue i quattro strumenti più comuni, offre una vista compatta e accetta ricerche in italiano. Puoi indicare il peso massimo dell’allegato direttamente nella ricerca. La scelta dei file è disponibile anche mentre si prepara il motore.

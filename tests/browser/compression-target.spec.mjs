@@ -19,8 +19,17 @@ async function start(page, demo = false) {
   });
 }
 async function download(page) {
+  await page.evaluate(() => {
+    window.requestedName = null;
+    window.addEventListener('pdfdelta-output', event => { window.requestedName = event.detail.filename; }, { once: true });
+  });
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#ctDownload').click()]);
-  return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) };
+  const name = await page.evaluate(() => window.requestedName);
+  // WebKitGTK substitutes underscores on disk. Check the original name in
+  // the app and the browser's filename separately, as for split downloads.
+  const webkitGTK = process.platform === 'linux' && page.context().browser().browserType().name() === 'webkit';
+  expect(file.suggestedFilename()).toBe(webkitGTK ? name.replaceAll(' ', '_') : name);
+  return { name, bytes: await readFile(await file.path()) };
 }
 
 test('illustrated demo compares both pages, downloads locally, applies once and restores the original', async ({ page }) => {

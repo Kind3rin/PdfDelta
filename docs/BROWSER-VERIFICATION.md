@@ -50,6 +50,10 @@ node verify-local.js pages
 
 Il primo comando serve la build locale. I due successivi aprono i siti pubblici in profili temporanei, identificano la versione dal percorso del worker e usano i file sintetici degli stessi controlli. I rapporti separati in `dist/verification/` elencano gli output validati. Una richiesta HTTP osservata fuori dal sito o con metodo diverso da GET fa fallire la prova. Per provare aggiornamento e riapertura senza rete sono disponibili `npm run test:upgrade` e `npm run test:published`.
 
+## Nome del PDF su WebKit per Linux
+
+Nel [controllo mobile su Linux](https://github.com/Kind3rin/PdfDelta/actions/runs/51926622758/job/160545962791), WebKitGTK ha suggerito `Atlante_alpino-compresso.pdf` al posto di `Atlante alpino-compresso.pdf`. La prova di compressione ora legge il nome originale dall’evento `pdfdelta-output`, controlla il nome suggerito dal browser e riapre il file. Solo nel controllo del nome suggerito da WebKit su Linux si sostituiscono gli spazi con trattini bassi, come nella prova di divisione.
+
 ## Orientamento delle foto
 
 Una prova usa un JPEG con orientamento EXIF 6 e un commento identificabile. Il file scaricato deve contenere una sola immagine da 1.000 × 750 pixel con il segno rosso alle coordinate previste e la carta bianca sull'altro lato. Il test estrae il JPEG incorporato con pdf-lib, lo decodifica a grandezza naturale e controlla i pixel. Con PDF.js controlla che la pagina lo disegni una volta, a pieno formato, senza ulteriore rotazione. Il nome della foto e il commento devono essere assenti.
