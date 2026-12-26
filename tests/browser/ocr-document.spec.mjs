@@ -35,6 +35,9 @@ test('OCR corrects a word in text and PDF while preserving the original pixels a
   await page.locator('#ocrStart').click();
   await expect(page.locator('#ocrApply')).toBeVisible({ timeout: 35000 });
   await expect(page.locator('#ocrWords')).toContainText('Venezia');
+  await expect.poll(() => view.evaluate(v =>
+    v.querySelector('canvas').getBoundingClientRect().top >= document.querySelector('#ocr header').getBoundingClientRect().bottom - 1
+  )).toBe(true);
   const number = page.locator('#ocrWords button.uncertain').first();
   await number.click();
   await expect(page.locator('#ocrEdit canvas')).toBeVisible();

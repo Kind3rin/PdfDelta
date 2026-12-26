@@ -42,6 +42,7 @@
   .ocr-body { display: block }
   .ocr-source { padding: 12px 12px 6px; gap: 6px }
   .ocr-view { height: clamp(120px, 25dvh, 290px) }
+  #ocr:has(#ocrResult:not([hidden])) .ocr-view { height: clamp(100px, 20dvh, 200px) }
   .ocr-options { padding: 16px 18px max(16px, env(safe-area-inset-bottom)); gap: 12px }
   .ocr-options h3 { font-size: 18px }
   #ocr .ocr-options p { margin: 8px 0; font-size: 13px }

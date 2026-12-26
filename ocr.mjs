@@ -179,6 +179,7 @@ export async function openOcr(file, { onApply }) {
     const number = pages[index];
     $('ocrPrev').disabled = index === 0;
     $('ocrNext').disabled = index === pages.length - 1;
+    panel.querySelector('.ocr-pager').hidden = reader.numPages === 1;
     $('ocrPage').textContent = 'Pagina ' + number + ' di ' + reader.numPages;
     if (entries) showResult(entries[index]);
     wordBox.inert = true;
@@ -251,7 +252,7 @@ export async function openOcr(file, { onApply }) {
     status([scanned && (scanned === 1 ? '1 pagina riconosciuta' : scanned + ' pagine riconosciute'), existing && 'Già leggibili ' + existing, empty && 'Senza testo ' + empty].filter(Boolean).join(' · '));
     void display();
     wordBox.focus({ preventScroll: true });
-    scope.scrollIntoView({ block: 'nearest' });
+    panel.scrollTop = 0;
   });
   $('ocrReset').onclick = () => {
     entries = undefined;
