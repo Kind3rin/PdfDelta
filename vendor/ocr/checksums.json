@@ -1,0 +1,10 @@
+{
+  "LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+  "NOTICE.txt": "daa1269ed67bcac469f5c230a18b8e4c26fab6c43a8b4430f8e978fa4a199ea5",
+  "eng.traineddata.gz": "b130d16b69e3888bc099133991a50a5b50e1da0e3ff6ca31a5496fab0fb386c3",
+  "ita.traineddata.gz": "3457bc424f0e02ffc01f4f82832613bffb1458b6d2ebdd87cfaa7741e4cf7670",
+  "tesseract-core-simd-lstm.js": "e48e2f02ddae3716c8dd24bf41cd290d4efa96892d689cdc4013c2545d63f469",
+  "tesseract-core-simd-lstm.wasm": "34e8d50cac216427d86bf397d610fdd9f49492539bbcdfbfccc4eda20c810bea",
+  "worker.min.js": "f954f2fe273d5bcc23f23bf7e2d7af95212402478f4dfa0c16acae4a3326f1b8",
+  "worker.min.js.LICENSE.txt": "45f54171aeaa1d10c0c1a66f374b7bba1f02472b1487fbe892eec04f840002ac"
+}

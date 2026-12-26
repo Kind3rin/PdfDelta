@@ -30,3 +30,9 @@ Questo software si basa in parte sul lavoro dell'Independent JPEG Group.
 Licenze, NOTICE, provenienza e checksum in qpdf/. Patch del limite heap a 512 MiB
 registrata nel manifest e riproducibile con scripts/vendor-qpdf.mjs. Nessun CDN
 runtime; nessun documento inviato a servizi esterni.
+
+## Riconoscimento del testo
+
+Tesseract.js 7.0.0, tesseract.js-core 7.0.0 e tessdata_fast 4.1.0 per italiano
+e inglese, distribuiti con licenza Apache-2.0. Il browser richiede il motore
+e le lingue al primo utilizzo. [Licenze, modifiche e riproduzione](ocr/README.md).
