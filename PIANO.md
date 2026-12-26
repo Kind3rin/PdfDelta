@@ -1,5 +1,25 @@
 # PdfDelta — piano di prodotto
 
+## 2.1.0 · Lavorare su più documenti e sulle scansioni
+
+Le [prove sui lotti](MARKET_ANALYSIS.md) verificano unione di 30 file e
+compressione di 50 PDF con pulizia dei metadati. I risultati restano separati
+anche partendo dal documento aperto. Le anteprime condividono un worker
+PDF.js che viene chiuso al termine della sessione.
+
+- [OCR e correzioni](docs/OCR-QUALITY.md) con italiano e inglese, ricerca
+  nel lettore, orientamento automatico fino a 8° sul solo input del motore.
+- Oscuramento manuale con anteprima della copia rasterizzata. Test sui pixel,
+  sul testo nascosto, su annotazioni, campi, allegati e metadati.
+- [Output di 77 strumenti](docs/OUTPUT-VERIFICATION.md) e
+  [percorsi nei browser](docs/BROWSER-VERIFICATION.md).
+
+Le priorità successive sono documenti con immagini e testo misto, misure di
+memoria su scansioni lunghe, layout Office complessi e accessibilità.
+Restano aperte le prove su telefoni fisici e il confronto con utenti alle
+prime armi descritto nella fase 2. Le sezioni datate descrivono le versioni
+precedenti.
+
 ## 2.0.1 · Avvio dai link condivisi
 
 Riprodotto il blocco all'avvio con una cache della versione `f49519c` e la
@@ -55,7 +75,7 @@ Il vantaggio da costruire: apri documenti, organizza le pagine, applica operazio
 successive, verifica il risultato, esporta. Nessun caricamento ripetuto a ogni
 strumento. Il numero di card non misura la qualità.
 
-## Confronto verificato
+## Confronto storico prima della 2.0
 
 Fonti ufficiali consultate il 2026-09-05:
 - https://www.ilovepdf.com/features
@@ -85,14 +105,14 @@ La firma disegnata attuale non equivale a un servizio di firma digitale.
 - [ ] Separare catalogo, motore PDF, stato e UI dall'attuale `app.js` monolitico.
   Catalogo, motore e modello workspace estratti; handler storici ed editor ancora in app.js.
 - [x] Riaprire gli output PDF/ZIP/DOCX nei test e verificarne contenuto e struttura.
-  Tutti i 74 strumenti attivi hanno un caso sintetico. Validazione PDF/ZIP/DOCX/immagini e controlli semantici mirati; varianti, corpus complesso e tutti i report restano da ampliare.
+  Tutti i 77 strumenti attivi hanno un caso sintetico. Validazione PDF/ZIP/DOCX/immagini e controlli semantici mirati; varianti, corpus complesso e tutti i report restano da ampliare.
 - [x] CI riproducibile, timeout dei test e verifiche Chromium, Firefox e WebKit con viewport desktop e mobile.
   Windows e Linux con Node 22. Prove fisiche su smartphone ancora aperte.
 - [ ] Limiti risorse, rilascio canvas/documenti, file malformati/cifrati e concorrenza.
 - [ ] Verificare header in hosting: `_headers` non configura GitHub Pages.
 
 Uscita: regressioni verdi, dipendenze aggiornate e nessun problema critico noto
-aperto nelle aree verificate. I test riaprono i risultati dei 74 strumenti attivi;
+aperto nelle aree verificate. I test riaprono i risultati dei 77 strumenti attivi;
 non certificano ogni opzione, documento complesso o proprietà semantica dei report.
 
 ## Fase 2 — semplicità e identità visiva
@@ -114,16 +134,17 @@ almeno 90% completamento e 20% tempo in meno sui flussi scelti.
 
 ## Fase 3 — funzioni differenzianti
 
-- [ ] Pipeline e preset locali riutilizzabili, esportabili senza documenti.
-- [ ] Batch con esito per file e recupero dagli errori.
+- [x] Pipeline e preset locali riutilizzabili, esportabili senza documenti.
+- [x] Batch con esito per file e recupero dagli errori.
 - [ ] Prova OCR locale: accuratezza italiano/inglese, memoria, dimensione e offline.
-- [ ] Censura reale verificata su testo, immagini e contenuti nascosti.
+- [x] Censura reale verificata su testo, immagini e contenuti nascosti.
 - [ ] Password e compressione: valutazione motore e licenza prima dell'integrazione.
 - [ ] Corpus sintetico di PDF complessi e benchmark qualità/tempo/memoria.
 
-Funzioni nel catalogo solo dopo prove reali. OCR locale richiede una prova tecnica
-e l'allineamento della policy attuale: non è assunto impossibile solo perché
-il budget cloud è zero. Office fedele resta un problema tecnico da risolvere.
+L'OCR locale è disponibile. L'italiano è stato misurato su una lettera sintetica.
+Per l'inglese sono disponibili prove funzionali. Occorre ampliare il campione
+per entrambe le lingue e misurare il picco di memoria su più dispositivi.
+La fedeltà dei layout Office rimane un problema tecnico aperto.
 
 ## Fase 4 — portfolio e distribuzione
 

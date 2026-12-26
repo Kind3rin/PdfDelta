@@ -1,88 +1,62 @@
-# PdfDelta - Market analysis
+# Quanti documenti si possono elaborare gratis?
 
-Data: 2026-06-12.
+**PdfDelta 2.1 · 26 dicembre 2026**. Unire 30 documenti e preparare
+50 allegati separati per la posta sono due casi riproducibili senza account.
+I file di prova vengono generati localmente.
 
-## Obiettivo
-
-Competere con i portali PDF online offrendo un'alternativa gratuita, moderna e local-first:
-
-- nessun paywall;
-- nessun upload file;
-- nessun account;
-- nessun costo nascosto per noi;
-- monetizzazione futura solo ADS/sponsor discreti.
-
-## Competitor principali
-
-| Competitor | Modello | Limite/opportunita |
+| Operazione in una volta | PdfDelta, prova completata | iLovePDF Basic, limite pubblicato |
 | --- | --- | --- |
-| iLovePDF | Free limitato + Premium | Il piano free processa un numero limitato di documenti; Premium sblocca uso illimitato, desktop/mobile, niente ADS e supporto prioritario. |
-| Smallpdf | Free limitato + Pro | Free con download/accesso limitato; Pro sblocca strumenti illimitati, OCR, AI e mobile. |
-| PDF24 | Free con ADS | Molto forte: dichiara strumenti gratuiti senza limiti artificiali e usa ADS. Pero i tool online elaborano su server; offline richiede app desktop. |
-| Sejda | Free con limiti | Online free limitato a documenti fino a 200 pagine o 50 MB e 3 task/ora. |
+| Unire PDF | 30 PDF in ordine in un unico download | 25 file |
+| Comprimere PDF | 50 PDF compressi singolarmente in uno ZIP | 2 file |
+| Salvare una sequenza | Modelli locali personalizzabili, con importazione ed esportazione JSON | Workflows esclusi dal piano Basic |
 
-## Posizionamento vincente
+I valori per iLovePDF provengono dalle sezioni sulle dimensioni dei lotti e
+sulle funzioni incluse della [tabella ufficiale dei piani](https://www.ilovepdf.com/pricing).
+I valori di PdfDelta descrivono i lotti verificati. L'unione è soggetta ai
+limiti della sessione di 1.000 pagine e 200 MiB complessivi, con un massimo
+di 100 MiB per file. Le automazioni accettano fino a 50 file alla volta,
+con limiti di 200 MiB sugli ingressi e sui risultati. La memoria disponibile
+sul dispositivo può ridurre la capacità effettiva.
 
-PdfDelta non deve copiare iLovePDF. Deve posizionarsi cosi:
+## Come ripetere la prova
 
-1. Gratis vero: nessun piano premium.
-2. Privacy-first: elaborazione nel browser quando tecnicamente possibile.
-3. Zero upload come default.
-4. Nessuna carta, nessun account, nessun trial.
-5. ADS futuri solo se non bloccano funzioni.
-6. Trasparenza: tool impossibili a costo zero segnalati chiaramente.
-7. Editor visuale per compilazione e firma senza upload.
+```sh
+npm ci
+npm run test:browsers:install -- chromium
+npm run benchmark:free
+```
 
-## Perche gli utenti dovrebbero scegliere PdfDelta
+[Lo script](scripts/benchmark-free.mjs) crea 50 file da una pagina con un
+identificativo distinto, titolo, autore e lo stesso PNG sintetico di 600 × 400 px.
+Apre l'app locale, consente solo richieste GET alla stessa origine e usa i
+comandi visibili. Riapre i download con PDF.js, verifica ordine e testo e
+campiona un pixel colorato nell'immagine di ogni pagina. Per lo ZIP controlla
+anche CRC, nomi, riduzione di ogni file e assenza di titolo e autore con pdf-lib.
 
-- iLovePDF e Smallpdf spingono upgrade.
-- Sejda ha limiti orari/pagine/file.
-- PDF24 e forte sul gratis, ma online usa server e l'esperienza e piu classica.
-- PdfDelta puo vincere su UI moderna, privacy locale e nessuna frizione.
+| Esecuzione Chromium 153.0.8010.12 | Unione di 30 file | Pulizia metadati e compressione di 50 file |
+| --- | ---: | ---: |
+| Desktop 1440 × 1000 | 3,215 s | 12,982 s |
+| Pixel 7 simulato sullo stesso PC | 2,821 s | 13,418 s |
 
-## Cosa non fare
+Tempi di una singola esecuzione per profilo su Windows, NVIDIA RTX Spark N1X.
+Partono dalla selezione dei file e terminano con la lettura del download,
+a pagina già aperta. Altre prove giravano in parallelo. Le verifiche successive
+dei contenuti sono escluse. Le 30 anteprime condividono un solo worker PDF.js.
 
-- Non promettere OCR/AI gratis se richiede API pagate.
-- Non usare server per conversioni Office se genera costi.
-- Non nascondere limiti tecnici.
-- Non mettere ADS invasivi sopra la dropzone o prima del download.
-- Non chiedere login per strumenti base.
+Il modello *Invio via email* ha ridotto il totale da **14.993.342** a
+**3.157.122 byte**. Lo ZIP pesa 3.164.044 byte. Il rumore del PNG è
+particolarmente comprimibile con perdita. Un PDF già ottimizzato può mantenere
+le stesse dimensioni. Il controllo dei pixel rileva un'immagine mancante,
+senza misurarne la qualità percepita.
 
-## Strategia feature
+## Dove il confronto resta aperto
 
-### Fase 1: completa, gratis, locale
+- [Smallpdf](https://smallpdf.com/pricing) indica download limitati nel piano gratuito. PdfDelta non applica quote giornaliere.
+- [PDF24](https://tools.pdf24.org/en/) offre elaborazione sul server per il web e un programma installabile per l'uso offline. PdfDelta elabora i file nel browser, anche senza rete dopo il caricamento delle risorse necessarie.
+- [BentoPDF](https://www.bentopdf.com/) offre uso offline, automazioni e modifica del testo esistente. Su PdfDelta l'editor permette di aggiungere testo e firme. Le correzioni OCR riguardano il livello ricercabile della scansione.
 
-- Merge, mixed PDF/image merge, interleave, split, split by ranges, text marker splitting, blank-page separator splitting, odd/even splitting, extract, remove, reorder, duplicate, reverse, rotate, blank-page insertion.
-- Blank PDF creation.
-- Margins, print-safe scaling, crop, crop marks, auto-trim, page-size normalization, N-up, booklet, poster tiling, blank-page removal, orientation/page-size splitting and duplicate removal.
-- Images to PDF, TXT to PDF.
-- PDF to TXT/Markdown/Word text DOCX from selectable text, PDF to PNG/JPG/WebP/social presets, long JPG and preview contact sheets.
-- Visual PDF editor for fill/sign/draw, watermark, cover pages, image/logo stamping, file-name stamping, letterhead templates, page numbers, Bates numbering, header/footer, text signature, QR stamping, form flattening.
-- Metadata read/write/clean, annotation/action/attachment cleanup and attachment insertion, raster sanitization, scan compression/enhancement and grayscale raster output.
-- Text/visual compare, word count, queue and document reports, text-based page filtering and audit base.
-
-### Fase 2: crescita organica
-
-- Pagine SEO per ogni strumento.
-- Esempi e micro-copy chiari.
-- FAQ: "i miei file vengono caricati?" -> "No".
-- PWA installabile.
-- Preferiti e preset workflow in localStorage.
-
-### Fase 3: ADS senza paywall
-
-- Solo dopo traffico reale.
-- Un banner sopra footer o lato desktop.
-- Nessun interstitial.
-- Nessun download bloccato da annuncio.
-
-## Fonti
-
-- iLovePDF pricing: https://www.ilovepdf.com/pricing
-- Smallpdf pricing: https://smallpdf.com/pricing
-- Smallpdf support/free limits: https://smallpdf.com/support
-- PDF24 tools: https://tools.pdf24.org/en/
-- Sejda editor limits: https://www.sejda.com/pdf-editor
-- Cloudflare Pages free: https://pages.cloudflare.com/
-- Cloudflare Pages limits: https://developers.cloudflare.com/pages/platform/limits/
-- Cloudflare static asset requests: https://developers.cloudflare.com/pages/functions/pricing/
+Il confronto riguarda funzioni e limiti pubblicati. Nessun PDF è stato inviato
+ad altri servizi. I tempi misurati sono solo quelli di PdfDelta. Restano da
+confrontare fedeltà dei layout Office, qualità di compressione, precisione su
+scansioni reali, consumo di memoria e facilità d'uso su telefoni fisici.
+Il [piano](PIANO.md) descrive la prova con persone alla prima esperienza.

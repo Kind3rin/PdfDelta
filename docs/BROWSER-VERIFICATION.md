@@ -1,22 +1,26 @@
 # Verifica dei flussi nel browser
 
-Il 26 dicembre 2026 la suite locale su Windows ha completato **150 prove su 150**. Ogni motore ha eseguito gli stessi 25 casi in due dimensioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.1 comprende **252 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 25/25 | 25/25 |
-| Firefox | 25/25 | 25/25 |
-| WebKit | 25/25 | 25/25 |
+| Chromium | 42 casi | 42 casi |
+| Firefox | 42 casi | 42 casi |
+| WebKit | 42 casi | 42 casi |
 
 ## Cosa viene controllato
 
+- OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
+- Ricerca di parole e frasi con accenti, anche dopo aver riordinato le pagine. Il percorso completo dalla scansione al PDF riaperto e ricercabile viene controllato in Chromium desktop.
+- Oscuramento e controllo della copia, dati nascosti, pixel e ripristino in caso di errore.
+- Modelli JSON e automazioni su più sorgenti, errori parziali, interruzione, ripresa, separazione delle modifiche e verifica degli ZIP.
 - Ricerca, preferiti, tema, esempio e creazione senza file iniziale.
 - Importazione, errori recuperabili, tutela della sessione e riapertura di un download reale.
 - Selezione, ordine, rotazioni, duplicazione, anteprima, confronto e riciclo delle miniature.
 - Testo e firme dopo il trascinamento. La prova con due sorgenti verifica che firmare il secondo foglio conservi anche il primo.
 - Compressione, risparmio effettivo, conservazione del testo nel caso automatico, alternativa raster, interruzione e nomi duplicati negli archivi.
 
-I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente i 74 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
+I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente i 77 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
 
 ## Limiti
 

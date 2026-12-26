@@ -2,35 +2,81 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "PdfDelta | Documenti sul dispositivo",
-    "subtitle": "Dai file alla copia finale, nel browser. Solo tema e preferiti si sincronizzano con l’account.",
+    "title": "PdfDelta 2.1 · Dal file alla copia",
+    "subtitle": "Nel browser puoi cercare, riconoscere e oscurare il testo. Con l’account condividi tra dispositivi solo tema e preferiti.",
+    "output": "pdfdelta.html",
+    "locale": "it",
+    "feedback_links": false,
     "quality_profile": "standard",
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "File locali"
+        },
+        "frontend": {
+          "label": "Interfaccia"
+        },
+        "backend": {
+          "label": "Logica locale"
+        },
+        "database": {
+          "label": "Stato locale"
+        },
+        "cloud": {
+          "label": "Servizi esterni"
+        }
+      }
+    },
     "views": [
-      {"id":"edit","label":"Dal file al download","focus":["files","flow","workspace","engine","output"],"note":"Il coordinatore mantiene l’ordine dei file. Il download conserva il documento corrente oppure copia le pagine modificate."},
-      {"id":"history","label":"Anteprime e cronologia","focus":["workspace","history","reader","engine","worker"],"note":"Le miniature vicine allo schermo vengono disegnate per prime. Il lettore rispetta ordine e rotazione correnti."},
-      {"id":"tools","label":"Modifiche e compressione","focus":["flow","tools","editor","compression","progress"],"note":"Gli strumenti ricevono le pagine correnti. La compressione automatica interviene sulle immagini compatibili e scarta il risultato se non è più piccolo."},
-      {"id":"delivery","label":"Distribuzione e preferenze","focus":["hosting","cache","home","preferences","account"],"note":"Una cartella per versione tiene insieme stili e moduli anche durante gli aggiornamenti. I documenti restano nella scheda."}
-    ]
+      {"id":"edit","label":"Pagine e cronologia","focus":["files","flow","workspace","history","engine","output"],"note":"Puoi modificare ordine e rotazione. Il download conserva i byte originali se le pagine coincidono con una singola sorgente."},
+      {"id":"search","label":"Ricerca e scansioni","focus":["history","reader","ocr","ocrWorker","languages"],"note":"Il lettore cerca nelle pagine correnti. Per una scansione puoi avviare l’OCR, correggere le parole e creare un PDF ricercabile."},
+      {"id":"redact","label":"Oscuramento dei dati","focus":["redaction","review","output","engine"],"note":"Seleziona le aree e controlla la copia. Tutte le pagine diventano immagini prive del testo originale selezionabile."},
+      {"id":"recipes","label":"Automazioni su più PDF","focus":["presets","workflow","compression","engine","output"],"note":"Ogni PDF segue la stessa sequenza. Puoi riprovare un singolo file o scaricare le copie riuscite in un archivio ZIP."},
+      {"id":"delivery","label":"Risorse offline e account","focus":["hosting","cache","home","preferences","account"],"note":"La cache installa l’app. Il worker OCR e le lingue si caricano al bisogno. I modelli di automazione restano nel browser."}
+    ],
+    "translations": {
+      "page.title": "Architettura di {title}",
+      "node.context.architecture": "Componente",
+      "node.focus": "Evidenzia {label}",
+      "node.focus.detail": "Evidenzia {label}, {detail}",
+      "legend.title": "Legenda",
+      "viewer.toolbar.actions": "Azioni del diagramma",
+      "viewer.present.present": "Presenta",
+      "viewer.export.button": "Esporta",
+      "viewer.theme.dark": "Scuro",
+      "viewer.theme.light": "Chiaro",
+      "viewer.nav.zoomOut": "Riduci",
+      "viewer.nav.zoomIn": "Ingrandisci",
+      "viewer.nav.reset": "Ripristina vista",
+      "viewer.guide.title": "Esplora la mappa"
+    }
   },
   "components": [
-    {"id":"hosting","type":"cloud","label":"Hosting statico","sublabel":"Pages o Vercel","pos":[30,20],"size":[180,64]},
-    {"id":"cache","type":"database","label":"Cache dell’app","sublabel":"sw.js","pos":[260,20],"size":[180,64]},
-    {"id":"home","type":"frontend","label":"Catalogo e ricerca","sublabel":"home.mjs · icons.mjs","pos":[490,20],"size":[180,64]},
-    {"id":"preferences","type":"frontend","label":"Tema e preferiti","sublabel":"account-preferences.mjs","pos":[720,20],"size":[180,64]},
-    {"id":"account","type":"cloud","label":"Account facoltativo","sublabel":"Google · Supabase","pos":[950,20],"size":[180,64]},
-    {"id":"demo","type":"frontend","label":"Esempio locale","sublabel":"demo.mjs","pos":[30,160],"size":[180,64]},
-    {"id":"files","type":"external","label":"File in memoria","sublabel":"PDF · JPG · PNG · TXT","pos":[260,160],"size":[180,64]},
-    {"id":"flow","type":"frontend","label":"Flusso dei file","sublabel":"workspace-flow.mjs","pos":[490,160],"size":[180,64]},
-    {"id":"tools","type":"frontend","label":"Strumenti","sublabel":"app.js · tool-catalog.mjs","pos":[720,160],"size":[180,64]},
-    {"id":"editor","type":"frontend","label":"Compila e firma","sublabel":"editor-*.mjs","pos":[950,160],"size":[180,64]},
-    {"id":"reader","type":"frontend","label":"Zoom e confronto","sublabel":"workspace-reader.mjs","pos":[30,300],"size":[180,64]},
-    {"id":"history","type":"database","label":"Cronologia in RAM","sublabel":"workspace-model.mjs","pos":[260,300],"size":[180,64]},
-    {"id":"workspace","type":"frontend","label":"Pagine e miniature","sublabel":"workspace.mjs","pos":[490,300],"size":[180,64]},
-    {"id":"compression","type":"backend","label":"Compressione locale","sublabel":"pdf-compress.mjs","pos":[720,300],"size":[180,64]},
-    {"id":"progress","type":"frontend","label":"Stato e annullamento","sublabel":"tool-progress.mjs","pos":[950,300],"size":[180,64]},
-    {"id":"worker","type":"backend","label":"Worker nel browser","sublabel":"PDF.js · qpdf WASM","pos":[260,440],"size":[180,64]},
-    {"id":"engine","type":"backend","label":"Motore locale","sublabel":"pdf-engine.mjs · pdf-lib","pos":[490,440],"size":[180,64]},
-    {"id":"output","type":"external","label":"Scarica PDF","sublabel":"Tutto o selezione","pos":[720,440],"size":[180,64]}
+    {"id":"hosting","type":"cloud","label":"Hosting statico","sublabel":"Pages o Vercel","pos":[30,20],"size":[180,64],"explanation":"La build assegna ai moduli e alle librerie un percorso legato al contenuto. Le pagine e il service worker mantengono URL stabili."},
+    {"id":"cache","type":"database","label":"Cache dell’app","sublabel":"sw.js","pos":[260,20],"size":[180,64],"explanation":"L’installazione richiede 254 URL. Altri cinque file di Tesseract sono ammessi su richiesta. I PDF restano fuori dalla cache."},
+    {"id":"home","type":"frontend","label":"Catalogo strumenti","sublabel":"home.mjs · icons.mjs","pos":[490,20],"size":[180,64],"explanation":"La ricerca nella home filtra gli strumenti. La ricerca nel lettore trova testo nel PDF corrente."},
+    {"id":"preferences","type":"frontend","label":"Tema e preferiti","sublabel":"account-preferences.mjs","pos":[720,20],"size":[180,64],"explanation":"Il registro locale distingue gli utenti. I modelli di automazione sono salvati separatamente."},
+    {"id":"account","type":"cloud","label":"Account facoltativo","sublabel":"Google · Supabase","pos":[950,20],"size":[180,64],"explanation":"I documenti e le firme rimangono nel browser anche dopo l’accesso."},
+    {"id":"demo","type":"frontend","label":"Esempi locali","sublabel":"PDF e scansione","pos":[30,140],"size":[180,64],"explanation":"Il browser genera la proposta di tre pagine e la scansione di prova per l’OCR."},
+    {"id":"files","type":"external","label":"File in memoria","sublabel":"PDF · JPG · PNG · TXT","pos":[260,140],"size":[180,64],"explanation":"La coda conserva la posizione delle immagini e dei testi mentre il workspace aggiorna le sorgenti PDF."},
+    {"id":"flow","type":"frontend","label":"Flusso dei file","sublabel":"workspace-flow.mjs","pos":[490,140],"size":[180,64],"explanation":"Il coordinatore prepara il documento corrente per gli strumenti interattivi e riapre il risultato solo dopo un’importazione riuscita."},
+    {"id":"tools","type":"frontend","label":"Strumenti","sublabel":"app.js · tool-catalog.mjs","pos":[720,140],"size":[180,64],"explanation":"Il catalogo descrive formati e limiti. I gestori interattivi vengono caricati su richiesta."},
+    {"id":"editor","type":"frontend","label":"Compila e firma","sublabel":"editor-*.mjs","pos":[950,140],"size":[180,64],"explanation":"Le aggiunte conservano una cronologia distinta. La firma digitata o disegnata è grafica."},
+    {"id":"reader","type":"frontend","label":"Lettore e ricerca","sublabel":"workspace-reader.mjs","pos":[30,260],"size":[180,64],"explanation":"Il lettore confronta le pagine e cerca testo in ordine di lettura. Usa fino a dodici pagine di testo in memoria e sovrappone le evidenziazioni al canvas."},
+    {"id":"history","type":"database","label":"Cronologia in RAM","sublabel":"workspace-model.mjs","pos":[260,260],"size":[180,64],"explanation":"Fino a cinquanta modifiche conservano riferimenti alle pagine e alle sorgenti necessarie per tornare indietro."},
+    {"id":"workspace","type":"frontend","label":"Pagine e miniature","sublabel":"workspace.mjs","pos":[490,260],"size":[180,64],"explanation":"Le miniature si disegnano vicino all’area visibile. La selezione permette di esportare solo una parte del documento."},
+    {"id":"compression","type":"backend","label":"Compressione locale","sublabel":"pdf-compress.mjs","pos":[720,260],"size":[180,64],"explanation":"La modalità automatica ricodifica solo le immagini compatibili. Il risultato viene accettato se è più piccolo."},
+    {"id":"progress","type":"frontend","label":"Stato e annullamento","sublabel":"tool-progress.mjs","pos":[950,260],"size":[180,64],"explanation":"Dove previsto, il gestore interrompe il rendering o la creazione dello ZIP. Le finestre interattive gestiscono il proprio annullamento."},
+    {"id":"ocr","type":"frontend","label":"Riconosci testo","sublabel":"ocr.mjs · ocr-document.mjs","pos":[30,380],"size":[180,64],"explanation":"Le pagine già leggibili conservano il testo. scan-geometry.mjs raddrizza la copia da leggere e riporta le parole alle coordinate originali."},
+    {"id":"worker","type":"backend","label":"Worker PDF","sublabel":"PDF.js · qpdf WASM","pos":[260,380],"size":[180,64],"explanation":"Le sorgenti del workspace condividono un worker PDF.js per sessione. qpdf prepara in un worker separato una copia modificabile dei file cifrati apribili senza password."},
+    {"id":"engine","type":"backend","label":"Motore PDF","sublabel":"pdf-engine.mjs · pdf-lib","pos":[490,380],"size":[180,64],"explanation":"Verifica il formato, configura le risorse di PDF.js e limita le dimensioni dei canvas. pdf-lib crea e modifica i documenti."},
+    {"id":"workflow","type":"backend","label":"Automazioni","sublabel":"workflow-model.mjs","pos":[720,380],"size":[180,64],"explanation":"composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte."},
+    {"id":"presets","type":"database","label":"Modelli salvati","sublabel":"JSON · localStorage","pos":[950,380],"size":[180,64],"explanation":"Il salvataggio esplicito conserva fino a venti modelli con nome, operazioni e valori, compresa l’eventuale filigrana."},
+    {"id":"ocrWorker","type":"backend","label":"Worker OCR","sublabel":"ocr-engine.mjs","pos":[30,500],"size":[180,64],"explanation":"Un worker Tesseract.js 7 con WebAssembly SIMD riconosce una pagina alla volta. Alla fine del lavoro o su annullamento il worker viene terminato."},
+    {"id":"languages","type":"database","label":"Lingue su richiesta","sublabel":"Italiano · inglese","pos":[260,500],"size":[180,64],"explanation":"Il service worker può riusare i dati linguistici scaricati nella versione corrente se il browser li conserva."},
+    {"id":"output","type":"external","label":"Download locale","sublabel":"PDF · TXT · ZIP","pos":[490,500],"size":[180,64],"explanation":"I PDF applicati diventano il nuovo documento. Le automazioni offrono anche le singole copie e lo ZIP. L’OCR permette di scaricare il testo."},
+    {"id":"review","type":"frontend","label":"Verifica della copia","sublabel":"Anteprima con PDF.js","pos":[720,500],"size":[180,64],"explanation":"Il browser riapre il PDF generato. Controlla tutte le pagine prima di applicarlo. I dati fuori dalle aree restano leggibili."},
+    {"id":"redaction","type":"backend","label":"Oscura dati","sublabel":"redaction.mjs","pos":[950,500],"size":[180,64],"explanation":"Ogni pagina viene rasterizzata. I pixel selezionati diventano neri prima della compressione. Il nuovo PDF perde campi, allegati, firme digitali e testo selezionabile."}
   ],
   "connections": [
     {"id":"download-shell","from":"hosting","to":"cache","fromSide":"right","toSide":"left"},
@@ -49,11 +95,20 @@
     {"id":"progress-state","from":"compression","to":"progress","fromSide":"right","toSide":"left"},
     {"id":"local-transform","from":"workspace","to":"engine","fromSide":"bottom","toSide":"top","variant":"emphasis"},
     {"id":"render-pages","from":"engine","to":"worker","fromSide":"left","toSide":"right"},
-    {"id":"export","from":"engine","to":"output","fromSide":"right","toSide":"left","variant":"emphasis"}
+    {"id":"export","from":"engine","to":"output","fromSide":"bottom","toSide":"top","variant":"emphasis"},
+    {"id":"activate-ocr","from":"reader","to":"ocr","fromSide":"bottom","toSide":"top"},
+    {"id":"scan-pdf","from":"ocr","to":"worker","fromSide":"right","toSide":"left"},
+    {"id":"recognize","from":"ocr","to":"ocrWorker","fromSide":"bottom","toSide":"top"},
+    {"id":"tessdata","from":"ocrWorker","to":"languages","fromSide":"right","toSide":"left"},
+    {"id":"load-preset","from":"presets","to":"workflow","fromSide":"left","toSide":"right"},
+    {"id":"prepare-batch","from":"workflow","to":"engine","fromSide":"left","toSide":"right"},
+    {"id":"compress-batch","from":"workflow","to":"compression","fromSide":"top","toSide":"bottom"},
+    {"id":"burn-pixels","from":"redaction","to":"review","fromSide":"left","toSide":"right"},
+    {"id":"download-copy","from":"review","to":"output","fromSide":"left","toSide":"right"}
   ],
   "cards": [
-    {"dot":"cyan","title":"Organizzare le pagine","items":["Selezione multipla, rotazione e duplicazione","Anteprime su richiesta e confronto delle modifiche","Esportazione completa o delle sole pagine selezionate"]},
-    {"dot":"emerald","title":"Sul dispositivo","items":["Fino a 100 MB per file e 200 MB per sessione","1.000 pagine e 50 passi di cronologia","La scheda conserva i PDF e le firme fino alla chiusura"]},
-    {"dot":"rose","title":"Limiti","items":["Rasterizzare rende il testo non selezionabile","Ricostruire le pagine può rimuovere i campi e invalidare firme digitali","Il disegno della firma ha solo valore grafico"]}
+    {"dot":"cyan","title":"Testo nelle scansioni","items":["L’OCR interviene sulle pagine senza testo","Puoi correggere le parole prima di applicarle","La scansione visibile rimane invariata"]},
+    {"dot":"emerald","title":"Automazioni locali","items":["Fino a 50 PDF per coda e 200 MiB in ingresso","Un errore non blocca le altre copie","I modelli salvati includono il testo delle filigrane"]},
+    {"dot":"rose","title":"Oscuramento permanente","items":["Ogni pagina diventa un’immagine","Controlla la copia prima di condividerla","L’originale può restare nella cronologia della scheda"]}
   ]
 }

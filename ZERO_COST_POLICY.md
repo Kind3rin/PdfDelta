@@ -37,7 +37,8 @@ Il progetto deve poter vivere a costo assoluto `0`.
 
 ## Policy prodotto
 
-Se una feature richiede server, GPU, modelli AI, storage o librerie native, va marcata come `Bloccato` o `Roadmap`, non simulata.
+Le funzioni che dipendono da servizi a pagamento restano fuori dal catalogo attivo.
+Sono ammessi motori WebAssembly e modelli locali con licenze compatibili, distribuiti come risorse statiche. Per l’OCR l’app scarica solo il motore e le lingue richieste. I documenti e i testi riconosciuti restano nel browser.
 
 Feature privacy-heavy consentite devono girare nel browser. Esempio: la sanitizzazione raster usa rendering locale PDF.js e ricostruzione locale pdf-lib, senza upload o compute server.
 

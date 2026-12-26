@@ -13,7 +13,15 @@
 3. Apri **Compila e firma**, inserisci un testo o disegna una firma, trascinala nella posizione desiderata e applica le modifiche.
 4. Scegli **Scarica PDF**. Puoi riaprire il file per controllare il risultato.
 
-Il catalogo include 74 strumenti. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
+Il catalogo include 77 strumenti. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
+
+## Dalle scansioni alle automazioni
+
+- **Riconosci testo** → **Prova con un esempio**. Avvia il riconoscimento, tocca un numero evidenziato e confrontalo con il ritaglio originale. Puoi correggerlo, esportare un TXT o applicare il testo al PDF. La lente cerca anche nelle pagine appena riconosciute.
+- **Oscura dati**. Disegna le aree da eliminare e controlla la copia prima di applicarla. Ogni pagina viene ricostruita come immagine. Si perdono anche testo selezionabile, campi, link, allegati e firme digitali. L'originale resta nella sessione.
+- **Automazioni**. Aggiungi fino a 50 PDF e scegli *Invio via email* per togliere i metadati e comprimere le immagini compatibili. Puoi modificare e riordinare i passaggi, salvare il modello sul dispositivo o esportarlo in JSON. Se un file fallisce puoi riprovare senza perdere le copie riuscite. Scarica i singoli file o lo ZIP.
+
+Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con testo selezionabile vengono saltate anche se contengono immagini. Controlla sempre nomi, date e importi. Il livello di testo usa i caratteri latini supportati da Helvetica. Per l'uso offline carica prima le lingue scelte con la cache attiva.
 
 ## Cosa succede ai file
 
@@ -22,7 +30,7 @@ Il catalogo include 74 strumenti. Premi `/` nella pagina iniziale per cercarli. 
 - Il service worker conserva le risorse dell'app per l'uso offline. Attendi il completamento della prima installazione online e riapri la pagina per ricevere gli aggiornamenti. **Scarica il documento prima di ricaricare o chiudere la scheda.**
 - L'accesso Google è facoltativo. La sincronizzazione tramite Supabase riguarda soltanto tema e preferiti. [Dati e privacy](https://pdfdelta.vercel.app/privacy.html)
 
-La sessione accetta fino a 100 MiB per file, 200 MiB complessivi e 1.000 pagine. La memoria disponibile può ridurre questi limiti. Una firma disegnata o digitata è un segno grafico. Ricomporre le pagine può invalidare firme digitali e perdere moduli o allegati. Conserva gli originali. PDF che richiedono una password di apertura, OCR, oscuramento irreversibile e conversione fedele dei layout Office restano fuori dal flusso supportato.
+La sessione accetta fino a 100 MiB per file, 200 MiB complessivi e 1.000 pagine. La memoria disponibile può ridurre questi limiti. Una firma disegnata o digitata è un segno grafico. Ricomporre le pagine può invalidare firme digitali e perdere moduli o allegati. Conserva gli originali. PDF che richiedono una password di apertura e conversione fedele dei layout Office restano fuori dal flusso supportato.
 
 ## Dal codice alle misure
 
@@ -30,9 +38,11 @@ Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due mi
 
 | Risorsa | Contenuto |
 | --- | --- |
+| [Elaborazione in serie](MARKET_ANALYSIS.md) | Confronto con i piani gratuiti e prova su 30 e 50 documenti |
+| [Qualità OCR](docs/OCR-QUALITY.md) | 60 prove abbinate su una lettera sintetica con diversi angoli e livelli di compressione |
 | [Architettura](docs/CODEBASE-MAP.md) | Moduli, responsabilità e percorso dei documenti |
 | [Design](docs/DESIGN.md) | Identità visiva e interazioni |
-| [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno dei 74 strumenti |
+| [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno dei 77 strumenti |
 | [Verifica browser](docs/BROWSER-VERIFICATION.md) | Percorsi coperti e limiti delle prove |
 | [Cronologia](CHANGELOG.md) | Versione, distribuzione e ripristino |
 | [Librerie locali](vendor/THIRD_PARTY.md) | Provenienza e licenze |
@@ -53,6 +63,9 @@ npm run verify
 npm run test:browsers:install
 npm run test:browsers
 npm run benchmark
+npm run benchmark:free
+npm run benchmark:ocr
+npm run test:upgrade
 ```
 
 `npm run build` controlla le dipendenze del sito e prepara **dist/site** con i soli file di distribuzione. Vercel e GitHub Pages servono lo stesso pacchetto statico. Per usare gli strumenti PDF non servono chiavi API, un server di elaborazione o un account. Per i test in Linux vedi le [istruzioni Playwright](tests/browser/README.md).

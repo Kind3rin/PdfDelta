@@ -1,6 +1,6 @@
-# PdfDelta · Mappa del codice
+# PdfDelta 2.1 · Mappa del codice
 
-[Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md)
+[Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
 ## Percorso di un documento
 
@@ -18,8 +18,11 @@ per lasciare disponibili gli strumenti anche senza connessione al servizio.
 | [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
 | [workspace.mjs](../workspace.mjs) | Sorgenti e lettori in memoria, selezione, miniature, nome del download ed esportazione completa o parziale |
 | [workspace-model.mjs](../workspace-model.mjs) | Ordine, rotazioni, duplicazione e cronologia dei descrittori di pagina |
-| [workspace-reader.mjs](../workspace-reader.mjs) | Lettura a pagina intera, zoom, navigazione da tastiera e confronto prima/dopo |
+| [workspace-reader.mjs](../workspace-reader.mjs) | Lettore con ricerca nel testo, zoom, navigazione da tastiera e confronto prima/dopo |
 | [app.js](../app.js) | Stato dei file e degli strumenti, opzioni, gestori delle operazioni, editor ed emissione dei risultati |
+| [ocr.mjs](../ocr.mjs) | Scelta di lingua e pagine, revisione delle parole, copia del testo e generazione di un PDF ricercabile |
+| [redaction.mjs](../redaction.mjs) | Disegno delle aree, rasterizzazione, riapertura e verifica della copia oscurata |
+| [workflow.mjs](../workflow.mjs) | Ricette di automazione, coda dei PDF, stato per file e download singoli o ZIP |
 
 ### Importazione e memoria
 
@@ -42,6 +45,11 @@ sorgenti conservate per annullare una modifica incidono sul limite dei PDF.
 Queste soglie riguardano i file. Il browser usa altra memoria per lettori,
 immagini decodificate, copie temporanee e canvas.
 
+I lettori delle sorgenti condividono un solo `PDFWorker` di PDF.js per
+sessione del workspace. `releaseWorker()` lo distrugge quando si azzera
+il workspace o fallisce un’importazione senza sorgenti attive. I worker
+dedicati a qpdf e OCR hanno un ciclo di vita separato.
+
 ### Miniature e cronologia
 
 - La griglia mostra gruppi di 60 pagine. `IntersectionObserver` avvia il disegno
@@ -58,6 +66,24 @@ immagini decodificate, copie temporanee e canvas.
 - Il confronto mostra la rotazione originaria o la pagina nella stessa posizione
   prima dell'ultima trasformazione, quando il numero di pagine coincide e la
   sorgente precedente è ancora disponibile. È un confronto visivo per indice.
+
+### Ricerca nel PDF
+
+In [workspace-reader.mjs](../workspace-reader.mjs), `createReaderSearch`
+legge il testo con PDF.js nell’ordine delle pagine correnti, inclusi i
+duplicati. La ricerca si apre con la lente, `Ctrl/Cmd+F` o `/` nel lettore.
+`Invio` e `Maiusc+Invio` passano al risultato successivo o precedente.
+
+La ricerca normalizza maiuscole, accenti, apostrofi e spazi. Conserva i
+conteggi per posizione e fino a 12 pagine di testo in totale, indicizzate
+per sorgente e numero di pagina. Cambiare query invalida le letture precedenti.
+Chiudere la ricerca svuota la cache. Lo strato SVG evidenzia sul canvas le
+prime 400 occorrenze della pagina e quella selezionata. I segmenti parziali
+usano una stima delle larghezze dei caratteri. Il PDF rimane invariato.
+
+Se il documento è privo di testo, il lettore propone di avviare l’OCR.
+Una lettura incompleta segnala quante pagine hanno dato errore.
+[Test della ricerca](../tests/browser/reader-search.spec.mjs).
 
 ### Strumenti e salvataggio
 
@@ -104,6 +130,99 @@ selezione di testi e firme e coordinate PDF con rotazione, ritaglio e scala.
 aggiunte, separatamente dalla cronologia delle pagine. Il salvataggio copia le
 annotazioni prima delle attese asincrone. La firma digitata o disegnata è grafica.
 
+## Strumenti interattivi
+
+[workspace-flow.mjs](../workspace-flow.mjs) ascolta `pdfdelta-interactive` e
+carica lo strumento richiesto. Per OCR e oscuramento `workspace.prepareDocument()`
+compone un PDF nell’ordine corrente. Le automazioni richiedono invece
+`prepareDocument({ separate: true })`. La funzione `composeSources()`
+raggruppa le pagine per sorgente, seguendo la prima apparizione di ciascuna.
+Conserva ordine, duplicazioni e rotazioni delle pagine rimaste in ogni PDF.
+Gli strumenti passano a `onApply(file, summary)` la
+copia scelta dall’utente. `applyDocument` la apre con il confronto abilitato
+e aggiorna la coda solo a importazione riuscita. Il risultato si può ancora
+modificare prima del download.
+
+### OCR e revisione del testo
+
+1. [ocr-document.mjs](../ocr-document.mjs) convalida gli intervalli e
+   legge le pagine una alla volta. Se trova testo lo riusa, anche quando
+   nella stessa pagina ci sono immagini con altre parole. Per una pagina
+   senza testo prepara un canvas fino a circa 6,2 megapixel e 3.300 pixel
+   per lato.
+2. [scan-geometry.mjs](../scan-geometry.mjs) stima l’inclinazione e può
+   raddrizzare la copia di lavoro fino a 8°. Conserva la trasformazione
+   inversa per ricollocare le parole sulla pagina originale.
+3. [ocr-engine.mjs](../ocr-engine.mjs) avvia un worker Tesseract.js 7 solo
+   alla prima pagina che richiede riconoscimento. Il worker riceve il PNG in
+   memoria e restituisce testo, coordinate e confidenza. Richiede WebAssembly
+   SIMD e supporta italiano, inglese e le due lingue insieme. La fase di avvio
+   ha un limite di 120 secondi. Annullamento e fine lettura rilasciano il worker.
+4. [ocr.mjs](../ocr.mjs) permette di correggere le parole riconosciute,
+   copiarle o scaricare un TXT. `addTextLayer` inserisce testo invisibile
+   nella copia PDF usando le coordinate riportate al ritaglio e alla rotazione
+   originali. I caratteri non rappresentabili con Helvetica sono esclusi da
+   questo livello. Un dizionario con `ByteRange` blocca la modifica del PDF.
+   Resta disponibile il testo separato.
+
+[Misure e limiti del raddrizzamento](OCR-QUALITY.md) ·
+[Prove del motore](../tests/browser/ocr-engine.spec.mjs) ·
+[Prove della copia](../tests/browser/ocr-document.spec.mjs) ·
+[Prove con pagine inclinate](../tests/browser/ocr-skew.spec.mjs).
+
+### Oscuramento permanente nella copia
+
+[redaction.mjs](../redaction.mjs) memorizza ogni rettangolo come frazione
+della pagina visibile dopo rotazione e ritaglio. `rasterize` ridisegna **tutte
+le pagine**, anche quelle senza aree, con una risoluzione massima selezionata
+di 108, 144 o 216 dpi e un limite di circa 4 megapixel per pagina.
+
+`maskedRgb` legge strisce di 48 righe, arrotonda le aree verso l’esterno e
+azzera i pixel RGB interessati prima di comprimerli con `CompressionStream`.
+Il nuovo PDF contiene una sola immagine opaca per pagina. Perde il testo
+selezionabile, i campi, i link, le firme digitali, gli allegati e i metadati
+della sorgente. La verifica riapre la copia generata con PDF.js. Occorre
+controllare i dati ancora visibili fuori dalle aree. L’originale può restare
+nella cronologia della scheda e sul dispositivo.
+
+[Il test di download](../tests/browser/redaction.spec.mjs) riapre il file,
+verifica il contenuto renderizzato e decomprime anche i campioni RGB
+dell’immagine incorporata per controllare i pixel oscurati.
+
+### Automazioni e ricette
+
+[workflow.mjs](../workflow.mjs) presenta le ricette come **modelli**.
+Si può partire dalle sorgenti correnti o aprire una coda separata. Il
+[modello di esecuzione](../workflow-model.mjs) convalida il formato
+versionato in lettura, all’importazione e prima dell’avvio. Una ricetta
+contiene da una a sei operazioni distinte eseguite nell’ordine scelto.
+
+| Operazione | Comportamento |
+| --- | --- |
+| Rimuovi metadati | Rimuove proprietà e metadati XMP. Testo, immagini e allegati possono conservare dati personali |
+| Comprimi | Riusa `pdf-compress.mjs` con compressione automatica o strutturale e conserva il PDF corrente se il risultato è più grande |
+| Adatta al foglio A4 | Ricrea le pagine in orientamento automatico, verticale o orizzontale. Richiede di appiattire prima gli eventuali campi |
+| Numera pagine | Posiziona i numeri a sinistra, al centro o a destra sul margine inferiore |
+| Filigrana | Applica testo in diagonale, fino a 60 caratteri compatibili con il font |
+| Ruota pagine | Aggiunge 90°, 180° o 270° alla rotazione corrente |
+
+La coda ammette 50 file, fino a 100 MiB ciascuno e 200 MiB complessivi.
+Le copie pronte hanno un proprio limite cumulativo di 200 MiB. Il motore
+lavora su un PDF alla volta e scarta i file con un dizionario `ByteRange`.
+Durante il lavoro `displayItem()` aggiorna solo la riga del PDF interessato.
+Un errore riguarda il singolo PDF. Si può riprovare quel file, aprire una
+copia nel workspace o scaricare le copie riuscite separatamente o in ZIP.
+
+Il salvataggio esplicito registra fino a 20 modelli in `localStorage` con
+la chiave `pdfdelta-workflows-v1`. Il modello include nome, sequenza e
+parametri, compreso il testo di eventuali filigrane. Prima di condividere
+il JSON controllare questi valori. L’importazione ammette file fino a
+16 KiB ed esclude campi estranei. I modelli restano locali e separati
+dalla sincronizzazione dell’account.
+
+[Test del formato](../verify-workflow.test.mjs) ·
+[Prove della coda e dei download](../tests/browser/workflows.spec.mjs).
+
 ## Persistenza e distribuzione
 
 [sw.js](../sw.js) mette in cache solo le risorse dichiarate. I file e le firme
@@ -113,13 +232,24 @@ filtra tema e preferiti, serializza le scritture e riprende quelle in sospeso
 dal registro locale per utente, quando lo storage è disponibile.
 [Dettagli sugli account](ACCOUNTS.md).
 
-`npm run build` esegue l'audit dei costi e [prepara il sito](../scripts/build-site.mjs)
+`npm run build` esegue l’audit dei costi, verifica l’integrità delle
+[risorse OCR](../scripts/vendor-ocr.mjs) e [prepara il sito](../scripts/build-site.mjs)
 in `dist/site`. Pagine, manifest, icone di installazione e `sw.js` restano
 alla radice. Il percorso `assets-<hash>/` raccoglie stili, moduli, immagini
 e librerie della stessa build. I vecchi service worker non conoscono quei
 percorsi e li lasciano caricare dalla rete. Per i link con parametri il
 nuovo worker usa la rete, ripiegando sulla pagina senza parametri in cache
 se manca la connessione. La barra degli indirizzi conserva il link originale.
+
+Il service worker installa 254 URL, inclusi il codice dell’interfaccia OCR
+e gli stili per ricerca, OCR, oscuramento e automazioni. Il worker Tesseract,
+il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
+su richiesta dalla stessa origine. Per il riconoscimento offline servono
+ancora in cache il motore e le lingue già usate nella versione attiva.
+L’attivazione elimina le vecchie cache del progetto. I documenti e le
+trascrizioni non entrano nella cache del service worker.
+[Elenco delle dipendenze](GRAPH_REPORT.md#confine-della-cache) ·
+[Versioni e licenze OCR](../vendor/ocr/README.md).
 
 Il [workflow](../.github/workflows/verify.yml) richiede i job `verify` e
 `browsers` prima del deploy Pages da `main`. Vercel usa lo stesso comando
@@ -139,33 +269,48 @@ sul sito pubblicato restano distinti dai test locali.
 
 ## Graphify
 
-Il [report](GRAPH_REPORT.md) distingue le dipendenze verificate con Node
-dall'estrazione storica di Graphify. Per rigenerare il grafo del codice con
-la versione di riferimento, dalla radice del progetto eseguire
+Per riprodurre il [report](GRAPH_REPORT.md#graphify) copiare in una cartella
+temporanea solo i moduli applicativi dichiarati in `BUNDLE` e `sw.js`.
+L’estrazione usa il codice locale senza analisi semantica esterna. Eseguire
+questi comandi PowerShell dalla radice del progetto.
 
 ```powershell
-uv tool run --from graphifyy==0.9.18 graphify extract . --code-only --force
-uv tool run --from graphifyy==0.9.18 graphify cluster-only . --no-label
+$out = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N')))
+$sw = Get-Content -Raw -Encoding utf8 sw.js
+$bundle = $sw.Split('const BUNDLE = [')[1].Split('];')[0]
+$entries = [regex]::Matches($bundle, '"\./([\w.-]+\.m?js)"') | ForEach-Object { $_.Groups[1].Value }
+foreach ($file in ($entries + 'sw.js')) { Copy-Item -LiteralPath $file -Destination $out.FullName }
+Push-Location $out.FullName
+try {
+  uv tool run --from graphifyy==0.9.18 graphify extract . --code-only --force
+  uv tool run --from graphifyy==0.9.18 graphify cluster-only . --no-label --no-viz
+  Get-Content -Encoding utf8 graphify-out/GRAPH_REPORT.md
+} finally {
+  Pop-Location
+}
 ```
 
-`.graphifyignore` esclude dipendenze vendorizzate, `dist`, diagrammi e
-`graphify-out`. Il grafo completo resta fuori da Git. Verificare commit,
-perimetro ed eventuali relazioni inferite prima di aggiornare il report.
+Il grafo completo rimane in `graphify-out` nella cartella temporanea.
+Ripetere il conteggio degli import dopo ogni modifica al perimetro di
+`BUNDLE`. Le relazioni inferite richiedono un riscontro nel codice.
 
 ## Archify
 
-Il [diagramma](diagrams/pdfdelta.html) rappresenta i flussi logici. Il modello
-HTML di Archify 2.11.0 è stato aggiornato manualmente insieme al [JSON](diagrams/pdfdelta.architecture.json).
-Il controllo locale in Chromium ha confrontato 18 componenti, 17 connessioni,
-4 viste guidate e 3 schede con il sorgente, senza richieste a origini esterne.
-La CLI Archify non era disponibile per la validazione del profilo standard.
-Con Archify installato, impostare `ARCHIFY_BIN` sul suo file `bin/archify.mjs`.
+Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
+logici della 2.1 con **25 componenti, 26 collegamenti, 5 viste guidate
+e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
+etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
+e diagramma dalla radice del progetto usare la CLI di Archify.
 
 ```powershell
-node $env:ARCHIFY_BIN validate architecture docs/diagrams/pdfdelta.architecture.json --quality standard
-node $env:ARCHIFY_BIN render architecture docs/diagrams/pdfdelta.architecture.json docs/diagrams/pdfdelta.html
-node $env:ARCHIFY_BIN check docs/diagrams/pdfdelta.html
+npx --yes --package=@webfuse/archify@3.3.6 archify validate architecture docs/diagrams/pdfdelta.architecture.json --quality standard
+npx --yes --package=@webfuse/archify@3.3.6 archify check docs/diagrams/pdfdelta.html
 ```
 
-Dopo una rigenerazione controllare le viste e mantenere i font di sistema.
-Il modello originale include riferimenti a Google Fonts da rimuovere.
+La distribuzione indicata contiene il renderer Archify 3.3.4. Accetta il
+campo `meta.views` ma lo ignora durante la generazione. Per conservare le
+viste guidate il progetto mantiene il visualizzatore HTML esistente con i
+contenuti aggiornati dal JSON e font di sistema. Generare eventuali prove
+di rendering in un file separato. I controlli `validate` e `check` verificano
+schema e composizione. Verificare anche la corrispondenza tra i dati e
+l’HTML e provare i cinque percorsi nel browser.

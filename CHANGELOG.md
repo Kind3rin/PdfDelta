@@ -1,5 +1,13 @@
 # Cronologia delle versioni
 
+## 2.1.0 · 26 dicembre 2026
+
+- OCR locale italiano e inglese, raddrizzamento automatico della scansione per il riconoscimento, correzione parola per parola e scaricamento TXT o PDF ricercabile.
+- Ricerca nel lettore con evidenziazione dei risultati e avvio diretto dell'OCR sulle scansioni.
+- Oscuramento manuale con anteprima della copia e ricostruzione delle pagine a partire dai pixel già oscurati.
+- Automazioni salvabili ed esportabili con elaborazione separata di 50 PDF, esito per file, interruzione, ripresa dei file rimasti e archivio ZIP.
+- Un solo worker PDF.js per le anteprime della sessione. Su schermi piccoli, otto scorciatoie disposte su due righe e lista dei file inizialmente chiusa oltre tre documenti.
+
 ## 2.0.1 · 26 dicembre 2026
 
 Risolto il blocco all'avvio da link con parametri per i visitatori che avevano
