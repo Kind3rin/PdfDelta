@@ -189,22 +189,50 @@ test('camera orientation matches saved pixels and the original photo comment is 
   const data = await readFile(await fileOut.path());
   expect(data.includes(Buffer.from('private-photo-comment'))).toBe(false);
   expect(data.includes(Buffer.from('Foto-privata.jpg'))).toBe(false);
-  const read = await page.evaluate(async encoded => {
+  // Inspect the embedded JPEG independently of the compositor. WebKitGTK
+  // returned a different pixel on the PDF.js canvas for a download whose
+  // native-size JPEG, PDFium and Poppler agreed at (740, 225).
+  const doc = await PDFLib.PDFDocument.load(data);
+  const resources = doc.getPage(0).node.Resources().lookup(PDFLib.PDFName.of('XObject'));
+  const images = resources.entries().map(([, ref]) => doc.context.lookup(ref));
+  expect(images).toHaveLength(1);
+  expect(images[0].dict.lookup(PDFLib.PDFName.of('Filter')).toString()).toBe('/DCTDecode');
+  const read = await page.evaluate(async ({ encoded, jpeg }) => {
+    const source = new Image();
+    source.src = 'data:image/jpeg;base64,' + jpeg;
+    await source.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = source.naturalWidth;
+    canvas.height = source.naturalHeight;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0);
+    const rgb = (x, y) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
     const task = pdfjsLib.getDocument({ data: Uint8Array.from(atob(encoded), c => c.charCodeAt(0)), owner: 'workspace' });
     try {
       const pdf = await task.promise;
       const front = await pdf.getPage(1);
       const viewport = front.getViewport({ scale: 1 });
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
-      const ctx = canvas.getContext('2d');
-      await front.render({ canvasContext: ctx, viewport }).promise;
-      const [r, g, b] = ctx.getImageData(Math.round(.74 * canvas.width), Math.round(.30 * canvas.height), 1, 1).data;
-      return { ratio: viewport.width / viewport.height, red: r > 165 && g < 120 && b < 120 };
+      const ops = await front.getOperatorList();
+      const matrix = new DOMMatrix();
+      const painted = [];
+      for (const [i, op] of ops.fnArray.entries()) {
+        if (op === pdfjsLib.OPS.transform) matrix.multiplySelf(new DOMMatrix(ops.argsArray[i]));
+        if (op === pdfjsLib.OPS.paintImageXObject) {
+          painted.push([matrix.a / viewport.width, matrix.b, matrix.c, matrix.d / viewport.height, matrix.e, matrix.f]);
+        }
+      }
+      return { ratio: viewport.width / viewport.height, rotation: viewport.rotation, painted,
+        size: [canvas.width, canvas.height], marker: rgb(740, 225), paper: rgb(370, 225) };
     } finally { await task.destroy(); }
-  }, data.toString('base64'));
+  }, { encoded: data.toString('base64'), jpeg: Buffer.from(images[0].getContents()).toString('base64') });
   expect(read.ratio).toBeCloseTo(4/3, 2);
-  expect(read.red).toBe(true);
+  expect(read.rotation).toBe(0);
+  expect(read.painted).toEqual([[1, 0, 0, 1, 0, 0]]);
+  expect(read.size).toEqual([1000, 750]);
+  const [r, g, b] = read.marker;
+  expect(r, JSON.stringify(read)).toBeGreaterThan(165);
+  expect(Math.max(g, b)).toBeLessThan(120);
+  expect(Math.min(...read.paper)).toBeGreaterThan(225);
 });
 
 test('rejects unsupported, huge or malformed photos before decoding and offers a fresh choice', async ({ page }) => {

@@ -46,6 +46,12 @@ node verify-local.js pages
 
 Il primo comando serve la build locale. I due successivi aprono i siti pubblici in profili temporanei, identificano la versione dal percorso del worker e usano i file sintetici degli stessi controlli. I rapporti separati in `dist/verification/` elencano gli output validati. Una richiesta HTTP osservata fuori dal sito o con metodo diverso da GET fa fallire la prova. Per provare aggiornamento e riapertura senza rete sono disponibili `npm run test:upgrade` e `npm run test:published`.
 
+## Orientamento delle foto
+
+Una prova usa un JPEG con orientamento EXIF 6 e un commento identificabile. Il file scaricato deve contenere una sola immagine da 1.000 × 750 pixel con il segno rosso alle coordinate previste e la carta bianca sull'altro lato. Il test estrae il JPEG incorporato con pdf-lib, lo decodifica a grandezza naturale e controlla i pixel. Con PDF.js controlla che la pagina lo disegni una volta, a pieno formato, senza ulteriore rotazione. Il nome della foto e il commento devono essere assenti.
+
+Nella [prima esecuzione Linux](https://github.com/Kind3rin/PdfDelta/actions/runs/51912359691) un campionamento sul canvas di PDF.js in WebKit mobile aveva segnalato un colore errato. Nel PDF di 19.410 byte recuperato dalla traccia, il JPEG originale incorporato, PDFium e Poppler hanno restituito tutti RGB (224, 48, 68) nel punto atteso. Il vecchio controllo registrava solo un valore booleano. La causa della lettura discordante resta indeterminata.
+
 ## Contrasto delle miniature dello scanner
 
 axe-core rimanda a un controllo manuale il numero di pagina sopra la fotografia. Il numero bianco ha un fondo scuro semitrasparente `#181920dc`. Sul caso più chiaro possibile, un'immagine interamente bianca, il rapporto di contrasto calcolato è 11,58 a 1. Sulla miniatura selezionata il rosso opaco `#de2e32` dà 4,62 a 1. Questo controllo riguarda solo le etichette delle miniature in entrambi i temi.
