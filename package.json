@@ -16,6 +16,7 @@
     "test": "node --test verify-model.test.mjs verify-security.test.js verify-account.test.mjs verify-workflow.test.mjs verify-tables.test.mjs",
     "test:browsers": "node verify-browsers.mjs",
     "test:upgrade": "npm run build && node scripts/check-upgrade.mjs",
+    "test:published": "npm run build && node scripts/check-published.mjs",
     "test:browsers:install": "node verify-browsers.mjs install",
     "vendor:account": "node scripts/vendor-account.mjs"
   },
