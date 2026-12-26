@@ -203,6 +203,35 @@ async function encode(canvas, signal) {
   return { bytes: new Uint8Array(await blob.arrayBuffer()), type: 'png' };
 }
 
+// getTextContent may finish before the browser has bound the PDF fonts.
+// In text-only mode wait for declared font dependencies without painting.
+// Broken PDFs must not keep an export waiting for a missing object.
+async function waitForFonts(page, content, operators, signal) {
+  const pending = new Set();
+  for (const [index, op] of operators.fnArray.entries()) {
+    if (op !== OPS.setFont) continue;
+    const name = operators.argsArray[index][0];
+    if (content.styles[name] && !page.commonObjs.has(name)) pending.add(name);
+  }
+  if (!pending.size) return;
+  signal?.throwIfAborted();
+  let timer, cancel;
+  try {
+    await Promise.race([
+      Promise.all([...pending].map(name => new Promise(resolve => page.commonObjs.get(name, resolve)))),
+      new Promise(resolve => {
+        cancel = () => resolve();
+        timer = setTimeout(resolve, 1200);
+        signal?.addEventListener('abort', cancel, { once: true });
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
+  signal?.throwIfAborted();
+}
+
 // Coordinates are in visible page points, measured from the top left. The
 // rotation is clockwise about the run's (x, y), before any Office scaling.
 export async function analyzePage(page, { number = page.pageNumber, signal, mode = 'editable', scale = 2 } = {}) {
@@ -211,24 +240,30 @@ export async function analyzePage(page, { number = page.pageNumber, signal, mode
   const view = page.getViewport({ scale: 1 });
   const { width, height } = view;
   const result = { number, width, height, runs: [], image: null };
-  let operators, text;
+  let operators, content;
   if (mode !== 'visual') {
     operators = await page.getOperatorList();
     signal?.throwIfAborted();
-    text = positionedText(page, view, await page.getTextContent(), operators);
+    content = await page.getTextContent();
     signal?.throwIfAborted();
-    if (mode === 'text') return { ...result, runs: text.runs };
+    if (mode === 'text') {
+      await waitForFonts(page, content, operators, signal);
+      return { ...result, runs: positionedText(page, view, content, operators).runs };
+    }
   }
   // Up to 5 MP: one canvas and two temporary pixel buffers for visibility checks.
   const viewport = viewportAtScale(page, Math.min(scale, Math.sqrt(5000000 / (width * height))));
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
-  const split = !!(text?.editable && text.runs.length);
+  const split = !!content?.items.some(item => item.str?.trim());
   const context = canvas.getContext('2d', { willReadFrequently: split });
   try {
     await render(page, context, viewport, signal, null, split);
-    if (split && await removeText(page, context, viewport, signal, operators, text.runs)) {
+    // Rendering resolves the actual font dependencies. Reading style flags
+    // before this point can silently turn bold italic into regular type.
+    const text = split ? positionedText(page, view, content, operators) : null;
+    if (text?.editable && text.runs.length && await removeText(page, context, viewport, signal, operators, text.runs)) {
       result.runs = text.runs;
     } else if (text?.runs.length) {
       result.warning = 'Pagina ' + number + ' mantenuta come immagine per preservare il testo e la grafica.';

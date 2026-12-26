@@ -159,6 +159,11 @@ di Word, possono emergere parole nascoste nel PDF di partenza.
 | [Excel](../office-xlsx.mjs) | Un foglio per tabella riconosciuta oppure un foglio per pagina con testo, anche fuori dalle tabelle |
 | [PowerPoint](../office-pptx.mjs) | Una diapositiva per pagina, con caselle modificabili dove possibile oppure come immagine |
 
+La modalità modificabile legge gli stili dopo il primo rendering, quando
+PDF.js ha risolto le dipendenze dei font. L’estrazione senza immagini
+attende i caratteri richiesti dal documento per un massimo di 1,2 secondi
+per pagina. L’utente può interrompere l’attesa.
+
 ### Tabelle e fogli di calcolo
 
 In [office-tables.mjs](../office-tables.mjs), Word in modalità testo ed

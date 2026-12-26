@@ -1,5 +1,12 @@
 # PdfDelta — piano di prodotto
 
+## 2.2.2 · Stili del testo nelle esportazioni
+
+La prova PowerPoint su WebKit mobile in CI ha rilevato una scritta in
+tondo al posto del grassetto corsivo. Il [test dedicato](tests/browser/office-page.spec.mjs)
+ritarda la disponibilità delle informazioni sul carattere e verifica sia
+il layout modificabile sia l’estrazione senza disegno della pagina.
+
 ## 2.2.1 · Affidabilità del primo accesso
 
 Su Vercel una prova con WebKit mobile ha mostrato il messaggio di errore

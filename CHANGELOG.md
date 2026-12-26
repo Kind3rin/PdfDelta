@@ -1,5 +1,9 @@
 # Cronologia delle versioni
 
+## 2.2.2 · 26 dicembre 2026
+
+- Corretto il caso in cui l’esportazione Office perdeva grassetto e corsivo quando il browser completava il caricamento dei caratteri dopo l’estrazione del testo.
+
 ## 2.2.1 · 26 dicembre 2026
 
 - Attesa delle librerie e degli stili che diventano disponibili in ritardo. Se il caricamento fallisce, **Riprova** mantiene il link di partenza.

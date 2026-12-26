@@ -152,6 +152,49 @@ test('hidden OCR and overpainted text stay flat in editable mode, text mode read
   expect(results[0].extracted).toEqual(['Documento', 'SCANSIONE']);
 });
 
+test('font metadata arriving after text extraction keeps bold and italic in layout and reading modes', async ({ page }) => {
+  const results = await page.evaluate(async () => {
+    const pdf = await PDFLib.PDFDocument.create();
+    const font = await pdf.embedFont(PDFLib.StandardFonts.HelveticaBoldOblique);
+    pdf.addPage([600, 400]).drawText('Caffè & tè', { x: 30, y: 300, size: 24, font });
+    return withPdf(pdf, async reader => {
+      const sheet = await reader.getPage(1);
+      const results = [];
+      for (const mode of ['text', 'editable']) {
+        // Hide the real object from synchronous lookups until the callback
+        // fires or the first render starts. Use the actual PDF.js font data.
+        let available = false;
+        const delayed = {
+          userUnit: sheet.userUnit,
+          getViewport: options => sheet.getViewport(options),
+          getOperatorList: () => sheet.getOperatorList(),
+          getTextContent: () => sheet.getTextContent(),
+          get recordedBBoxes() { return sheet.recordedBBoxes; },
+          render(options) {
+            if (mode === 'text') throw Error('Unexpected render');
+            available = true;
+            return sheet.render(options);
+          },
+          commonObjs: {
+            has: name => available && sheet.commonObjs.has(name),
+            get(name, resolve) {
+              if (!resolve) return sheet.commonObjs.get(name);
+              sheet.commonObjs.get(name, value => setTimeout(() => {
+                available = true;
+                resolve(value);
+              }, 50));
+            },
+          },
+        };
+        const result = await analyzePage(delayed, { number: 1, mode });
+        results.push(result.runs[0]);
+      }
+      return results;
+    });
+  });
+  for (const result of results) expect(result).toMatchObject({ text: 'Caffè & tè', bold: true, italic: true });
+});
+
 test('Office export can stop a pending PDF.js render', async ({ page }) => {
   const error = await page.evaluate(async () => {
     const pdf = await PDFLib.PDFDocument.create();

@@ -99,9 +99,9 @@ test, script di build, CSS, pagine HTML e documentazione.
 | Misura | Valore |
 | --- | ---: |
 | File di codice | 35 |
-| Nodi | 447 |
-| Relazioni | 1.315 |
-| Relazioni estratte | 1.146 |
+| Nodi | 448 |
+| Relazioni | 1.317 |
+| Relazioni estratte | 1.148 |
 | Relazioni inferite | 169 |
 | Comunità nell’ultima esecuzione | 20 |
 
