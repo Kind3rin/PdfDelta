@@ -56,7 +56,7 @@ async function check(browser, name) {
     page.on('response', response => {
       if (response.fromServiceWorker()) return;
       const path = response.url().slice((base + build + '/').length);
-      if (['startup.mjs', 'styles.css', 'vendor/fonts/manrope-variable.woff2'].includes(path)) {
+      if (['bootstrap.mjs', 'startup.mjs', 'styles.css', 'vendor/fonts/manrope-variable.woff2'].includes(path)) {
         startupHeaders.set(path, response.headers()['cache-control']);
       }
     });
@@ -65,7 +65,10 @@ async function check(browser, name) {
     await expect(page.locator('[data-home-tool]')).toHaveCount(16);
     await expect(page.locator('.home-grid')).toHaveCSS('display', 'grid');
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(startupHeaders.size, 3, 'Modulo iniziale, stile e carattere della versione');
+    assert.equal(startupHeaders.size, 4, 'Modulo iniziale, stile e carattere della versione');
+    if (name === 'vercel') {
+      for (const [asset, value] of startupHeaders) assert.equal(value, 'no-cache', 'Verifica cache di ' + asset);
+    }
     assert.ok(await page.evaluate(() => [...document.fonts].some(font => font.family.includes('Manrope') && font.status === 'loaded')));
     console.log(name, 'Cache-Control', { html: first.headers()['cache-control'], ...Object.fromEntries(startupHeaders) });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

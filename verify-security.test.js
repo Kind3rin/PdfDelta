@@ -48,7 +48,7 @@ function worker({ cached, response, offline = false, quota = false, build = '', 
     },
     caches: {
       has: async () => existing,
-      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68'],
+      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68', 'pdfdelta-static-v69'],
       delete: async (key) => deleted.push(key),
       open: async () => cache,
     },
@@ -84,7 +84,7 @@ function worker({ cached, response, offline = false, quota = false, build = '', 
 test('activation preserves caches owned by other apps', async () => {
   const sw = worker();
   await sw.activate();
-  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67']);
+  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68']);
 });
 
 test('development install reloads every asset, including the early catalog modules', async () => {
@@ -140,6 +140,24 @@ test('one temporary outage retries the affected URLs and reloads them without re
   }
 });
 
+test('a late versioned resource is retried once, a missing resource never activates', async () => {
+  const entry = scope + release + '/bootstrap.mjs';
+  for (const recovers of [true, false]) {
+    const attempts = [];
+    const sw = worker({ build: release, asset: (request, ok) => {
+      if (request.url !== entry) return ok;
+      attempts.push(request.cache);
+      return recovers && attempts.length === 2 ? ok : new Response('Not found', { status: 404 });
+    } });
+    if (recovers) await sw.install();
+    else await assert.rejects(sw.install());
+    assert.deepEqual(attempts, ['default', 'reload']);
+    assert.equal(sw.installed.filter(r => r.url === entry).length, recovers ? 1 : 0);
+    assert.equal(sw.skipped(), recovers);
+    assert.deepEqual(sw.deleted, recovers ? [] : ['pdfdelta-static-' + release]);
+  }
+});
+
 test('refuse redirects, wrong release HTML, partial responses and hard errors before activation', async () => {
   for (const invalid of [
     { status: 200, redirected: true }, { status: 0, type: 'opaqueredirect' }, { status: 206 },
@@ -176,7 +194,7 @@ test('persistent outages and quota errors do not activate or remove the previous
   assert.ok(same.installed.length > 10 && same.installed.every(r => r.redirect === 'error' && r.cache === 'reload'));
 });
 
-test('hosting marks only the hashed application folder immutable', () => {
+test('hosting revalidates versioned assets including transient 404 responses', () => {
   const { headers } = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8'));
   const cache = headers.filter(rule => rule.headers.some(h => h.key.toLowerCase() === 'cache-control'));
   const policies = route => cache.filter(rule => new RegExp('^' + rule.source + '$').test(route))
@@ -184,7 +202,11 @@ test('hosting marks only the hashed application folder immutable', () => {
   for (const name of ['', 'sw.js', 'privacy.html', 'index.html', 'manifest.webmanifest', 'app-192.png', 'app-512.png']) {
     assert.deepEqual(policies('/' + name), ['no-cache']);
   }
-  assert.deepEqual(policies('/' + release + '/vendor/pdfjs/build/pdf.min.mjs'), ['public, max-age=31536000, immutable']);
+  for (const asset of ['bootstrap.mjs', 'styles.css', 'vendor/pdfjs/build/pdf.min.mjs']) {
+    assert.deepEqual(policies('/' + release + '/' + asset), ['no-cache']);
+  }
+  const headersFile = fs.readFileSync(path.join(__dirname, '_headers'), 'utf8');
+  assert.match(headersFile, /\/assets-:version\/\*\s+Cache-Control: no-cache\s*$/);
   assert.deepEqual(policies('/assets-legacy/bootstrap.mjs'), []);
   assert.deepEqual(policies('/app.js'), []);
 });

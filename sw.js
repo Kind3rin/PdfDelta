@@ -7,7 +7,7 @@ const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v68');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v69');
 const PAGES = [
   "./",
   "./index.html",
@@ -179,7 +179,9 @@ async function installShell() {
       }
       return cache.put(request, response);
     }
-    const temporary = !response || [408, 429].includes(response.status) || response.status >= 500;
+    // The new HTML can reach one edge before its versioned assets do.
+    const propagating = response?.status === 404 && VERSIONED_ROOT && url.startsWith(VERSIONED_ROOT);
+    const temporary = propagating || !response || [408, 429].includes(response.status) || response.status >= 500;
     const after = response?.headers?.get('Retry-After');
     const wait = !after ? 300 : /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now();
     if (!temporary || retry || !retries || failure || wait > 2000) throw Error('Risorsa offline non disponibile');
