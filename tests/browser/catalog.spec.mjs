@@ -12,6 +12,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('keyboard search, guest favorites, color theme and all visible tools persist correctly', async ({ page }) => {
+  const categories = page.locator('.home-filters select');
+  if (page.viewportSize().width <= 940) {
+    await categories.selectOption('Organizza');
+    await expect(page.locator('[data-home-tool="merge"]')).toBeVisible();
+    await expect(page.locator('[data-home-tool="edit-pdf"]')).toHaveCount(0);
+    await page.locator('[data-group="Popolari"]').click();
+    await expect(categories).toHaveValue('');
+  }
   const search = page.locator('#homeSearch');
   await page.keyboard.press('/');
   await expect(search).toBeFocused();
@@ -80,7 +88,7 @@ test('file drop from home and oversize rejection preserve the open document', as
   await page.evaluate(async () => {
     const file = new File([], 'oltre-limite.pdf');
     Object.defineProperty(file, 'size', { value: 100 * 1024 * 1024 + 1 });
-    (await import('./app.js')).workspaceBridge.addFiles([file]);
+    (await import(new URL('./app.js', document.getElementById('entry').src).href)).workspaceBridge.addFiles([file]);
   });
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('#wsErrorMessage')).toContainText('100 MB');

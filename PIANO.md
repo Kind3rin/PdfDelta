@@ -1,5 +1,15 @@
 # PdfDelta — piano di prodotto
 
+## 2.0.1 · Avvio dai link condivisi
+
+Riprodotto il blocco all'avvio con una cache della versione `f49519c` e la
+pagina di `553e385` su un URL con `fbclid`. Il browser riusava script e CSS
+obsoleti. Risolto assegnando un percorso distinto alle risorse di ogni build.
+Verificato localmente il primo accesso con la cache precedente e aggiunta
+una [regressione automatica](scripts/check-upgrade.mjs) sul pacchetto di
+distribuzione. Resta aperto il riscontro sul telefono fisico che ha mostrato
+il problema.
+
 ## Versione 2.0.0 · 26 dicembre 2026
 
 Gli strumenti restano gratuiti e i documenti vengono elaborati sul dispositivo.

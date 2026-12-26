@@ -163,7 +163,7 @@ async function main() {
 
       const PDFLib = window.PDFLib;
       const { validateOutput } = await import('./tests/output-validator.mjs');
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const emitted = [], outputChecks = {};
       window.addEventListener('pdfdelta-output', event => emitted.push(event.detail));
       async function until(predicate, label) {
@@ -526,7 +526,7 @@ async function main() {
       await outputReady(beforeBlank);
       const blank = document.querySelector('#resultPanel').textContent.trim();
       await checkOutput('blank-pdf', beforeBlank);
-      const { tools: catalog } = await import('./tool-catalog.mjs');
+      const { tools: catalog } = await import(new URL('./tool-catalog.mjs', document.getElementById('entry').src).href);
       const untested = catalog.filter(tool => tool.status !== 'bloccato' && !outputChecks[tool.id]).map(tool => tool.id);
       if (untested.length) throw new Error('Strumenti senza verifica output: ' + untested.join(', '));
       return {

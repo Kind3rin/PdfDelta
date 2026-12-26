@@ -1,4 +1,5 @@
 .ruflo/
+.codex-attachments/
 .swarm/
 .claude-flow/
 *.png

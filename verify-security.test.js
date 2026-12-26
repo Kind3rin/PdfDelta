@@ -18,9 +18,10 @@ function worker({ cached, response, offline = false, quota = false } = {}) {
   const deleted = [];
   const writes = [];
   const installed = [];
+  const reads = [];
   let networkCalls = 0;
   const cache = {
-    match: async () => cached,
+    match: async key => { reads.push(key); return cached; },
     put: async (...args) => { if (quota) throw new Error('Quota'); writes.push(args); },
     addAll: async requests => installed.push(...requests),
   };
@@ -34,19 +35,19 @@ function worker({ cached, response, offline = false, quota = false } = {}) {
       skipWaiting: async () => {},
     },
     caches: {
-      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60'],
+      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v61'],
       delete: async (key) => deleted.push(key),
       open: async () => cache,
     },
     fetch: async () => { networkCalls++; if (offline) throw new Error('Offline'); return response; },
   });
   return {
-    deleted, writes, installed, networkCalls: () => networkCalls,
+    deleted, writes, installed, reads, networkCalls: () => networkCalls,
     install: () => { let result; handlers.install({ waitUntil: p => { result = p; } }); return result; },
     activate: () => { let result; handlers.activate({ waitUntil: p => { result = p; } }); return result; },
-    request: (url = 'https://example.com/PdfDelta/app.js', method = 'GET') => {
+    request: (url = 'https://example.com/PdfDelta/app.js', method = 'GET', mode = 'cors') => {
       let result;
-      handlers.fetch({ request: { url, method }, respondWith: p => { result = p; } });
+      handlers.fetch({ request: { url, method, mode }, respondWith: p => { result = p; } });
       return result;
     },
   };
@@ -55,7 +56,7 @@ function worker({ cached, response, offline = false, quota = false } = {}) {
 test('activation preserves caches owned by other apps', async () => {
   const sw = worker();
   await sw.activate();
-  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37']);
+  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60']);
 });
 
 test('install refreshes assets instead of combining cached CSS with new scripts', async () => {
@@ -65,13 +66,33 @@ test('install refreshes assets instead of combining cached CSS with new scripts'
   assert.ok(sw.installed.every(request => request.cache === 'reload' && new URL(request.url).origin === 'https://example.com'));
 });
 
-test('documents, external requests, query strings and mutations bypass cache', () => {
+test('documents, external requests, asset queries and mutations bypass cache', () => {
   const sw = worker();
   for (const url of ['https://example.com/PdfDelta/private.pdf', 'https://example.com/other/app.js', 'https://other.com/PdfDelta/app.js', 'https://example.com/PdfDelta/app.js?document=secret']) {
     assert.equal(sw.request(url), undefined);
   }
   assert.equal(sw.request(undefined, 'POST'), undefined);
   assert.equal(sw.networkCalls(), 0);
+});
+
+test('query links load the latest page online and never persist query values', async () => {
+  const response = new Response('fresh page');
+  const sw = worker({ response, cached: new Response('offline page') });
+  assert.equal(await sw.request('https://example.com/PdfDelta/?code=test', 'GET', 'navigate'), response);
+  assert.deepEqual(sw.reads, []);
+  assert.deepEqual(sw.writes, []);
+});
+
+test('only app navigations can fall back to clean cached HTML when offline', async () => {
+  const cached = new Response('offline page');
+  const sw = worker({ offline: true, cached });
+  const base = 'https://example.com/PdfDelta/';
+  assert.equal(await sw.request(base + '?fbclid=test', 'GET', 'navigate'), cached);
+  for (const resource of ['private.pdf', 'app.js', '../', 'https://other.com/PdfDelta/']) {
+    assert.equal(sw.request(new URL(resource + '?a=1', base).href, 'GET', 'navigate'), undefined);
+  }
+  assert.deepEqual(sw.reads, [base]);
+  assert.deepEqual(sw.writes, []);
 });
 
 test('offline shell uses its own version without network', async () => {

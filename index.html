@@ -13,6 +13,10 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="workspace.css" />
+    <link rel="modulepreload" href="pdf-engine.mjs" />
+    <link rel="modulepreload" href="app.js" />
+    <link rel="modulepreload" href="workspace.mjs" />
+    <link rel="modulepreload" href="workspace-flow.mjs" />
     <script src="vendor/pdf-lib.min.js" defer></script>
     <script src="vendor/jszip.min.js" defer></script>
     <script src="vendor/qrcode-generator.js" defer></script>
@@ -21,12 +25,12 @@
     <header class="topbar">
       <div class="topbar-inner">
         <a class="brand" href="#home" aria-label="PdfDelta home"><img src="delta.svg" alt="" width="36" height="34">PdfDelta</a>
-        <nav class="nav-links" aria-label="Navigazione principale">
+        <nav class="nav-links" aria-label="Navigazione principale" hidden>
           <button type="button" class="home-nav">Strumenti</button>
           <button type="button" id="navFavorites">Preferiti</button>
           <button type="button" id="navHelp">Come funziona</button>
         </nav>
-        <div class="header-actions">
+        <div class="header-actions" hidden>
           <button class="local-badge" id="localInfo"></button>
           <button class="icon-button" id="themeToggle" aria-label="Cambia tema" title="Cambia tema"></button>
         </div>
@@ -45,7 +49,11 @@
     </dialog>
     <div id="dropHint" hidden>Rilascia qui i tuoi file</div>
     <main id="home" class="app-shell">
-      <p id="bootNotice" role="status">Apertura di PdfDelta…</p>
+      <div id="bootNotice" role="status">
+        <img src="delta.svg" width="48" height="48" alt="">
+        <p>Apertura di PdfDelta…</p>
+        <a class="button" href="">Riprova</a>
+      </div>
       <noscript>Per elaborare i file nel browser, abilita JavaScript.</noscript>
       <section id="visualWorkspace" hidden class="visual-workspace" aria-labelledby="wsTitle">
         <button id="wsHome" hidden>Tutti gli strumenti</button>
@@ -197,6 +205,6 @@
       <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
       <a href="#home">Torna su ↑</a>
     </footer>
-    <script src="bootstrap.mjs" type="module"></script>
+    <script id="entry" src="bootstrap.mjs" type="module"></script>
   </body>
 </html>

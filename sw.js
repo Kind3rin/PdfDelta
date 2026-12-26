@@ -1,10 +1,21 @@
-importScripts('./vendor/pdfjs-assets.js');
+// The build puts all dependent assets under the same content-addressed URL.
+// In development the directory is empty and modules are served from the root.
+const BUILD = '';
+const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
+importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v60`;
-const ASSETS = [
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v61');
+const PAGES = [
   "./",
   "./index.html",
   "./privacy.html",
+];
+const STATIC = [
+  "./manifest.webmanifest",
+  "./app-192.png",
+  "./app-512.png",
+];
+const BUNDLE = [
   "./styles.css",
   "./app.js",
   "./workspace-reader.mjs",
@@ -35,16 +46,15 @@ const ASSETS = [
   "./workspace.css",
   "./vendor/fonts/manrope-variable.ttf",
   "./vendor/pdfjs-assets.js",
-  "./manifest.webmanifest",
-  "./app-192.png",
-  "./app-512.png",
   "./vendor/pdf-lib.min.js",
   "./vendor/jszip.min.js",
   "./vendor/qrcode-generator.js",
   "./vendor/THIRD_PARTY.md",
   ...self.PDFJS_ASSETS,
 ];
+const ASSETS = [...PAGES, ...STATIC, ...BUNDLE.map(path => ASSET_ROOT + path.slice(2))];
 const ASSET_URLS = new Set(ASSETS.map((asset) => new URL(asset, self.registration.scope).href));
+const PAGE_URLS = new Set(PAGES.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", (event) => {
   const freshAssets = ASSETS.map(asset => new Request(new URL(asset, self.registration.scope), { cache: 'reload' }));
@@ -65,6 +75,21 @@ self.addEventListener("fetch", (event) => {
   // Cache only the application shell, never documents or other applications.
   const assetUrl = new URL(event.request.url);
   assetUrl.hash = '';
+  // Only top-level app pages may reuse the clean offline HTML. The browser
+  // keeps the full URL for OAuth. Never persist search parameters in Cache Storage.
+  if (event.request.mode === 'navigate' && assetUrl.search) {
+    assetUrl.search = '';
+    if (!PAGE_URLS.has(assetUrl.href)) return;
+    event.respondWith((async () => {
+      try {
+        return await fetch(event.request);
+      } catch {
+        const cache = await caches.open(CACHE_NAME);
+        return await cache.match(assetUrl.href) || Response.error();
+      }
+    })());
+    return;
+  }
   if (!ASSET_URLS.has(assetUrl.href)) return;
   event.respondWith(
     (async () => {

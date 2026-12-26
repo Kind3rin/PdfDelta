@@ -9,7 +9,7 @@ async function open(page) {
   await page.evaluate(async () => {
     const pdf = await PDFLib.PDFDocument.create();
     pdf.addPage([400, 550]);
-    const { workspaceBridge } = await import('./app.js');
+    const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
     workspaceBridge.addFiles([new File([await pdf.save()], 'pagina.pdf', { type: 'application/pdf' })]);
   });
   await expect(page.locator('#wsExport')).toBeEnabled();

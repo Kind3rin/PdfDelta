@@ -48,7 +48,7 @@ const blockedRuntimePatterns = [
   /wrangler\.toml/i,
 ];
 
-const ignoredDirs = new Set([".git", ".ruflo", "graphify-out", "node_modules", "dist"]);
+const ignoredDirs = new Set([".git", ".codex-attachments", ".ruflo", "graphify-out", "node_modules", "dist"]);
 const files = [];
 
 function walk(dir) {

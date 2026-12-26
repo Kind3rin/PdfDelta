@@ -37,7 +37,7 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
           <button id="homeResume" class="button demo" hidden>Riprendi il documento ${icon('next')}</button>
         </div>
       </div>
-      <img class="paper-art" src="paper.svg" alt="" draggable="false">
+      <img class="paper-art" src="${new URL('./paper.svg', import.meta.url).href}" alt="" draggable="false">
     </div>
     <div id="catalogo">
       <div class="home-catalog-head">
@@ -57,11 +57,21 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
   const filters = $('.home-filters'), search = $('#homeSearch'), grid = $('.home-grid');
   let category = 'Popolari';
   const categories = ['Popolari', 'Tutti', 'Organizza', 'Converti', 'Modifica', 'Ottimizza', 'Privacy', 'Analisi', 'Preferiti'];
+  const compact = document.createElement('select');
+  compact.setAttribute('aria-label', 'Filtra per categoria');
+  compact.add(new Option('Categorie', ''));
+  compact.options[0].disabled = true;
+  for (const name of categories.slice(2, -1)) compact.add(new Option(name, name));
+  compact.onchange = () => selectGroup(compact.value);
   for (const name of categories) {
     const button = document.createElement('button');
     button.dataset.group = name;
     button.innerHTML = (name === 'Preferiti' ? icon('star') : '') + name;
     button.onclick = () => selectGroup(name);
+    if (name === 'Preferiti') {
+      button.setAttribute('aria-label', name);
+      filters.append(compact);
+    }
     filters.append(button);
   }
 
@@ -80,7 +90,9 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
       const keywords = normalize([tool.name, tool.description, tool.category, ...labels[tool.id] || []].join(' '));
       return !query || query.split(/\s+/).every(word => keywords.includes(word));
     });
-    for (const button of filters.children) button.setAttribute('aria-pressed', String(button.dataset.group === category));
+    for (const button of filters.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.group === category));
+    compact.value = categories.slice(2, -1).includes(category) ? category : '';
+    compact.classList.toggle('active', !!compact.value);
     grid.replaceChildren();
     for (const tool of list) {
       const [name, description] = labels[tool.id] || [tool.name, tool.description];

@@ -74,7 +74,12 @@ a:hover { color: var(--accent-ink) }
 .icon { width: 19px; height: 19px; flex: none; vertical-align: middle }
 .icon-button,.dialog-close,.account-close { width: 38px; height: 38px }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-#bootNotice { padding: 18vh 5vw; text-align: center }
+#bootNotice { padding: 18vh 5vw; text-align: center; display: grid; justify-items: center; gap: 16px }
+#bootNotice a { color: var(--accent-ink); min-width: 120px }
+#bootNotice:not(.failed) img { animation: pulse 1.3s ease-in-out infinite alternate }
+#bootNotice:not(.failed) a { animation: retry 0s 8s backwards }
+@keyframes pulse { from { opacity: .48 } to { opacity: 1 } }
+@keyframes retry { from { visibility: hidden } to { visibility: visible } }
 #dropHint {
   inset: 14px; border-radius: 22px; background: color-mix(in srgb, var(--tint) 93%, transparent);
   z-index: 20; position: fixed; border: 3px dashed var(--accent); color: var(--accent-ink);
@@ -149,6 +154,7 @@ kbd { font: 500 13px/20px Manrope; border: 1px solid var(--line); border-radius:
 .home-filters button:hover,.chip:hover { border-color: var(--subtle); color: var(--ink) }
 .home-filters button[aria-pressed=true],.chip.active { background: var(--ink); color: var(--surface); border-color: var(--ink) }
 .home-filters button:last-child { margin-left: auto }
+.home-filters select { display: none }
 .home-filters .icon { width: 16px; height: 16px }
 .home-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px }
 .home-card { position: relative; display: grid; min-width: 0 }
@@ -218,8 +224,15 @@ dialog a { color: var(--accent-ink); font-weight: 650 }
   .hero-actions .demo { padding-inline: 0 }
   .paper-art { width: 42% }
   .header-actions { gap: 8px }
-  .home-filters { flex-wrap: nowrap; overflow-x: auto; margin: 15px -4px 16px; padding: 4px; scrollbar-width: thin }
-  .home-filters button { min-height: 39px; flex: none }
+  .home-filters { flex-wrap: nowrap; margin: 15px 0 16px }
+  .home-filters button { min-height: 40px; flex: none }
+  .home-filters button:not([data-group="Popolari"],[data-group="Tutti"],[data-group="Preferiti"]) { display: none }
+  .home-filters select {
+    display: block; min-height: 40px; border-radius: 22px; border-color: var(--line); padding: 0 9px;
+    color: var(--muted); font-weight: 650; font-size: 13px; cursor: pointer;
+  }
+  .home-filters select.active { color: var(--surface); background: var(--ink) }
+  .home-filters option { color: var(--ink); background: var(--surface) }
   .home-tool { padding: 18px }
   .home-grid { gap: 12px }
 }
@@ -267,7 +280,9 @@ dialog a { color: var(--accent-ink); font-weight: 650 }
   .hero-actions .demo { min-height: 38px; font-size: 13px }
   .home-catalog-head { flex-direction: column; align-items: stretch }
   .home-search { width: 100% }
-  .home-filters { margin: 10px calc(-1 * var(--gutter)) 12px; padding: 4px var(--gutter); scrollbar-width: none }
+  .home-filters { margin: 14px 0 16px; gap: 6px }
+  .home-filters button:last-child { font-size: 0; gap: 0; width: 40px; padding: 0; justify-content: center }
+  .home-filters .icon { width: 18px; height: 18px }
   .home-tool { padding: 16px 13px; border-radius: 14px }
   .home-tool strong { font-size: 16px; margin-top: 12px }
   .home-tool span { font-size: 12.5px; line-height: 1.46 }
@@ -275,7 +290,9 @@ dialog a { color: var(--accent-ink); font-weight: 650 }
   .tool-art { width: 37px; height: 37px }
   dialog { padding: 26px 20px }
 }
-@media (max-width: 355px) {
+@media (max-width: 365px) {
+  .home-filters button { padding: 0 8px }
+  .home-filters select { padding: 0 4px }
   #navFavorites { display: none }
   .hero-copy h1 { font-size: 28px }
   .paper-art { width: 49% }

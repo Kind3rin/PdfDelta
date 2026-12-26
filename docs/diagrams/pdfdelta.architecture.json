@@ -9,7 +9,7 @@
       {"id":"edit","label":"Dal file al download","focus":["files","flow","workspace","engine","output"],"note":"Il coordinatore mantiene l’ordine dei file. Il download conserva il documento corrente oppure copia le pagine modificate."},
       {"id":"history","label":"Anteprime e cronologia","focus":["workspace","history","reader","engine","worker"],"note":"Le miniature vicine allo schermo vengono disegnate per prime. Il lettore rispetta ordine e rotazione correnti."},
       {"id":"tools","label":"Modifiche e compressione","focus":["flow","tools","editor","compression","progress"],"note":"Gli strumenti ricevono le pagine correnti. La compressione automatica interviene sulle immagini compatibili e scarta il risultato se non è più piccolo."},
-      {"id":"delivery","label":"Distribuzione e preferenze","focus":["hosting","cache","home","preferences","account"],"note":"La cache contiene solo risorse dell’app. L’accesso è facoltativo e i documenti restano nella scheda."}
+      {"id":"delivery","label":"Distribuzione e preferenze","focus":["hosting","cache","home","preferences","account"],"note":"Una cartella per versione tiene insieme stili e moduli anche durante gli aggiornamenti. I documenti restano nella scheda."}
     ]
   },
   "components": [

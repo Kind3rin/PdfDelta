@@ -122,7 +122,7 @@ async function main() {
       document.querySelector('[data-page]').click(); document.querySelector('[data-edit="rotate"]').click();
       await until(() => document.querySelectorAll('[data-page]').length === 3);
       const extra = await PDFLib.PDFDocument.create(); extra.addPage([300, 400]);
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       let protectedTransitions = 0, transitionFailure;
       const probeTransition = event => {
         if (!event.detail) return;
@@ -186,7 +186,7 @@ async function main() {
       const task = pdfjsLib.getDocument({ data: saved.slice(), owner: 'workspace' });
       try { if ((await (await task.promise).getAttachments())?.size !== 1) throw new Error('Attachment lost on final download'); } finally { await task.destroy(); }
       await until(() => !$('wsExport').disabled); $('wsUndo').click();
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       if (workspaceBridge.getFiles()[0]?.name !== 'rich.pdf' || !$('fileList').textContent.includes('rich.pdf')) throw new Error('Undo left stale tool inputs');
       $('wsRedo').click();
       if (workspaceBridge.getFiles()[0]?.name === 'rich.pdf') throw new Error('Redo did not restore tool inputs');
@@ -205,7 +205,7 @@ async function main() {
     await evaluate(`(async () => {
       const $ = id => document.getElementById(id);
       const until = async fn => { const end = Date.now() + 15000; while (!fn()) { if (Date.now() > end) throw new Error('Multi-document timeout: ' + fn); await new Promise(r => setTimeout(r, 30)); } };
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const files = [];
       for (const name of ['Versione-A', 'Versione-B']) {
         const doc = await PDFLib.PDFDocument.create(); doc.addPage().drawText(name); doc.addPage().drawText(name + ' fine');
@@ -250,7 +250,7 @@ async function main() {
     await evaluate(`(async () => {
       const $ = id => document.getElementById(id);
       const until = async fn => { const end = Date.now() + 20000; while (!fn()) { if (Date.now() > end) throw new Error('Long document: ' + fn); await new Promise(r => setTimeout(r, 20)); } };
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const doc = await PDFLib.PDFDocument.create();
       for (let i = 0; i < 120; i++) doc.addPage([300, 400]).drawText('Page ' + (i + 1));
       const original = new File([await doc.save()], '120-pagine.pdf', { type: 'application/pdf' });
@@ -292,7 +292,7 @@ async function main() {
     await evaluate(`(async () => {
       const $ = id => document.getElementById(id);
       const until = async fn => { const end = Date.now() + 20000; while (!fn()) { if (Date.now() > end) throw new Error('Raster limit: ' + fn); await new Promise(r => setTimeout(r, 30)); } };
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const scan = document.createElement('canvas'); scan.width = 2480; scan.height = 3508;
       const ctx = scan.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, scan.width, scan.height);
       ctx.fillStyle = '#152844'; ctx.fillRect(600, 900, 1280, 1700);
@@ -330,7 +330,7 @@ async function main() {
     await evaluate(`(async () => {
       const $ = id => document.getElementById(id);
       const until = async fn => { const end = Date.now() + 20000; while (!fn()) { if (Date.now() > end) throw new Error('Long JPG: ' + fn); await new Promise(r => setTimeout(r, 30)); } };
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const huge = await PDFLib.PDFDocument.create(); huge.addPage([14400, 14400]); huge.addPage([14400, 14400]);
       workspaceBridge.replaceFiles([new File([await huge.save()], 'troppo-grande.jpg.pdf', { type: 'application/pdf' })]);
       await until(() => $('wsTitle').textContent === 'troppo-grande.jpg.pdf' && !$('wsExport').disabled);
@@ -359,7 +359,7 @@ async function main() {
       if (first[0] < 240 || second[2] < 240 || margin[0] < 240 || margin[1] < 240) throw new Error('Long JPG order, centering or content wrong');
     })()`);
     await evaluate(`(async () => {
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const $ = id => document.getElementById(id);
       const until = async predicate => { const end=Date.now()+10000; while (!predicate()) { if(Date.now()>end) throw new Error('Rotated editor timeout'); await new Promise(r=>setTimeout(r,20)); } };
       const doc = await PDFLib.PDFDocument.create();
@@ -390,7 +390,7 @@ async function main() {
       await until(() => $('wsTitle').textContent==='rotazioni-editor-compilato-firmato.pdf' && !$('wsExport').disabled);
     })()`);
     const padRect = await evaluate(`(async () => {
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const doc = await PDFLib.PDFDocument.create(); doc.addPage([600, 800]); doc.addPage([600, 800]);
       workspaceBridge.replaceFiles([new File([await doc.save()], 'firma-test.pdf', { type: 'application/pdf' })]);
       const end = Date.now() + 15000; while (document.getElementById('wsTitle').textContent !== 'firma-test.pdf' || document.getElementById('wsExport').disabled) { if (Date.now() > end) throw new Error('Signature input'); await new Promise(r => setTimeout(r, 30)); }
@@ -467,7 +467,7 @@ async function main() {
       if(ink() !== pageTwoInk) throw new Error('Editor keyboard undo failed');
       // Exporting while comparing must still apply all annotations.
       $('editorShowOriginal').click();
-      const { workspaceBridge } = await import('./app.js');
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const originalLoad = PDFLib.PDFDocument.load;
       PDFLib.PDFDocument.load = async () => { throw new Error('Errore salvataggio simulato'); };
       $('editorSave').click();
@@ -514,9 +514,9 @@ async function main() {
     await evaluate("document.getElementById('themeToggle').click()");
     await evaluate('navigator.serviceWorker.ready.then(() => true)');
     await evaluate(`(async () => {
-      const { initAccount } = await import('./account.mjs');
-      const { accountConfig } = await import('./account-config.mjs');
-      const { workspaceBridge } = await import('./app.js');
+      const { initAccount } = await import(new URL('./account.mjs', document.getElementById('entry').src).href);
+      const { accountConfig } = await import(new URL('./account-config.mjs', document.getElementById('entry').src).href);
+      const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       if (!document.querySelector('.account-open')) await initAccount(workspaceBridge, { ...accountConfig, enabled: true });
       document.querySelector('.account-open').click();
       document.querySelector('.account-login').click();
@@ -526,7 +526,7 @@ async function main() {
     fs.writeFileSync('dist/verification/account-mobile.png', Buffer.from((await send('Page.captureScreenshot', { format:'png' })).data, 'base64'));
     await evaluate("document.querySelector('.account-close').click()");
     await evaluate(`(async () => {
-      const { createPreferenceSync, createPreferenceJournal } = await import('./account-preferences.mjs');
+      const { createPreferenceSync, createPreferenceJournal } = await import(new URL('./account-preferences.mjs', document.getElementById('entry').src).href);
       const client = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { theme:'light', favorites:[] } }) }) }), upsert: async () => ({ error: new Error('offline fixture') }) }) };
       const sync = createPreferenceSync(client, new Set(['split']), () => {}, createPreferenceJournal(localStorage));
       await sync.connect('browser-recovery-test', { theme:'light', favorites:[] }, () => {});
@@ -540,7 +540,7 @@ async function main() {
       while (document.getElementById('visualWorkspace')?.dataset.flow !== 'ready') { if (Date.now() > end) throw new Error('Offline boot failed: ' + location.href + ' ' + document.body.innerText.slice(-600)); await new Promise(r => setTimeout(r, 50)); }
       await document.fonts.ready;
       if (!document.fonts.check('14px Manrope')) throw new Error('Offline font missing');
-      const { createPreferenceSync, createPreferenceJournal } = await import('./account-preferences.mjs');
+      const { createPreferenceSync, createPreferenceJournal } = await import(new URL('./account-preferences.mjs', document.getElementById('entry').src).href);
       const journal = createPreferenceJournal(localStorage);
       if ('pdf' in journal.read('browser-recovery-test').preferences) throw new Error('Unexpected persisted document field');
       let saved, applied;

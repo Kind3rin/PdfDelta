@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto(process.env.PDFDELTA_TEST_URL || server.origin);
   await expect(page.locator('#visualWorkspace')).toHaveAttribute('data-flow', 'ready');
   await page.evaluate(async () => {
-    window.bridge = (await import('./app.js')).workspaceBridge;
+    window.bridge = (await import(new URL('./app.js', document.getElementById('entry').src).href)).workspaceBridge;
     window.outputs = [];
     window.addEventListener('pdfdelta-output', e => outputs.push(e.detail));
   });

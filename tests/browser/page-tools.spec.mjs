@@ -126,7 +126,7 @@ test('before and after show two different drawings after applying a watermark', 
   const compare = page.locator('#wsCompare');
   await expect(compare).toBeDisabled();
   await page.evaluate(async () => {
-    const { workspaceBridge } = await import('./app.js');
+    const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
     workspaceBridge.selectTool('watermark');
     await workspaceBridge.run();
   });

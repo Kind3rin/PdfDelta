@@ -1,5 +1,16 @@
 # Cronologia delle versioni
 
+## 2.0.1 · 26 dicembre 2026
+
+Risolto il blocco all'avvio da link con parametri per i visitatori che avevano
+già aperto una vecchia versione. La pagina e tutte le sue dipendenze usano la
+stessa versione anche alla prima visita dopo un aggiornamento. Il comando
+**Riprova** resta disponibile se la connessione interrompe l'avvio.
+
+Su schermi stretti il menu **Categorie** sostituisce le voci fuori schermo.
+La prova `npm run test:upgrade` riproduce il passaggio da una vecchia cache
+al pacchetto di produzione e controlla la riapertura dello stesso link offline.
+
 ## 2.0.0 · 26 dicembre 2026
 
 - Nuova pagina iniziale con ricerca da tastiera, preferiti ed esempio modificabile. Nuovo marchio, temi chiaro e scuro e icone per l'installazione.

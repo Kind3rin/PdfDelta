@@ -4,8 +4,9 @@
 
 ## Percorso di un documento
 
-`index.html` carica le librerie locali. `bootstrap.mjs` prepara prima il motore,
-poi l'applicazione e il workspace. L'account viene inizializzato separatamente
+`index.html` carica le librerie locali. `bootstrap.mjs` carica in parallelo
+applicazione, workspace con motore PDF e coordinatore, poi registra il service
+worker dopo l'avvio riuscito. L'account viene inizializzato separatamente
 per lasciare disponibili gli strumenti anche senza connessione al servizio.
 
 | Punto di ingresso | Responsabilità |
@@ -113,9 +114,12 @@ dal registro locale per utente, quando lo storage è disponibile.
 [Dettagli sugli account](ACCOUNTS.md).
 
 `npm run build` esegue l'audit dei costi e [prepara il sito](../scripts/build-site.mjs)
-in `dist/site`. Copia i file alla radice dichiarati nel service worker,
-`sw.js`, `_headers`, `.nojekyll` e la directory `vendor`. Test, diagrammi e
-documentazione tecnica rimangono nel repository.
+in `dist/site`. Pagine, manifest, icone di installazione e `sw.js` restano
+alla radice. Il percorso `assets-<hash>/` raccoglie stili, moduli, immagini
+e librerie della stessa build. I vecchi service worker non conoscono quei
+percorsi e li lasciano caricare dalla rete. Per i link con parametri il
+nuovo worker usa la rete, ripiegando sulla pagina senza parametri in cache
+se manca la connessione. La barra degli indirizzi conserva il link originale.
 
 Il [workflow](../.github/workflows/verify.yml) richiede i job `verify` e
 `browsers` prima del deploy Pages da `main`. Vercel usa lo stesso comando

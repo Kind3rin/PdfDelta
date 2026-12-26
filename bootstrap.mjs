@@ -1,14 +1,24 @@
+const notice = document.getElementById('bootNotice');
 try {
-  await import('./pdf-engine.mjs');
-  const app = await import('./app.js');
-  const { initWorkspace } = await import('./workspace.mjs');
+  if (!window.PDFLib || !window.JSZip || !window.qrcode ||
+      [...document.querySelectorAll('link[rel="stylesheet"]')].some(link => !link.sheet)) {
+    throw new Error('Risorse di avvio incomplete');
+  }
+  const [app, { initWorkspace }, { initFlow }] = await Promise.all([
+    import('./app.js'), import('./workspace.mjs'), import('./workspace-flow.mjs'),
+  ]);
+  // workspace.mjs imports the PDF engine before initialization.
   const workspace = initWorkspace(app.workspaceBridge);
-  const { initFlow } = await import('./workspace-flow.mjs');
   initFlow(app.workspaceBridge, workspace);
-  document.getElementById('bootNotice').remove();
+  document.querySelector('.nav-links').hidden = false;
+  document.querySelector('.header-actions').hidden = false;
+  notice.remove();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  }
   import('./account.mjs').then(({ initAccount }) => initAccount(app.workspaceBridge)).catch(() => console.warn('Account non disponibile; strumenti locali pronti.'));
 } catch (error) {
-  const panel = document.querySelector('#bootNotice');
-  if (panel) panel.textContent = `Avvio non riuscito: ${error.message}. Ricarica la pagina da un server locale o dal sito.`;
+  notice.classList.add('failed');
+  notice.querySelector('p').textContent = 'Caricamento incompleto. Controlla la connessione e riprova.';
   console.error(error);
 }

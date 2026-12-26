@@ -2,7 +2,7 @@
 
 ## Verifica locale del 26 dicembre 2026
 
-Il controllo ha trovato **21 moduli applicativi** e **28 collegamenti interni**.
+Il controllo ha trovato **21 moduli applicativi** e **27 collegamenti interni**.
 Il perimetro comprende i file JS e MJS alla radice elencati nella cache di
 [`sw.js`](../sw.js). Sono esclusi vendor, strumenti di sviluppo, test e lo stesso
 service worker. Node ha letto le dipendenze statiche con `vm.SourceTextModule`.
@@ -12,7 +12,7 @@ nell'elenco della cache.
 
 | Sorgente | Destinazioni interne | Tipo |
 |---|---|---|
-| `bootstrap.mjs` | `pdf-engine`, `app.js`, `workspace`, `workspace-flow`, `account` | 5 import dinamici |
+| `bootstrap.mjs` | `app.js`, `workspace`, `workspace-flow`, `account` | 4 import dinamici |
 | `pdf-engine.mjs` | `pdf-unlock` | 1 import dinamico |
 | `pdf-unlock.mjs` | `pdf-unlock-worker` | 1 worker |
 | `app.js` | `icons`, `tool-catalog`, `editor-renderer`, `editor-geometry`, `editor-history`, `pdf-compress`, `tool-progress` | 7 import statici |

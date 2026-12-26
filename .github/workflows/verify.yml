@@ -32,6 +32,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:browsers:install -- --with-deps ${{ matrix.browser }}
+      - name: Check first mobile visit after a cached release
+        if: matrix.browser == 'chromium'
+        run: npm run test:upgrade
       - run: npm run test:browsers -- --project=${{ matrix.browser }}-desktop --project=${{ matrix.browser }}-mobile
       - uses: actions/upload-artifact@v4
         if: always()
