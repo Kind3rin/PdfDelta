@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PageHistory } from './workspace-model.mjs';
+import { PageHistory, needsComposition } from './workspace-model.mjs';
 const make = () => { const h = new PageHistory(); h.commit(['a', 'b', 'c', 'd'].map(id => ({ id, rotation: 0 }))); return h; };
 test('initial import is the history base and cannot undo to an empty document', () => {
   const h = make(); assert.equal(h.canUndo, false); h.undo(); assert.equal(h.pages.length, 4);
@@ -35,6 +35,143 @@ test('drag reorders only the intended page and rotation wraps', () => {
   assert.deepEqual(h.pages.map(p => p.id), ['a', 'd', 'b', 'c']);
   for (let i = 0; i < 4; i++) h.rotate(new Set(['d']));
   assert.equal(h.pages[1].rotation, 0);
+});
+
+const sources = new Map([
+  ['a', { rotations: [0, 90, 180] }],
+  ['b', { rotations: [270, 0] }],
+  ['c', { rotations: [0] }],
+]);
+function documentPages(source) {
+  return sources.get(source).rotations.map((rotation, index) => ({ id: source + index, source, index, rotation }));
+}
+
+test('history labels and changed positions follow real edits, including removing the last page', () => {
+  const h = new PageHistory();
+  const input = documentPages('a');
+  h.commit(input, 'Documento aperto');
+  input[1].rotation = 0;
+  assert.equal(h.pages[1].rotation, 90);
+  h.rotate(new Set(['a1', 'missing']));
+  const [, lastCopy] = h.duplicate(new Set(['a1', 'a2']));
+  h.move(new Set(['a0', lastCopy]), 1); // only a0 can move
+  h.moveTo('a0', 'a2', true);
+  h.remove(new Set(['a0', lastCopy]));
+  h.remove(new Set(['a2']));
+  assert.deepEqual(h.steps, [
+    { label: 'Documento aperto', pages: 3, position: 0 },
+    { label: 'Pagina ruotata', pages: 3, position: 1 },
+    { label: '2 pagine duplicate', pages: 5, position: 2 },
+    { label: 'Pagina spostata', pages: 5, position: 0 },
+    { label: 'Pagina spostata', pages: 5, position: 1 },
+    { label: '2 pagine rimosse', pages: 3, position: 3 },
+    { label: 'Pagina rimossa', pages: 2, position: 2 },
+  ]);
+  h.steps[0].label = 'Changed outside history';
+  assert.equal(h.steps[0].label, 'Documento aperto');
+});
+
+test('jumping, no-op actions and failed edits preserve redo until the next real edit', () => {
+  const h = new PageHistory();
+  h.commit(documentPages('a'));
+  h.rotate(new Set(['a0', 'a1']));
+  h.commit([...h.pages, ...documentPages('b')], 'File aggiunto');
+  assert.equal(h.goTo(0), true);
+  for (const index of [-1, 0, 3, 1.5, '2', null, NaN]) assert.equal(h.goTo(index), false);
+  assert.equal(h.cursor, 0);
+  h.move(new Set(['a0']), -1);
+  h.moveTo('a0', 'a1');
+  h.rotate(new Set());
+  h.remove(new Set(['b1']));
+  h.duplicate(new Set());
+  h.commit(documentPages('a'), 'No-op');
+  assert.throws(() => h.commit([]));
+  assert.throws(() => h.duplicate(new Set(['a0']), 3));
+  assert.equal(h.steps.length, 3);
+  assert.deepEqual([...h.sourceIds], ['a', 'b']);
+  assert.equal(h.redo(), true);
+  assert.equal(h.steps[h.cursor].label, '2 pagine ruotate');
+  assert.equal(h.goTo(2), true);
+  assert.equal(h.pages.length, 5);
+  h.goTo(0);
+  h.move(new Set(['a0', 'a1']), 1);
+  assert.equal(h.canRedo, false);
+  assert.deepEqual(h.steps.map(step => step.label), ['Modifica', '2 pagine spostate']);
+  assert.deepEqual([...h.sourceIds], ['a']);
+});
+
+test('the 51 retained versions keep their labels and cursor in sync after eviction', () => {
+  const h = new PageHistory();
+  for (let n = 0; n < 60; n++) h.commit([...documentPages('a'), { id: String(n), rotation: 0 }], 'Stato ' + n);
+  assert.equal(h.cursor, 50);
+  assert.equal(h.steps.length, 51);
+  for (const [i, step] of h.steps.entries()) {
+    h.goTo(i);
+    assert.equal(step.label, 'Stato ' + h.pages.at(-1).id);
+    assert.equal(step.position, i ? 3 : 0);
+  }
+});
+
+test('discard retains the current version alone, clear forgets the document and does not restore stale undo', () => {
+  const h = new PageHistory();
+  h.commit(documentPages('a'));
+  h.commit(documentPages('b'));
+  const first = h.duplicate(new Set(['b1']));
+  h.commit(documentPages('c'));
+  h.undo();
+  const current = h.pages;
+  h.discardOthers();
+  assert.deepEqual(h.entries, [current]);
+  assert.deepEqual(h.steps, [{ label: 'Documento attuale', pages: 3, position: 0 }]);
+  assert.equal(h.cursor, 0);
+  assert.deepEqual([...h.sourceIds], ['b']);
+  assert.equal(h.undo() || h.redo(), false);
+  const next = h.duplicate(first);
+  assert.equal(first.has([...next][0]), false);
+  assert.equal(h.steps[1].label, 'Pagina duplicata');
+  h.clear();
+  h.discardOthers();
+  assert.deepEqual(h.entries, [[]]);
+  assert.deepEqual(h.steps, []);
+  assert.equal(h.sourceIds.size, 0);
+  assert.equal(h.goTo(1), false);
+  h.commit(documentPages('c'), 'Nuovo documento');
+  assert.deepEqual(h.steps, [{ label: 'Nuovo documento', pages: 1, position: 0 }]);
+  assert.equal(h.canUndo || h.canRedo, false);
+});
+
+test('composition checks active source blocks, original rotations, order and interleaving', () => {
+  const a = documentPages('a'), b = documentPages('b'), c = documentPages('c');
+  for (const pages of [[], a, b, [...b, ...a], [...a, ...c], [{ ...c[0], id: 'copy-1' }]]) {
+    assert.equal(needsComposition(pages, sources), false);
+  }
+  for (const pages of [
+    a.slice(0, 2), [a[1], a[0], a[2]], [...a, a[2]], [...c, ...c], [a[0], ...b, a[1], a[2]],
+    [{ ...c[0], rotation: 90 }], [{ ...c[0], source: 'missing' }],
+  ]) assert.equal(needsComposition(pages, sources), true);
+});
+
+test('composition follows edits across imports, jumps, undo, redo and history cleanup', () => {
+  const h = new PageHistory();
+  const needs = () => needsComposition(h.pages, sources);
+  h.commit(documentPages('a'));
+  h.rotate(new Set(['a2']));
+  h.commit([...h.pages, ...documentPages('b')]);
+  assert.equal(needs(), true);
+  h.goTo(0);
+  assert.equal(needs(), false);
+  h.redo();
+  assert.equal(needs(), true);
+  h.undo();
+  h.commit([...h.pages, ...documentPages('c')]);
+  assert.equal(needs(), false);
+  h.moveTo('c0', 'a2');
+  assert.equal(needs(), true);
+  h.undo();
+  assert.equal(needs(), false);
+  h.redo();
+  h.discardOthers();
+  assert.equal(needs(), true);
 });
 
 import { createPageRenderer } from './editor-renderer.mjs';
