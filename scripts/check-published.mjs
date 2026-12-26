@@ -55,10 +55,14 @@ async function check(browser, name) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await shot('home');
     const cache = 'pdfdelta-static-' + build;
-    await page.waitForFunction(async ({ base, cache }) => {
-      if (!navigator.serviceWorker.controller || !(await caches.has(cache))) return false;
+    // Poll the resolved boolean. The page can be interactive long before
+    // the initial installation controls the tab and can cache OCR downloads.
+    await expect.poll(() => page.evaluate(async ({ base, cache }) => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration?.active?.state !== 'activated' ||
+          navigator.serviceWorker.controller !== registration.active || !(await caches.has(cache))) return false;
       return (await (await caches.open(cache)).match(base))?.status === 200;
-    }, { base, cache }, { timeout: 120000 });
+    }, { base, cache }), { timeout: 120000, message: 'Attivazione della cache offline' }).toBe(true);
     const resources = () => page.evaluate(async key =>
       (await (await caches.open(key)).keys()).map(request => request.url), cache);
     assert.ok((await resources()).every(url => !url.includes('/vendor/ocr/')));

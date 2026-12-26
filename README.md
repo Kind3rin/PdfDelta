@@ -62,7 +62,7 @@ Dopo **Applica al PDF**, cerca “Rialto” con la lente. Se inizi da una ricerc
 - **Oscura dati**. Disegna le aree da eliminare e controlla la copia prima di applicarla. Ogni pagina viene ricostruita come immagine. Si perdono anche testo selezionabile, campi, link, allegati e firme digitali. L'originale resta nella sessione.
 - **Automazioni**. Aggiungi fino a 50 PDF e scegli *Invio via email* per togliere i metadati e comprimere le immagini compatibili. Puoi modificare e riordinare i passaggi, salvare il modello sul dispositivo o esportarlo in JSON. Se un file fallisce puoi riprovare senza perdere le copie riuscite. Scarica i singoli file o lo ZIP.
 
-Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con testo selezionabile vengono saltate salvo attivazione di **Leggi anche le immagini su pagine con testo**. Controlla sempre nomi, date e importi. Il livello di testo usa i caratteri latini supportati da Helvetica. Per l'uso offline carica prima le lingue scelte con la cache attiva.
+Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con testo selezionabile vengono saltate salvo attivazione di **Leggi anche le immagini su pagine con testo**. Controlla sempre nomi, date e importi. Il livello di testo usa i caratteri latini supportati da Helvetica. Per usare l’OCR offline, lascia completare l’installazione del sito con la rete attiva e avvia una lettura nella lingua scelta. Se hai avviato l’OCR appena aperto il sito per la prima volta, ripeti la prova dopo l’installazione. Il browser potrebbe non aver ancora salvato il modello della lingua.
 
 ## Cosa succede ai file
 
