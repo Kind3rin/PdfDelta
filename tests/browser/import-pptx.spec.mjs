@@ -99,7 +99,15 @@ async function convert(page, variant) {
           const index = 4 * (y * frame.width + x);
           return Array.from(frame.data.subarray(index, index + 3));
         };
-        if (mixed && i === 1 && (pixel(160, 210)[1] !== 186 || pixel(174, 4)[1] !== 247)) {
+        const filledCells = [[67, 74], [237, 74], [67, 114], [237, 114]].map(([x, y]) => {
+          for (let row = y; row < y + 22; row++) {
+            for (let col = x; col < x + 64; col++) {
+              if (pixel(col, row).every(c => c < 120)) return true;
+            }
+          }
+          return false;
+        });
+        if (mixed && i === 1 && (!filledCells.every(Boolean) || pixel(160, 210)[1] !== 186 || pixel(174, 4)[1] !== 247)) {
           const list = await sheet.getOperatorList();
           const transforms = list.argsArray.filter((_, n) => list.fnArray[n] === window.pdfjsLib.OPS.transform);
           return { mismatch: canvas.toDataURL(), pdf: await new Promise(resolve => {
@@ -126,7 +134,7 @@ async function convert(page, variant) {
     for (const [name, data, contentType] of [['slide.png', result.mismatch, 'image/png'], ['slide.pdf', result.pdf, 'application/pdf']]) {
       await test.info().attach(name, { contentType, body: Buffer.from(data.split(',')[1], 'base64') });
     }
-    throw Error('Posizione ellisse non valida. Trasformazioni ' + JSON.stringify(result.transforms));
+    throw Error('Posizione tabella o ellisse non valida. Trasformazioni ' + JSON.stringify(result.transforms));
   }
   expect(result.name).toBe('Sintesi.pdf');
   expect(result.slides).toHaveLength(2);

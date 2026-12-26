@@ -189,7 +189,7 @@ function paragraph(env, p, styles, options, ordinal) {
     after: spacing(props, 'spcAft', lines.at(-1).size, 0) };
 }
 
-function textBox(env, w, h, bodies, { kind = 'otherStyle', fontRef, cell, cellStyles = [] } = {}) {
+function textBox(env, w, h, bodies, { kind = 'otherStyle', fontRef, cell, cellStyles = [], originX = 0, originY = 0 } = {}) {
   const paragraphs = children(bodies[0], 'p');
   if (!paragraphs.length || !bodies[0].textContent.trim()) return;
   if (paragraphs.length > 5000 || bodies[0].textContent.length > 100000) {
@@ -213,7 +213,7 @@ function textBox(env, w, h, bodies, { kind = 'otherStyle', fontRef, cell, cellSt
   const height = blocks.reduce((sum, p) => sum + p.before + p.after + p.lines.reduce((a, b) => a + b.height, 0), 0);
   const anchor = attr(cell, 'anchor') || inherited(props, 'anchor');
   const extra = h - top - bottom - height;
-  let y = h - top - (anchor === 'ctr' ? extra / 2 : anchor === 'b' ? extra : 0);
+  let y = originY + h - top - (anchor === 'ctr' ? extra / 2 : anchor === 'b' ? extra : 0);
   const pdf = window.PDFLib;
   for (const block of blocks) {
     y -= block.before;
@@ -221,7 +221,7 @@ function textBox(env, w, h, bodies, { kind = 'otherStyle', fontRef, cell, cellSt
       const baseline = y - line.height / 2 - .34 * line.size;
       for (const { text, style, x: offset } of line.runs) {
         const { font, size, color, opacity, spacing, underline, strike, stretch } = style;
-        const x = left + line.x + offset;
+        const x = originX + left + line.x + offset;
         if (spacing) env.page.pushOperators(pdf.pushGraphicsState(), pdf.setCharacterSpacing(spacing));
         else if (stretch !== 1) env.page.pushOperators(pdf.pushGraphicsState(), pdf.scale(stretch, 1));
         env.page.drawText(text, { x: x / stretch, y: baseline + style.baseline, font, size, color, opacity });
@@ -252,11 +252,7 @@ function geometry(env, props, style, w, h, line = false) {
   }
   const opts = { ...face, borderColor: edge?.color, borderWidth: Math.max(0, thickness), borderOpacity: edge?.opacity };
   if (shape === 'ellipse') {
-    // Keep the path and fill under the same transform. Without an explicit
-    // rotation pdf-lib restores graphics state in between, and WebKitGTK can
-    // paint a grouped ellipse at the top of the slide instead of its centre.
-    env.page.drawEllipse({ x: w / 2, y: h / 2, xScale: w / 2, yScale: h / 2,
-      rotate: window.PDFLib.degrees(0), ...opts });
+    env.page.drawEllipse({ x: w / 2, y: h / 2, xScale: w / 2, yScale: h / 2, ...opts });
     return;
   }
   const r = Math.min(w, h) / 6;
@@ -299,7 +295,7 @@ async function picture(env, node, links, w, h) {
   env.page.pushOperators(pdf.popGraphicsState());
 }
 
-async function table(env, tbl, w, h) {
+async function table(env, tbl, w, h, x, bottom) {
   const props = child(tbl, 'tblPr');
   const id = child(props, 'tableStyleId')?.textContent || attr(env.tables, 'def');
   const theme = children(env.tables, 'tblStyle').find(style => attr(style, 'styleId') === id);
@@ -316,12 +312,15 @@ async function table(env, tbl, w, h) {
   env.warn('Bordi e impaginazione delle tabelle possono differire.');
   const enabled = key => on(attr(props, key));
   const pdf = window.PDFLib;
+  const borderColor = theme ? rgb('FFFFFF') : rgb('ACB2B7');
+  // Place cells directly. Some WebKitGTK canvas previews carry a nested
+  // cell translation into the next row or the shape following the table.
   for (const [r, row] of rows.entries()) {
-    const y = h - lines[r] * scaleY;
+    const y = bottom + h - lines[r] * scaleY;
     for (const [c, cell] of children(row, 'tc').entries()) {
       if (c >= widths.length) break;
       await env.step();
-      const left = columns[c] * scaleX;
+      const left = x + columns[c] * scaleX;
       if (on(attr(cell, 'hMerge')) || on(attr(cell, 'vMerge'))) continue;
       const endColumn = clamp(c + Math.floor(number(attr(cell, 'gridSpan'), 1)), c + 1, widths.length);
       const endRow = clamp(r + Math.floor(number(attr(cell, 'rowSpan'), 1)), r + 1, heights.length);
@@ -333,11 +332,16 @@ async function table(env, tbl, w, h) {
       if (enabled('bandCol')) names.push((c + Number(enabled('firstCol'))) % 2 ? 'band2V' : 'band1V');
       const styles = [...names, 'wholeTbl'].map(name => child(theme, name));
       const background = fill(env, [cellProps, ...styles.map(s => path(s, 'tcStyle', 'fill'))]);
-      env.page.pushOperators(pdf.pushGraphicsState(), pdf.translate(left, y - ch));
-      env.page.drawRectangle({ x: 0, y: 0, width: cw, height: ch, ...background,
-        borderWidth: .75, borderColor: theme ? rgb('FFFFFF') : rgb('ACB2B7') });
-      textBox(env, cw, ch, [child(cell, 'txBody')], { cell: cellProps, cellStyles: styles.map(s => child(s, 'tcTxStyle')) });
-      env.page.pushOperators(pdf.popGraphicsState());
+      if (background?.opacity < 1) {
+        env.page.drawRectangle({ x: left, y: y - ch, width: cw, height: ch, ...background, borderWidth: .75, borderColor });
+      } else {
+        env.page.pushOperators(pdf.pushGraphicsState(), pdf.setStrokingColor(borderColor), pdf.setLineWidth(.75));
+        if (background?.color) env.page.pushOperators(pdf.setFillingColor(background.color));
+        env.page.pushOperators(pdf.rectangle(left, y - ch, cw, ch),
+          background?.color ? pdf.fillAndStroke() : pdf.stroke(), pdf.popGraphicsState());
+      }
+      textBox(env, cw, ch, [child(cell, 'txBody')], { originX: left, originY: y - ch,
+        cell: cellProps, cellStyles: styles.map(s => child(s, 'tcTxStyle')) });
     }
   }
 }
@@ -381,6 +385,14 @@ async function drawTree(env, tree, links, height, inheritedLayer, depth = 0) {
     const x = points(off, 'x'), y = points(off, 'y');
     const rot = number(attr(transform, 'rot')) / 60000;
     const flipH = on(attr(transform, 'flipH')), flipV = on(attr(transform, 'flipV'));
+    const tbl = tag === 'graphicFrame' && path(shape, 'graphic', 'graphicData', 'tbl');
+    if (tag === 'graphicFrame') {
+      if (!tbl) { env.warn(complex); continue; }
+      if (!rot && !flipH && !flipV) {
+        await table(env, tbl, w, h, x, height - y - h);
+        continue;
+      }
+    }
     env.page.pushOperators(pdf.pushGraphicsState(), pdf.translate(x + w / 2, height - y - h / 2),
       pdf.rotateDegrees(-rot), pdf.scale(flipH ? -1 : 1, flipV ? -1 : 1), pdf.translate(-w / 2, -h / 2));
     if (tag === 'grpSp') {
@@ -391,9 +403,7 @@ async function drawTree(env, tree, links, height, inheritedLayer, depth = 0) {
         await drawTree(env, shape, links, space, inheritedLayer, depth + 1);
       }
     } else if (tag === 'graphicFrame') {
-      const tbl = path(shape, 'graphic', 'graphicData', 'tbl');
-      if (tbl) await table(env, tbl, w, h);
-      else env.warn(complex);
+      await table(env, tbl, w, h, 0, 0);
     } else {
       const style = first(chain, 'style');
       if (number(attr(child(style, 'effectRef'), 'idx')) || first(props, 'effectLst')?.childElementCount || first(props, 'sp3d')) {

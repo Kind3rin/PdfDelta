@@ -6,7 +6,7 @@ e le dimensioni originali. Esclude note del relatore, diapositive nascoste
 e segnaposto di esempio dello schema. Non apre PowerPoint, non esegue
 azioni o macro e non scarica immagini collegate.
 
-La prova dei gruppi controlla anche le coordinate di un’ellisse verde. Nella prima build WebKit su Linux aveva mostrato verde a (174, 4) invece che a (160, 210). Il convertitore mantiene il tracciato e il riempimento sotto la stessa trasformazione. Il test misura entrambi i punti e un angolo esterno all’ellisse.
+La prova dei gruppi controlla anche le coordinate di un’ellisse verde. Nella prima build WebKit su Linux aveva mostrato verde a (174, 4) invece che a (160, 210). Il PDF della prova aperto in Poppler mostrava invece la posizione corretta. In WebKitGTK la traslazione della tabella influiva sul disegno successivo. Il convertitore posiziona direttamente le celle nel sistema di coordinate della pagina per le tabelle senza rotazione né riflessione. Il test controlla la presenza di testo nelle quattro celle, entrambi i punti dell’ellisse e un angolo esterno.
 
 ## Cosa controllare prima di condividere il PDF
 
