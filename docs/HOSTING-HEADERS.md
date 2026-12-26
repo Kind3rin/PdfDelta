@@ -1,5 +1,20 @@
 # Intestazioni HTTP di PdfDelta
 
+## Connessioni previste dalla 3.0
+
+La direttiva `connect-src 'self' blob:` in [index.html](../index.html)
+e in [`_headers`](../_headers) permette richieste alla stessa origine e
+agli URL locali `blob:`. L’app non carica un client di autenticazione e
+non contatta un servizio per salvare le preferenze. Tema, preferiti,
+vista del catalogo e modelli rimangono nella pagina aperta. La cache del
+service worker riguarda le risorse dell’app, compresi i caratteri locali.
+
+La [pagina sulla privacy](../privacy.html) ha una CSP dedicata. Per gli
+host che ignorano `_headers` rimangono le direttive nei tag `meta`.
+I [controlli locali](../verify-preferences.test.mjs) leggono i sorgenti.
+La verifica della versione pubblicata richiede di confrontare separatamente
+le intestazioni HTTP e i tag delle due pagine su ciascun host.
+
 ## Recuperare un errore temporaneo al primo accesso
 
 Il 26 dicembre 2026, durante la pubblicazione della 2.12.0, l’HTML e il service worker di Vercel indicavano già la cartella `assets-0cb73e3b56209e73`. Una richiesta per `bootstrap.mjs` ha ricevuto un 404 con `Cache-Control: public, max-age=31536000, immutable`. Una richiesta successiva allo stesso URL ha ottenuto il modulo con stato 200. Questa osservazione riguarda la finestra di rilascio e non identifica la causa di ogni segnalazione su telefono.
@@ -26,7 +41,7 @@ La [prova automatica](../tests/browser/cache-recovery.spec.mjs) usa il vero modu
 
 [vercel.json](../vercel.json) applica la regola anche ai percorsi con l’hash di 16 caratteri usando le [regole per le intestazioni di Vercel](https://vercel.com/docs/project-configuration/vercel-json#headers). Per gli host che interpretano [_headers](../_headers), il [segnaposto di Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/#match-a-path) in `/assets-:version/*` accetta una versione di lunghezza variabile. Riservare questo prefisso alle cartelle generate dalla build. GitHub Pages gestisce le intestazioni separatamente.
 
-Il [service worker](../sw.js) usa la cache HTTP predefinita solo per i percorsi previsti nella cartella della versione corrente. In sviluppo e per i nomi stabili richiede un aggiornamento. I parametri dei link, inclusi quelli di accesso, restano fuori da Cache Storage. Il font TTF rimane disponibile nella build per le prove, mentre l’installazione scarica il WOFF2 con la [licenza di Manrope](../vendor/fonts/OFL-Manrope.txt). Le risorse OCR opzionali si scaricano al primo utilizzo.
+Il [service worker](../sw.js) usa la cache HTTP predefinita solo per i percorsi previsti nella cartella della versione corrente. In sviluppo e per i nomi stabili richiede un aggiornamento. I parametri dei link, come `?demo=proposta`, restano fuori da Cache Storage. Il font TTF rimane disponibile nella build per le prove, mentre l’installazione scarica il WOFF2 con la [licenza di Manrope](../vendor/fonts/OFL-Manrope.txt). Le risorse OCR opzionali si scaricano al primo utilizzo.
 
 Una nuova versione prepara una cache separata con al massimo otto richieste contemporanee. Accetta risposte locali 200 senza reindirizzamenti, rifiuta l’HTML al posto di una risorsa e controlla che le pagine puntino al foglio di stile della stessa versione. Per un errore di rete, HTTP 408, 429, 5xx o un 404 limitato alle risorse della cartella della versione corrente riprova solo l’URL interessato, una volta, con un massimo di due tentativi aggiuntivi per installazione. Attende almeno 300 ms e rinuncia se `Retry-After` richiede più di due secondi. Se l’installazione fallisce, scarta la cache incompleta e lascia attiva la versione precedente. Se esiste già una cache con lo stesso nome, come negli aggiornamenti di sviluppo, usa l’operazione atomica `Cache.addAll` con reindirizzamenti vietati.
 
@@ -74,7 +89,7 @@ I percorsi partono dalla radice di ciascuna app, quindi includono `/PdfDelta/` s
 
 Su Vercel le tre regole generali e la regola di cache per il service worker corrispondevano al `vercel.json` dell’epoca. Le risposte di Pages avevano regole diverse, anche per il service worker. **Nessuno dei due siti ha restituito una CSP come intestazione HTTP.** La direttiva nel file [_headers](../_headers) non compare nelle risposte misurate.
 
-Abbiamo confrontato il valore dell’attributo `content` dei tag `meta` CSP con i sorgenti locali. La corrispondenza era esatta per tutte e quattro le pagine HTML. [index.html](../index.html) ammette il WebAssembly nel contesto degli script, i worker locali e gli URL blob, e include il dominio Supabase in `connect-src`. [privacy.html](../privacy.html) ha una politica distinta e più breve. Il controllo riguarda il testo delle direttive e non misura la loro applicazione nel browser.
+Abbiamo confrontato il valore dell’attributo `content` dei tag `meta` CSP con i sorgenti dell’epoca. La corrispondenza era esatta per tutte e quattro le risposte HTML. La versione misurata consentiva anche una connessione al servizio di autenticazione, rimosso nella 3.0. Il controllo riguardava il testo delle direttive. Per valutare la loro applicazione nel browser occorre osservare anche le richieste effettive.
 
 ## Riproduzione
 

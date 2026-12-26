@@ -1,6 +1,31 @@
 # Verifica dei flussi nel browser
 
-La versione 2.12.1 comprende **1.104 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+## Percorso di verifica dello Studio 3.0
+
+Per ripetere la prova usare una proposta sintetica con `?demo=proposta`.
+Controllare separatamente il risultato visibile, i byte del download e la
+riapertura del PDF. I passaggi seguenti definiscono la verifica da eseguire.
+
+| Passaggio | Risultato da controllare |
+| --- | --- |
+| Apertura | La prima pagina diventa modificabile. Il comando **Pagine** permette di raggiungere la griglia anche da tastiera. |
+| Testo, evidenziatore e disegno | Gli elementi seguono la pagina quando cambia lo zoom. Dopo una rotazione restano sul contenuto interessato. |
+| Firma | Sulla proposta si può scegliere la riga della firma. Provare sia il tratto libero sia il nome digitato e controllare la posizione dopo il download. |
+| Griglia e cronologia | Duplicare la pagina, modificare la sola copia e annullare. Tornare con **Modifica pagina** e verificare che originale e copia restino distinguibili. |
+| Strumenti | Aprire il catalogo dallo Studio. Applicare uno strumento e verificare che riutilizzi le pagine modificate. |
+| Esportazione | Riaprire il file, confrontare numero, ordine e rotazione delle pagine, testo estraibile, segni grafici e riferimenti visivi. |
+
+Per separare le cause di un problema, i [controlli del modello](../verify-model.test.mjs)
+esaminano trasformazioni e cronologia. Le [prove dello Studio](../tests/browser/studio-sheet.spec.mjs)
+coprono l’inserimento della firma sulla proposta, l’esportazione di un PDF
+modificato e il ritorno dal catalogo alla pagina selezionata.
+Il [controllo del workspace](../verify-workspace.cjs) attraversa anche la griglia.
+Le [prove di accessibilità](../scripts/check-accessibility.mjs)
+distinguono la pagina nello Studio dalla selezione nella griglia.
+
+## Configurazioni
+
+Come riferimento storico la versione 2.12.1 comprendeva **1.104 casi** nelle sei configurazioni indicate. Per elencare i casi presenti nel checkout corrente usare `npm run test:browsers -- --list`. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
@@ -10,7 +35,8 @@ La versione 2.12.1 comprende **1.104 verifiche** distribuite in sei configurazio
 
 ## Cosa viene controllato
 
-- [Catalogo e barra mobile](../tests/browser/studio.spec.mjs). Due PDF selezionati prima dell’avvio del motore e riaperti dopo l’unione, ricerca di “200 KB” fino al download, conversioni nelle due direzioni, preferenza per l’elenco, cambio di larghezza e visibilità dei comandi contestuali.
+- [Catalogo e barra mobile](../tests/browser/studio.spec.mjs). Due PDF selezionati prima dell’avvio del motore e riaperti dopo l’unione, ricerca di “200 KB” fino al download, conversioni nelle due direzioni, scelta dell’elenco, cambio di larghezza e visibilità dei comandi contestuali.
+- [Preferenze nella scheda](../tests/browser/catalog.spec.mjs). Tema, preferiti ed elenco devono azzerarsi alla ricarica. I [controlli sui modelli](../tests/browser/workflows.spec.mjs) verificano la riapertura di Automazioni nella stessa pagina, la scomparsa del modello alla ricarica e la possibilità di reimportare il JSON esportato. Il [controllo delle preferenze](../verify-preferences.test.mjs) verifica anche l’assenza di accessi allo spazio di archiviazione del browser nei moduli dell’app.
 
 - [Scanner](../tests/browser/scanner.spec.mjs) con [ritaglio a mano e da tastiera](../tests/browser/scanner-crop.spec.mjs), [rilevamento e rettifica](../tests/browser/scanner-engine.spec.mjs), [due foto sintetiche](../tests/browser/scanner-demo.spec.mjs), orientamento EXIF, annullamento, recupero, rotazione, salvataggio, OCR e cronologia. Un [controllo separato](../scripts/check-offline-scanner.mjs) riapre il PDF salvato offline.
 - [Apertura con password](../tests/browser/password-open.spec.mjs), [protezione di dieci PDF](../tests/browser/protect-export.spec.mjs), annullamento, riprotezione di una selezione ruotata e riapertura. Il controllo di [aggiornamento offline](../scripts/check-offline-protection.mjs) comprende l’intero ciclo di protezione e il confronto delle 168 mappe di caratteri con i file di origine.
@@ -22,7 +48,7 @@ La versione 2.12.1 comprende **1.104 verifiche** distribuite in sei configurazio
 - [Compressione a un peso massimo](../tests/browser/compression-target.spec.mjs). Confronto delle due pagine, recupero degli stili dopo due errori HTTP 503, conferma prima di un download in chiaro, rifiuto di firme digitali, interruzione, rotazione e annullamento. La prova [senza rete](../scripts/check-offline-compression.mjs) riapre il PDF scaricato e misura i byte.
 - Esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - [Cronologia](../tests/browser/history.spec.mjs), confronto di versioni e di [due PDF](../tests/browser/comparison-files.spec.mjs), download di una copia precedente, gestione di pagine assenti e controllo di un importo cambiato di una cifra nei due report.
-- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 40 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
+- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall’editor. Il comando separato `npm run test:accessibility` usa axe-core a 320, 390 e 1.440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
 - Esportazione dal menu accanto a **Scarica PDF** con mouse e tastiera. I test riaprono documenti Word, Excel e PowerPoint, controllano testo coperto, dati, caratteri caricati in ritardo, rotazioni e interruzioni. [Prova con applicazioni native](OFFICE.md).
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
 - [Pagine miste](../tests/browser/ocr-mixed.spec.mjs) e [revisione guidata](../tests/browser/ocr-review.spec.mjs). Due correzioni su pagine diverse, salto, annullamento, ripresa della ricerca e controllo del testo del PDF riaperto.
@@ -70,4 +96,4 @@ axe-core rimanda a un controllo manuale il numero di pagina sopra la fotografia.
 
 ## Limiti
 
-Il profilo stretto simula tocchi. Firefox usa una finestra ridotta senza emulazione mobile completa. Restano da verificare Safari su iPhone, Android su hardware reale, lettori di schermo e accesso Google con un account reale. I test automatizzati dell'account usano dati simulati. Una prova con utenti alle prime armi servirà a misurare gli errori e il tempo necessario per completare il lavoro.
+Il profilo stretto simula tocchi. Firefox usa una finestra ridotta senza emulazione mobile completa. Restano da verificare Safari su iPhone, Android su hardware reale e lettori di schermo. Una prova con utenti alle prime armi servirà a misurare gli errori e il tempo necessario per completare il lavoro.

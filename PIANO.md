@@ -1,5 +1,20 @@
 # PdfDelta — piano di prodotto
 
+## 3.0.0 · Modificare un PDF direttamente sulla pagina
+
+L’apertura di un PDF e l’esempio della [proposta di progetto](README.md#provalo-in-un-minuto) portano allo Studio. La pagina è il punto di partenza per aggiungere testo, evidenziare, disegnare e firmare. La griglia rimane disponibile per organizzare il documento e lavorare su una selezione. Dallo stesso documento si può aprire il catalogo degli 82 strumenti.
+
+Su richiesta dell’utente, il prodotto non prevede più la registrazione o la sincronizzazione delle preferenze. La versione 3.0 mantiene tema, preferiti, vista del catalogo e modelli di automazione nella singola scheda fino alla ricarica. Per riusare i modelli in una sessione successiva si esporta un JSON. La rimozione dell’integrazione dal codice non implica la cancellazione di dati o servizi esterni.
+
+### Verifiche per il rilascio
+
+- [ ] Aprire un PDF e l’esempio, inserire e spostare testo e firma, ruotare e duplicare la pagina. Confrontare anteprima, cronologia e file scaricato, anche su pagine ruotate o ritagliate.
+- [ ] Passare più volte tra Studio, griglia e strumenti. Verificare che selezione, ordine e modifiche rimangano coerenti dopo annullamento, ripristino ed esportazione.
+- [ ] Controllare i flussi senza rete, la separazione fra schede e il ripristino dei valori iniziali alla ricarica. Riaprire un modello da JSON e verificare che non contenga dati del PDF.
+- [ ] Verificare tastiera e focus, schermi stretti, accessibilità, integrazione continua, aggiornamento della cache e versione effettivamente servita da entrambi gli host.
+
+Le prove con persone al primo utilizzo e dispositivi fisici restano aperte nella [fase 2](#fase-2--semplicità-e-identità-visiva). Le misure della serie 2.x si riferiscono ai flussi e alle interfacce di quelle versioni.
+
 ## 2.12.1 · Recupero durante la pubblicazione
 
 Durante il rilascio su Vercel una richiesta al nuovo modulo iniziale ha ricevuto un 404 temporaneo con la stessa regola di cache annuale dei file validi. Nella [prova locale](docs/HOSTING-HEADERS.md) Chromium conservava l’errore anche dopo **Riprova**. La nuova regola chiede di ricontrollare la risorsa. Il test usa la cache HTTP del browser e lo stesso link con parametro di tracciamento. Rimane da verificare il caso su telefono fisico.
@@ -306,7 +321,7 @@ almeno 90% completamento e 20% tempo in meno sui flussi scelti.
 
 ## Fase 3 — funzioni differenzianti
 
-- [x] Pipeline e preset locali riutilizzabili, esportabili senza documenti.
+- [x] Operazioni in sequenza e modelli riutilizzabili nella scheda, esportabili in JSON senza documenti.
 - [x] Batch con esito per file e recupero dagli errori.
 - [x] Prova OCR locale su PC con [accuratezza italiano e inglese, memoria, dimensione](docs/OCR-CORPUS.md) e uso offline.
 - [x] Censura reale verificata su testo, immagini e contenuti nascosti.
@@ -445,34 +460,9 @@ deploy GitHub Pages, come autorizzato. Verificare build e sito dopo ogni push.
 - Nuova gerarchia visiva, icone per categoria, illustrazione dei fogli con prospettiva reattiva al puntatore. Movimento leggero in CSS, rispettando movimento ridotto e touch.
 - Verifica browser di ricerca, scelta, esempio, output e assenza di overflow mobile; schermate desktop/mobile in dist/verification. Validazione con utenti e telefoni reali ancora aperta.
 
-### Account facoltativi — infrastruttura e client
+### Preferenze delle versioni precedenti
 
-- [x] Scelta utente: solo preferenze e preferiti, documenti e firme locali.
-- [x] Progetto Supabase Free dedicato, costo 0 EUR/mese confermato; schema con RLS applicato e verificato sul database reale.
-- [x] Client OAuth Google predisposto, sincronizzazione seriale di tema/preferiti, ripristino preferenze ospite e protezione documento aperto.
-- [x] Test controller, isolamento database e dialog mobile. Dettagli in docs/ACCOUNTS.md.
-- [ ] Configurare provider Google (o SMTP), completare accesso reale e prova tra due browser, quindi abilitare accesso pubblico. Flag disattivato finché queste prove mancano.
-- [ ] Validazione utenti non tecnici e dispositivi fisici; non sostituita da CI o viewport.
-
-### Attivazione Google OAuth
-
-- [x] Configurati provider, Site URL, redirect e branding; Google in produzione.
-- [x] Accesso reale con account proprietario, persistenza dopo reload, scrittura tema e preferito verificate.
-- [x] Client attivato; SDK e PDF restano separati, segreto assente dal repository.
-- Prova su Vercel e verifica CI seguite dopo il push; telefoni reali e utenti non tecnici restano aperti.
-
-
-- [x] Accesso su Vercel, recupero tema e preferito da sessione con storage separato, reload e logout verificati. Redirect temporaneo rimosso. CI e suite pubblica superate.
-
-
-### Recupero preferenze dopo errori di rete
-
-- Le modifiche non confermate sono conservate in localStorage sotto una chiave per account, con soli tema e identificatori preferiti.
-- Retry e riapertura recuperano la modifica pendente prima dei dati remoti; una conferma vecchia non cancella una modifica successiva.
-- Logout non applica le modifiche pendenti all'ospite o a un account diverso. Il recupero avviene al successivo accesso al proprietario.
-- Test aggiunti: errore di scrittura e nuova istanza, isolamento account, conferme fuori tempo, quota locale e vecchio dato ancora leggibile dopo errore quota.
-- Browser: navigazione reale in modalità offline, recupero del journal e successiva scrittura tramite trasporto simulato. OAuth reale già verificato nel ciclo precedente; questo test isola il recupero e non invia dati a Supabase.
-- Con storage bloccato o pieno il recupero resta in memoria fino alla chiusura: messaggio esplicito, nessuna garanzia di persistenza dopo reload in quel caso. Il merge simultaneo tra dispositivi resta aperto.
+La vecchia integrazione di accesso e sincronizzazione è stata ritirata. Dalla 3.0 i controlli riguardano il comportamento temporaneo delle preferenze nella pagina e l’esportazione esplicita dei modelli. Vedi [File e privacy](privacy.html).
 
 ### Salvataggio editor coerente
 

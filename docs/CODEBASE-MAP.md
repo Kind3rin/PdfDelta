@@ -1,4 +1,4 @@
-# PdfDelta 2.12.1 · Mappa del codice
+# PdfDelta 3.0.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -22,14 +22,14 @@ Avviando esplicitamente l’esempio si può preparare in anticipo il worker
 di lettura. Il workspace riceve lo stesso worker, oppure l’annullamento lo
 chiude. Quando `initFlow()` restituisce i gestori, `catalog.connect()`
 rimuove gli ascoltatori provvisori e passa l’azione al workspace senza
-ricreare la home. L’account facoltativo e la registrazione del service
-worker partono dopo questo passaggio.
+ricreare la home. Dopo questo passaggio il browser può registrare il
+service worker.
 
 La home propone **82 strumenti**. Il catalogo ne indica 80 come attivi e due
 con supporto parziale, Office in PDF e Accessibilità di base. Le altre cinque
-voci hanno stato `bloccato` e rimangono escluse dalla home. La scelta tra
-griglia ed elenco resta nel browser con la chiave `pdfdelta-catalog-view`.
-L’account facoltativo sincronizza solo tema e preferiti.
+voci hanno stato `bloccato` e rimangono escluse dalla home. Tema, preferiti
+e scelta tra griglia ed elenco restano nella memoria della singola pagina.
+Ricaricando il sito si riparte dai valori iniziali.
 
 Digitando un termine, la home estende la ricerca all’intero catalogo
 disponibile. `findTools()` dà priorità ai titoli e riconosce richieste
@@ -49,14 +49,19 @@ in 2 MB» porta invece allo strumento di divisione.
 | --- | --- |
 | [bootstrap.mjs](../bootstrap.mjs) | Avvio in due fasi, controllo dei fogli di stile e delle librerie, tentativi di recupero |
 | [startup.mjs](../startup.mjs) | Apertura del catalogo, esempi da link, selezione o trascinamento dei file e attesa annullabile |
-| [preferences.mjs](../preferences.mjs) | Tema e preferiti condivisi tra catalogo, strumenti e account, disponibili anche se lo storage è bloccato |
+| [preferences.mjs](../preferences.mjs) | Tema e preferiti condivisi in memoria tra catalogo e strumenti |
 | [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
 | [tool-search.mjs](../tool-search.mjs) | Ordinamento dei risultati, frasi italiane, formati di partenza e arrivo e correzione di refusi |
 | [stationery.mjs](../stationery.mjs) | Illustrazioni SVG dei quattro strumenti in evidenza, riutilizzate nella schermata di apertura |
 | [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
-| [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
+| [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi e lettore |
 | [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF, preventivi per Office e confronto, nota spese e dossier con segnalibri |
 | [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
+| [studio.mjs](../studio.mjs) | Apertura della pagina singola, navigazione, comandi condivisi e passaggio alla griglia |
+| [studio-sheet.mjs](../studio-sheet.mjs) | Rendering della pagina attiva, zoom, selezione, testo, disegno, evidenziatore e inserimento firme |
+| [studio-signature.mjs](../studio-signature.mjs) | Firma disegnata o digitata, colore, ritaglio PNG e destinazione |
+| [studio-marks.mjs](../studio-marks.mjs) | Validazione, coordinate, anteprima, testo per la ricerca e scrittura delle aggiunte nel PDF |
+| [studio-icons.mjs](../studio-icons.mjs) | Simboli locali dello Studio e accesso alle icone comuni |
 | [workspace.mjs](../workspace.mjs) | Sorgenti e lettori in memoria, selezione, miniature, nome del download ed esportazione completa o parziale |
 | [workspace-model.mjs](../workspace-model.mjs) | Ordine, rotazioni, duplicazione e cronologia dei descrittori di pagina |
 | [workspace-merge.mjs](../workspace-merge.mjs) | Riordino di blocchi di pagine e accesso al confronto tra due PDF |
@@ -146,6 +151,28 @@ dal workspace propone una nuova protezione o il download senza password.
 [Finestra](../tests/browser/protect-dialog.spec.mjs) ·
 [Motore](../tests/browser/protect-engine.spec.mjs) ·
 [Esportazione](../tests/browser/protect-export.spec.mjs).
+
+### Studio e griglia delle pagine
+
+Il primo PDF aperto direttamente e l’esempio `?demo=proposta` entrano nello
+Studio. Se invece è già stato scelto uno strumento, `workspace-flow.mjs`
+prosegue con l’azione richiesta. `initStudio()` riceve il workspace e
+riutilizza gli stessi controlli per miniature, ricerca, cronologia, importazione
+ed esportazione. `borrow()` lascia un riferimento alla posizione iniziale
+di ogni controllo e `leave()` lo rimette al suo posto.
+
+| Comando | Passaggio |
+| --- | --- |
+| **Pagine** · `#studioPages` | Termina la modifica corrente e porta il focus alla miniatura della pagina nella griglia. |
+| **Modifica pagina** · `#studioOpen` | Torna alla pagina singola. Se la griglia contiene una selezione viene usata la prima pagina selezionata. |
+| **Strumenti** · `#studioTools` | Richiama il selettore già collegato a `#flowAllTools`. |
+
+`createSheet()` disegna la pagina e le aggiunte su livelli separati.
+`studioMark()` convalida gli elementi prima di passarli a `PageHistory.mark()`.
+Ogni versione può condividere con le altre gli elementi immutabili delle
+pagine rimaste uguali. Modificare una pagina duplicata sostituisce l’elenco
+delle aggiunte sulla sola copia. Le miniature controllano anche questo
+elenco per decidere quando aggiornare il disegno.
 
 ### Miniature e cronologia
 
@@ -321,7 +348,28 @@ scaricano direttamente. Se le pagine coincidono con una singola sorgente
 corrente, `compose()` ne riusa i byte. Unione, riordino e modifiche alle
 pagine possono richiedere la ricostruzione e perdere campi, allegati o firme.
 
-### Editor
+### Dal segno sul foglio alla copia PDF
+
+Il riferimento per le coordinate è la pagina PDF.js a scala 1, con la
+rotazione presente al momento dell’inserimento. `markBox()` calcola la
+posizione dopo una rotazione. `paintMarks()` compone i segni sull’anteprima.
+Il lettore e il confronto possono includere il testo aggiunto con
+`markTextItems()`.
+
+La firma grafica nasce da un tratto libero o da un nome digitato con il
+carattere locale Caveat. `askStudioSignature()` restituisce un PNG
+trasparente ritagliato. La destinazione automatica della proposta è nota
+all’app. `demoLine()` cerca il terzo foglio dell’esempio fra le pagine
+presenti, anche dopo un riordino. Per gli altri PDF la posizione è manuale.
+
+`createMarkWriter()` incorpora il testo in Helvetica, le evidenziazioni
+come rettangoli semitrasparenti e i disegni e le firme come PNG. Il testo
+deve stare su una riga e usare caratteri supportati. Prima di scrivere
+sulla copia, `isolatePage()` separa i contenitori PDF che potrebbero essere
+condivisi con altre pagine della stessa sorgente. Il testo sottostante
+rimane nel documento. Per eliminarlo serve [Oscura dati](#oscuramento-permanente-nella-copia).
+
+### Strumento Compila e firma
 
 [editor-renderer.mjs](../editor-renderer.mjs) pubblica solo l'ultima richiesta
 di disegno. [editor-geometry.mjs](../editor-geometry.mjs) gestisce posizione,
@@ -583,24 +631,23 @@ chiude la lettura del singolo documento prima di passare al successivo.
 Alla fine del lotto o dopo un annullamento, `reader.dispose()` libera il
 worker della coda e lascia attivo quello del workspace.
 
-Il salvataggio esplicito registra fino a 20 modelli in `localStorage` con
-la chiave `pdfdelta-workflows-v1`. Il modello include nome, sequenza e
-parametri, compreso il testo di eventuali filigrane. Prima di condividere
-il JSON controllare questi valori. L’importazione ammette file fino a
-16 KiB ed esclude campi estranei. I modelli restano locali e separati
-dalla sincronizzazione dell’account.
+**Tieni in memoria** conserva fino a 20 modelli in `workflow.mjs`. Chiudere
+la finestra di Automazioni libera la coda e lascia disponibili i modelli
+nella stessa scheda. Una ricarica li azzera. Per riutilizzarli in seguito
+si può esportare un JSON con nome, sequenza e parametri, compreso il
+testo di eventuali filigrane. Prima di condividerlo controllare questi
+valori. L’importazione ammette file fino a 16 KiB ed esclude campi estranei.
 
 [Test del formato](../verify-workflow.test.mjs) ·
 [Prove della coda, dei download e del riavvio del lettore dopo un annullamento](../tests/browser/workflows.spec.mjs).
 
 ## Persistenza e distribuzione
 
-[sw.js](../sw.js) mette in cache solo le risorse dichiarate. I file e le firme
-rimangono in memoria nella scheda. [account.mjs](../account.mjs) gestisce
-l'accesso facoltativo. [account-preferences.mjs](../account-preferences.mjs)
-filtra tema e preferiti, serializza le scritture e riprende quelle in sospeso
-dal registro locale per utente, quando lo storage è disponibile.
-[Dettagli sugli account](ACCOUNTS.md).
+[sw.js](../sw.js) mette in cache solo le risorse dichiarate. I file,
+le firme, le preferenze e i modelli restano in memoria nella scheda.
+Il browser gestisce i download richiesti dalla persona. L’app non crea
+identificativi utente e non legge dati di accesso delle versioni precedenti.
+[File e privacy](../privacy.html) · [Controlli delle preferenze](../verify-preferences.test.mjs).
 
 `npm run build` esegue l’audit dei costi, verifica l’integrità delle
 [risorse OCR](../scripts/vendor-ocr.mjs) e [prepara il sito](../scripts/build-site.mjs)
@@ -614,7 +661,7 @@ senza parametri dalla cache dell’app. L’indirizzo originale resta nella barr
 
 Dopo la comparsa del catalogo, `prepare()` avvia in parallelo il caricamento
 del workspace, del coordinatore e delle risorse di `#engineResources`.
-Il modello HTML elenca 13 CSS e tre librerie locali, pdf-lib, JSZip e
+Il modello HTML elenca 15 CSS e tre librerie locali, pdf-lib, JSZip e
 qrcode. Il workspace importa PDF.js tramite `pdf-engine.mjs`. L’importazione
 di `app.js` attende la disponibilità delle tre librerie perché il modulo
 usa subito i costruttori di pdf-lib. L’avvio evita `modulepreload` perché
@@ -633,7 +680,7 @@ risorse del workspace, **Riprova** mantiene il catalogo e l’azione in
 attesa. Per un import di modulo fallito occorre ricaricare la pagina e,
 se necessario, scegliere di nuovo i file. Il link conserva i parametri.
 
-Nella build il service worker installa **144 URL**. Per i file sotto
+Il manifesto del service worker prevede **150 URL** per l’installazione della build. Per i file sotto
 `assets-<hash>/`, [Vercel](../vercel.json) e [Cloudflare Pages](../_headers)
 specificano `Cache-Control: no-cache`. Il browser deve convalidare la
 risposta prima di riutilizzarla dalla cache HTTP. Così, se il primo
@@ -651,7 +698,7 @@ Il file `cmaps.bin`
 raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
 dei singoli file `.bcmap` estraendo gli intervalli indicati dal manifesto
 delle dimensioni. I file individuali rimangono disponibili nella build
-e vengono installati separatamente in sviluppo, per un totale di 311 URL.
+e vengono installati separatamente in sviluppo, per un totale di 317 URL.
 Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
@@ -690,20 +737,20 @@ sul sito pubblicato restano distinti dai test locali.
   nel lettore e la presenza di testo e illustrazioni su ogni pagina scaricata.
 - I [test della ricerca](../verify-search.test.mjs) controllano nomi,
   frasi, direzioni delle conversioni, refusi e rispetto della categoria.
+  Le [prove dello Studio](../tests/browser/studio-sheet.spec.mjs) seguono
+  il documento dalla modifica sulla pagina al PDF scaricato.
   I [test di catalogo e workspace](../tests/browser/studio.spec.mjs)
   verificano anche l’ordine dei PDF uniti dopo la scelta anticipata
   dei file e il peso della copia scaricata cercando «riduci a 200 KB».
-- La [suite Node](../package.json) comprende 86 test. La
-  [suite Playwright](../tests/browser/) elenca 184 casi per ciascuna delle sei
-  configurazioni, per un totale di 1.104 test in 49 file.
-  Copre caricamento, download, riapertura, editor, strumenti multifile,
+- La [suite Node](../package.json) include i [controlli del modello di pagina](../verify-model.test.mjs).
+  La [suite Playwright](../tests/browser/) ha sei configurazioni e
+  copre caricamento, download, riapertura, editor, strumenti multifile,
   compressione e anteprime. Le viewport mobili
   simulano le dimensioni dello schermo. Restano da verificare i dispositivi
   reali, i documenti complessi e l'usabilità con persone non tecniche.
 - [Audit axe-core](../scripts/check-accessibility.mjs) con `npm run test:accessibility`
-  in Chromium a 1.440, 390 e 320 pixel. Le 40 schermate per larghezza
-  includono il catalogo in elenco, la ricerca con un limite di peso
-  e la selezione di una pagina, per un totale di 120 verifiche.
+  in Chromium a 1.440, 390 e 320 pixel. Le schermate includono il catalogo
+  in elenco, la ricerca con un limite di peso, lo Studio e la selezione di una pagina.
   Distingue violazioni automatiche e
   verifiche manuali. [I test da tastiera](../tests/browser/accessibility.spec.mjs)
   controllano ricerca, preferiti, scelta degli strumenti e focus nell’editor.
@@ -741,7 +788,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.12 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 3.0 con **36 componenti, 38 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.
@@ -758,8 +805,8 @@ contenuti aggiornati dal JSON e font di sistema. Generare eventuali prove
 di rendering in un file separato. La CLI segnala che l’interfaccia del
 visualizzatore ha una traduzione italiana parziale.
 
-Il 26 dicembre 2026 la verifica locale ha superato i nove controlli
-Archify senza errori o avvisi di composizione. In Chromium, con viewport
-1440 × 940 e 390 × 844, il confronto del DOM con il JSON ha verificato
-componenti, collegamenti, schede e viste. Tutti e cinque i percorsi si
-sono aperti senza richieste HTTP esterne.
+La vista guidata **Firma e pagine** segue il percorso dal catalogo
+alla copia scaricata. Il visualizzatore usa i caratteri del sistema e
+mantiene la scelta del tema e del movimento nella pagina corrente.
+La validazione della struttura del diagramma è separata dai controlli
+dell’interfaccia dell’app.

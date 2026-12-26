@@ -1,24 +1,36 @@
 # PdfDelta
 
-**Apri, modifica e scarica PDF nel browser.** Gli strumenti sono gratuiti e utilizzabili senza registrazione. Il documento e le firme rimangono sul dispositivo.
+**Apri il PDF, scrivi sulla pagina e scarica la copia.** PdfDelta funziona nel browser, gratis e senza registrazione. Documenti e firme rimangono sul dispositivo.
 
 [Apri PdfDelta](https://pdfdelta.vercel.app/) · [GitHub Pages](https://kind3rin.github.io/PdfDelta/) · [Caso di studio](docs/CASE-STUDY.md) · [Verifiche automatiche](https://github.com/Kind3rin/PdfDelta/actions/workflows/verify.yml)
 
-[![Schermata iniziale di PdfDelta con gli strumenti principali e la ricerca](docs/studio.jpg)](https://pdfdelta.vercel.app/)
+[![Studio di PdfDelta con la pagina aperta, le miniature e i comandi di modifica](docs/studio-desktop-v3.jpg)](https://pdfdelta.vercel.app/?demo=proposta)
 
-## Dal file al risultato
+## Dal file al risultato con Studio 3.0
 
-- **Hai già il file?** Aprilo o trascinalo nella pagina. Tocca una miniatura per spostare, ruotare o estrarre le pagine. Su telefono i comandi principali restano in basso.
+- **Vuoi compilare o firmare?** Apri un PDF o trascinalo nella pagina. Nello Studio puoi inserire un testo, evidenziare un passaggio, disegnare o firmare direttamente sul foglio.
+- **Devi riordinare il documento?** Scegli **Pagine** e seleziona le miniature da spostare o estrarre. **Modifica pagina** riporta allo Studio senza riaprire il file.
 - **Hai un limite per l’allegato?** Premi `/`, scrivi **200 KB** e premi Invio. Scegli il PDF e controlla il risultato. La ricerca funziona anche con frasi come “PDF troppo pesante” o “da Word a PDF”.
-- **Vuoi esplorare?** Puoi scegliere tra griglia ed elenco. Il browser ricorda la vista. Le stelle salvano i preferiti anche senza account.
+- **Vuoi esplorare?** Apri gli strumenti o cerca dal catalogo. Le stelle raccolgono i preferiti nella scheda corrente. Ricaricando la pagina si azzerano preferiti, tema e scelta tra griglia ed elenco.
+
+Questa guida descrive i sorgenti della 3.0. I link pubblici aprono la versione disponibile sul sito.
 
 <p>
   <a href="https://pdfdelta.vercel.app/"><img src="docs/studio-mobile.jpg" width="32%" alt="Ricerca, scanner e strumenti su schermo stretto"></a>
-  <a href="https://pdfdelta.vercel.app/?demo=proposta"><img src="docs/workspace-mobile.jpg" width="32%" alt="Le tre miniature e la barra dei comandi della proposta di progetto"></a>
+  <a href="https://pdfdelta.vercel.app/?demo=proposta"><img src="docs/studio-mobile-v3.jpg" width="32%" alt="Modifica della proposta nello Studio su schermo stretto"></a>
   <a href="https://pdfdelta.vercel.app/?demo=compressione"><img src="docs/compression-mobile.jpg" width="32%" alt="Confronto fra guida originale e copia compressa"></a>
 </p>
 
 ## Provalo in un minuto
+
+**[Firma una proposta di progetto](https://pdfdelta.vercel.app/?demo=proposta)**. Per provare lo Studio dai sorgenti usa [lo stesso esempio sul server locale](http://127.0.0.1:4173/?demo=proposta) dopo [l’avvio](#sviluppo-locale). La proposta di tre pagine viene creata nel browser.
+
+1. Aggiungi un testo sulla prima pagina. Selezionalo per spostarlo e prova ad annullare la modifica.
+2. Scegli **Firma**. Disegna il tratto oppure digita un nome di fantasia e scegli il nero o il blu.
+3. Per questa proposta puoi scegliere la riga della firma sulla terza pagina. Su un documento tuo indica la posizione sul foglio.
+4. Controlla la posizione e scarica il PDF. Riapri la copia per verificare il risultato.
+
+La firma è grafica. Evidenziare o coprire un testo lascia leggibile il contenuto originale. Per rimuovere informazioni riservate usa **Oscura dati** e verifica la copia.
 
 **[Porta la guida illustrata sotto 500 KB](https://pdfdelta.vercel.app/?demo=compressione)**. Trascina il divisore su una montagna e ingrandisci l’immagine. Poi scegli **200 KB** per vedere quanto cambia il dettaglio. Puoi scaricare la copia o applicarla e tornare all’originale con **Annulla**. La [prova su due documenti](docs/COMPRESSION.md) mostra anche cosa succede se il limite è troppo basso.
 
@@ -70,14 +82,7 @@ Per **unire** più PDF, aprili insieme, mettili in ordine con le frecce e premi 
 
 Con due documenti tuoi scegli **Confronta PDF**. Puoi aprirli insieme o aggiungere il secondo in seguito. Il [confronto](docs/COMPARISON.md) segue la posizione delle pagine. I report HTML si possono stampare e consultare offline.
 
-Apri un esempio senza caricare file. Scegli [organizzazione pagine](https://pdfdelta.vercel.app/?demo=proposta), [firma](https://pdfdelta.vercel.app/?demo=firma), [riconoscimento del testo](https://pdfdelta.vercel.app/?demo=ocr), [oscuramento](https://pdfdelta.vercel.app/?demo=oscuramento) o [automazioni su tre PDF](https://pdfdelta.vercel.app/?demo=automazioni).
-
-### Dalla home al PDF firmato
-
-1. Scegli **Prova con un esempio**. Il browser crea una proposta di progetto di tre pagine.
-2. Seleziona il secondo foglio e duplicalo. Sposta la copia e prova **Annulla**.
-3. Apri **Compila e firma**, inserisci un testo o disegna una firma, trascinala nella posizione desiderata e applica le modifiche.
-4. Scegli **Scarica PDF**. Puoi riaprire il file per controllare il risultato.
+Altri esempi disponibili sono [firma](https://pdfdelta.vercel.app/?demo=firma), [riconoscimento del testo](https://pdfdelta.vercel.app/?demo=ocr), [oscuramento](https://pdfdelta.vercel.app/?demo=oscuramento) e [automazioni su tre PDF](https://pdfdelta.vercel.app/?demo=automazioni).
 
 Il catalogo include 82 strumenti, due con supporto parziale. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
 
@@ -112,7 +117,7 @@ Dopo **Applica al PDF**, cerca “Rialto” con la lente. Se inizi da una ricerc
 
 - **Riconosci testo** → **Prova con un esempio**. Avvia il riconoscimento, tocca un numero evidenziato e confrontalo con il ritaglio originale. Puoi correggerlo, esportare un TXT o applicare il testo al PDF. La lente cerca anche nelle pagine appena riconosciute.
 - **Oscura dati**. Disegna le aree da eliminare e controlla la copia prima di applicarla. Ogni pagina viene ricostruita come immagine. Si perdono anche testo selezionabile, campi, link, allegati e firme digitali. L'originale resta nella sessione.
-- **Automazioni**. Aggiungi fino a 50 PDF e scegli *Invio via email* per togliere i metadati e comprimere le immagini compatibili. Puoi modificare e riordinare i passaggi, salvare il modello sul dispositivo o esportarlo in JSON. Se un file fallisce puoi riprovare senza perdere le copie riuscite. Scarica i singoli file o lo ZIP.
+- **Automazioni**. Aggiungi fino a 50 PDF e scegli *Invio via email* per togliere i metadati e comprimere le immagini compatibili. Modifica e riordina i passaggi. **Tieni in memoria** conserva il modello fino alla chiusura o alla ricarica. Con **Esporta JSON** puoi riusarlo in seguito. Il file include il testo delle filigrane. Se un PDF fallisce puoi riprovare senza perdere le copie riuscite. Scarica i singoli file o lo ZIP.
 
 Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con testo selezionabile vengono saltate salvo attivazione di **Leggi anche le immagini su pagine con testo**. Controlla sempre nomi, date e importi. Il livello di testo usa i caratteri latini supportati da Helvetica. Per usare l’OCR offline, lascia completare l’installazione del sito con la rete attiva e avvia una lettura nella lingua scelta. Se hai avviato l’OCR appena aperto il sito per la prima volta, ripeti la prova dopo l’installazione. Il browser potrebbe non aver ancora salvato il modello della lingua.
 
@@ -121,13 +126,13 @@ Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con
 - PDF.js disegna le anteprime delle pagine visibili. Il modello conserva ordine, selezioni e rotazioni in memoria. pdf-lib produce la copia finale.
 - La compressione automatica interviene sulle immagini compatibili. Se non c'è risparmio, resta disponibile l'originale. La modalità per scansioni rasterizza le pagine e perde il testo selezionabile.
 - Il service worker conserva le risorse dell'app per l'uso offline. Attendi il completamento della prima installazione online e riapri la pagina per ricevere gli aggiornamenti. **Scarica il documento prima di ricaricare o chiudere la scheda.**
-- L'accesso Google è facoltativo. La sincronizzazione tramite Supabase riguarda soltanto tema e preferiti. [Dati e privacy](https://pdfdelta.vercel.app/privacy.html)
+- Non ci sono profili, identificativi utente né sincronizzazione tra dispositivi. Le eventuali impostazioni salvate dalle versioni precedenti non vengono lette. [Dati e privacy](privacy.html)
 
 La sessione PDF accetta fino a 100 MiB per file, 200 MiB complessivi e 1.000 pagine. La memoria disponibile può ridurre questi limiti. Una firma disegnata o digitata è un segno grafico. Ricomporre le pagine può invalidare firme digitali e perdere moduli o allegati. Conserva gli originali. Per i PDF protetti inserisci la [password di apertura](docs/OPEN-PDF.md). Se il documento limita le autorizzazioni, richiedi una copia modificabile a chi l’ha creato. I layout Office complessi possono cambiare.
 
 ## Dal codice alle misure
 
-Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due miniature con il download disponibile è scesa da **2.374 a 648 ms** sul PC di prova. Il [caso di studio](docs/CASE-STUDY.md) descrive condizioni, codice e controlli sul contenuto di ogni pagina esportata.
+Nelle prove della serie 2.x su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due miniature con il download disponibile è scesa da **2.374 a 648 ms** sul PC di prova. Il [caso di studio](docs/CASE-STUDY.md) descrive condizioni, codice e controlli sul contenuto di ogni pagina esportata. Il tempo di apertura della pagina singola nello Studio richiede una misura dedicata.
 
 | Risorsa | Contenuto |
 | --- | --- |

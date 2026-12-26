@@ -1,20 +1,20 @@
-# PdfDelta 2.12.1 · Dipendenze del browser
+# PdfDelta 3.0.0 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.12.1.
-Dai **74 moduli applicativi** elencati in [sw.js](../sw.js) risultano
-**145 coppie di moduli collegate**. Il conteggio per tipo comprende 112
-dipendenze statiche, 33 chiamate a `import()` e due avvii di worker qpdf.
+Analisi del 26 dicembre 2026 sui sorgenti della 3.0.0.
+Dai **76 moduli applicativi** elencati in [sw.js](../sw.js) risultano
+**153 coppie di moduli collegate**. Il conteggio per tipo comprende 121
+dipendenze statiche, 32 chiamate a `import()` e due avvii di worker qpdf.
 Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
-senza cicli. La raggiungibilità comprende percorsi opzionali come l’account
-e gli strumenti interattivi.
+senza cicli. La raggiungibilità comprende anche gli strumenti caricati
+su richiesta.
 
 | File sorgente | Import statici | Import dinamici o worker |
 | --- | --- | --- |
-| `bootstrap` | — | `startup`, `workspace`, `workspace-flow`, `app.js`, `account` |
+| `bootstrap` | — | `startup`, `workspace`, `workspace-flow`, `app.js` |
 | `startup` | `home`, `preferences`, `icons` | `pdf-engine` |
 | `preferences` | `tool-catalog` | — |
 | `app.js` | `icons`, `tool-catalog`, `preferences`, `editor-renderer`, `editor-geometry`, `editor-history`, `pdf-compress`, `tool-progress` | `office-export`, `comparison-report` |
@@ -33,12 +33,16 @@ e gli strumenti interattivi.
 | `office-docx` | `tool-progress`, `office-tables` | — |
 | `office-xlsx` | `office-tables`, `tool-progress` | — |
 | `office-pptx` | `tool-progress` | — |
-| `workspace` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo`, `workspace-history` | `password-dialog`, `compression-demo`, `ocr-document` |
-| `workspace-reader` | `pdf-engine`, `icons`, `workspace-comparison` | — |
-| `workspace-history` | `pdf-engine`, `icons` | — |
-| `workspace-comparison` | `comparison-pixels`, `pdf-engine`, `icons`, `comparison-text` | — |
+| `studio` | `studio-icons`, `studio-sheet` | — |
+| `studio-sheet` | `pdf-engine`, `studio-marks`, `studio-signature`, `studio-icons` | — |
+| `studio-icons` | `icons` | — |
+| `studio-signature` | `icons` | — |
+| `workspace` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo`, `workspace-history`, `studio-marks` | `password-dialog`, `compression-demo`, `ocr-document` |
+| `workspace-reader` | `pdf-engine`, `icons`, `studio-marks`, `workspace-comparison` | — |
+| `workspace-history` | `pdf-engine`, `icons`, `studio-marks` | — |
+| `workspace-comparison` | `comparison-pixels`, `pdf-engine`, `icons`, `comparison-text`, `studio-marks` | — |
 | `comparison-report` | `pdf-engine`, `comparison-pixels`, `comparison-text` | — |
-| `workspace-flow` | `stationery`, `home`, `workspace-merge`, `icons`, `tool-catalog` | `pdf-protect-worker`, `compression-dialog`, `protect-export` in due punti, `scanner`, `office-dialog`, `workflow`, `split`, `redaction`, `ocr` |
+| `workspace-flow` | `studio`, `stationery`, `home`, `workspace-merge`, `icons`, `tool-catalog` | `pdf-protect-worker`, `compression-dialog`, `protect-export` in due punti, `scanner`, `office-dialog`, `workflow`, `split`, `redaction`, `ocr` |
 | `workspace-merge` | `icons` | — |
 | `scanner` | `icons`, `scanner-crop`, `scanner-engine`, `scanner-files` | `scanner-demo` |
 | `scanner-crop` | `scanner-engine` | — |
@@ -60,13 +64,12 @@ e gli strumenti interattivi.
 | `redaction` | `icons` | — |
 | `workflow` | `pdf-engine`, `icons`, `workflow-model` | — |
 | `workflow-model` | `workspace-model` | `pdf-engine`, `pdf-compress` |
-| `account` | `icons`, `account-config`, `account-preferences`, `tool-catalog` | — |
 
 I nomi senza estensione indicano file `.mjs`. La tabella mostra solo le
 sorgenti con collegamenti interni. Node legge gli import statici con
 `vm.SourceTextModule`. Il controllo aggiunge gli `import()` con percorso
 letterale e gli avvii dei worker, verifica le destinazioni nella cache e
-percorre il grafo a partire da `bootstrap.mjs`. Le 147 occorrenze includono
+percorre il grafo a partire da `bootstrap.mjs`. Le 155 occorrenze includono
 due coppie ripetute. Il coordinatore carica `protect-export` in due flussi
 e `pdf-protect` usa lo stesso modulo per il controllo delle firme e il worker.
 
@@ -92,10 +95,21 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
 - **Preferenze.** [preferences.mjs](../preferences.mjs) condivide tema e
   preferiti tra il catalogo e `app.js`. `setTheme()` aggiorna sia il tema
   della pagina sia il metadato `theme-color` per il browser.
-  L’account facoltativo riceve
-  `workspaceBridge` dopo l’avvio. Il ripristino emette `pdfdelta-favorites`
-  per aggiornare le viste senza inviare di nuovo l’evento di modifica
-  `pdfdelta-preferences`.
+  `toggleFavorite()` aggiorna le viste con `pdfdelta-favorites`.
+  Le impostazioni durano fino alla ricarica o alla chiusura della pagina.
+- **Studio.** [workspace-flow.mjs](../workspace-flow.mjs) passa il
+  workspace a [initStudio()](../studio.mjs). La pagina singola e la
+  griglia condividono miniature, selezione, cronologia e comandi di
+  download. Il selettore degli strumenti viene richiamato tramite
+  `#flowAllTools`. Questo passaggio avviene nel DOM.
+- **Aggiunte alle pagine.** [studio-sheet.mjs](../studio-sheet.mjs)
+  passa i nuovi elementi a `workspace.studioMark()`. Il modello salva
+  lo stato della singola pagina con `PageHistory.mark()`.
+  [studio-marks.mjs](../studio-marks.mjs) mette a disposizione le
+  trasformazioni geometriche, la composizione visiva e le istruzioni
+  per la copia finale. Lettore, confronto e cronologia importano lo stesso modulo.
+  La firma di [studio-signature.mjs](../studio-signature.mjs) è un PNG
+  generato sul dispositivo.
 - **Limite di peso.** `openTarget()` verifica le firme delle sorgenti e
   chiama `workspace.prepareDocument()`. Il coordinatore riceve dal modulo
   di avvio la funzione per caricare i due CSS di `#compressionResources`.
@@ -196,25 +210,25 @@ nella pagina e delegano a `writeArchive` la compressione annullabile.
 
 ## Confine della cache
 
-Il controllo Node ha eseguito [sw.js](../sw.js) in un contesto locale con
-`self.registration.scope` di prova, caricato il [manifesto PDF.js](../vendor/pdfjs-assets.js)
-e verificato l’esistenza dei percorsi nel progetto.
+I conteggi derivano da [sw.js](../sw.js) e dal [manifesto PDF.js](../vendor/pdfjs-assets.js).
+Per la build si applica la regola di accorpamento delle 168 CMap prevista
+da [build-site.mjs](../scripts/build-site.mjs). Sono valori attesi dal
+codice, da confrontare con l’installazione effettiva di ogni rilascio.
 
 | Insieme | URL | Contenuto |
 | --- | ---: | --- |
 | `PAGES` | 3 | Radice, `index.html` e `privacy.html` |
 | `STATIC` | 3 | Manifesto e due icone di installazione |
-| `BUNDLE` | 305 | 203 risorse PDF.js e 102 voci esplicite, inclusi i 74 moduli, 16 CSS, qpdf e il client account |
-| `ASSETS` | **311** | URL distinti dell’app, installati singolarmente in sviluppo |
-| `INSTALL_ASSETS` nella build | **144** | 143 URL comuni e un file contenente le 168 CMap di PDF.js |
-| `ASSET_URLS` | **316** | I 311 URL dell’app più cinque risorse OCR recuperabili su richiesta |
+| `BUNDLE` | 311 | 203 risorse PDF.js e 108 voci esplicite, inclusi i 76 moduli, 18 CSS e qpdf |
+| `ASSETS` | **317** | URL distinti dell’app, installati singolarmente in sviluppo |
+| `INSTALL_ASSETS` nella build | **150** | 149 URL comuni e un file contenente le 168 CMap di PDF.js |
+| `ASSET_URLS` | **322** | I 317 URL dell’app più cinque risorse OCR recuperabili su richiesta |
 
-Il controllo della build `assets-79115cf23f43be48` ha trovato tutti i 144
-percorsi. I quattro moduli `compression-*.mjs` e i due CSS sono disponibili
-offline dopo l’installazione anche senza aver ancora aperto la finestra.
-L’installazione comprende `startup.mjs`, `preferences.mjs`, `tool-search.mjs`,
-`stationery.mjs`, `studio-paper.svg`, Manrope WOFF2 e la licenza del font.
-Il TTF resta nella distribuzione per le prove OCR.
+Il manifesto comprende i cinque moduli dello Studio, i due fogli
+di stile, il carattere Caveat per le firme digitate e le licenze di
+[Caveat](../vendor/fonts/OFL-Caveat.txt) e [Phosphor](../vendor/PHOSPHOR-LICENSE.txt).
+Comprende anche i moduli e i fogli di stile della compressione,
+il catalogo e Manrope WOFF2. Il TTF resta nella distribuzione per le prove OCR.
 
 Durante l’installazione, `cacheMode()` sceglie `default` per gli URL con
 l’hash della versione corrente e `reload` per gli altri. I file versionati
@@ -234,9 +248,9 @@ Lo scanner usa cinque moduli, `scanner.css` e `scanner-crop.css`.
 Tutte e sette le risorse sono incluse nell’installazione. Il rilevamento
 e la rettifica delle foto funzionano senza scaricare il motore OCR.
 
-Nella build locale, `vendor/pdfjs/cmaps.bin` occupa 1.165.667 byte.
-Il controllo ha confrontato tutti i 168 segmenti con i rispettivi file
-`.bcmap`, nell’ordine del manifesto. I contenuti coincidono. Il worker
+Nella build della 2.12.1, `vendor/pdfjs/cmaps.bin` occupava 1.165.667 byte.
+Il controllo su quella versione aveva confrontato tutti i 168 segmenti con
+i rispettivi file `.bcmap` nell’ordine del manifesto. Il worker
 risponde agli URL individuali estraendo dal pacchetto i byte necessari.
 I file singoli restano disponibili per la prima apertura e in assenza del
 worker. La riduzione riguarda il numero di richieste di installazione.
@@ -253,21 +267,21 @@ le richieste di una specifica sessione.
 ## Graphify
 
 Estrazione locale con `graphifyy==0.9.18` in modalità `--code-only` e
-raggruppamento `--no-label`. Il corpus include i 74 moduli della tabella,
+raggruppamento `--no-label`. Il corpus include i 76 moduli della tabella,
 comprese le destinazioni, e `sw.js`. Restano esclusi librerie distribuite,
 test, script di build, CSS, pagine HTML e documentazione.
 
 | Misura | Valore |
 | --- | ---: |
-| File di codice | 75 |
-| Nodi | 842 |
-| Relazioni | 2.428 |
-| Relazioni estratte | 2.185 |
-| Relazioni inferite | 243 |
-| Comunità nell’ultima esecuzione | 36 |
+| File di codice | 77 |
+| Nodi | 865 |
+| Relazioni | 2.495 |
+| Relazioni estratte | 2.241 |
+| Relazioni inferite | 254 |
+| Comunità nell’ultima esecuzione | 39 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
-(68), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).
+(68), `sanitizeFileName()` (57), `savePdfBytes()` (56), `zipOutputs()` e `icon()` (52 ciascuno).
 Per valutare una modifica ai download conviene verificare sia i gestori
 storici di `app.js` sia i salvataggi diretti in `workflow.mjs` e `ocr.mjs`.
 
