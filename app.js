@@ -389,17 +389,12 @@ function addFiles(fileCollection) {
     window.dispatchEvent(new CustomEvent('pdfdelta-input-error', { detail: resultPanel.textContent }));
     return;
   }
-  const known = new Set(state.files.map((file) => `${file.name}-${file.size}-${file.lastModified}`));
+  // Two different documents can have identical metadata. Selection order
+  // matters for merging and every distinct File must reach batch processing.
+  const before = state.files.length;
+  state.files = [...new Set([...state.files, ...incoming])];
 
-  incoming.forEach((file) => {
-    const key = `${file.name}-${file.size}-${file.lastModified}`;
-    if (!known.has(key)) {
-      state.files.push(file);
-      known.add(key);
-    }
-  });
-
-  if (incoming.length && !incoming.some(file => state.files.includes(file))) {
+  if (incoming.length && state.files.length === before) {
     window.dispatchEvent(new CustomEvent('pdfdelta-input-error', { detail: 'Hai già aperto questi file.' }));
     return;
   }
