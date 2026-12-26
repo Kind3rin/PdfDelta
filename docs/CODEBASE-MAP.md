@@ -14,7 +14,7 @@ per lasciare disponibili gli strumenti anche senza connessione al servizio.
 | [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
 | [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
 | [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
-| [demo.mjs](../demo.mjs) | Generazione con pdf-lib di una proposta di tre pagine con testo selezionabile, aperta come un normale PDF |
+| [demo.mjs](../demo.mjs) | Generazione con pdf-lib di una proposta di tre pagine e delle sue tre parti in file separati per la prova delle automazioni |
 | [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
 | [workspace.mjs](../workspace.mjs) | Sorgenti e lettori in memoria, selezione, miniature, nome del download ed esportazione completa o parziale |
 | [workspace-model.mjs](../workspace-model.mjs) | Ordine, rotazioni, duplicazione e cronologia dei descrittori di pagina |
@@ -311,6 +311,11 @@ La distribuzione indicata contiene il renderer Archify 3.3.4. Accetta il
 campo `meta.views` ma lo ignora durante la generazione. Per conservare le
 viste guidate il progetto mantiene il visualizzatore HTML esistente con i
 contenuti aggiornati dal JSON e font di sistema. Generare eventuali prove
-di rendering in un file separato. I controlli `validate` e `check` verificano
-schema e composizione. Verificare anche la corrispondenza tra i dati e
-l’HTML e provare i cinque percorsi nel browser.
+di rendering in un file separato. La CLI segnala che l’interfaccia del
+visualizzatore ha una traduzione italiana parziale.
+
+Il 26 dicembre 2026 la verifica locale ha superato i nove controlli
+Archify senza errori o avvisi di composizione. In Chromium, con viewport
+1440 × 940 e 390 × 844, il confronto del DOM con il JSON ha verificato
+componenti, collegamenti, schede e viste. Tutti e cinque i percorsi si
+sono aperti senza richieste HTTP esterne.

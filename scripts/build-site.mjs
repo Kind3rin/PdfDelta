@@ -36,7 +36,7 @@ const files = readdirSync(vendor, { recursive: true, withFileTypes: true })
   .map(entry => relative(root, resolve(entry.parentPath, entry.name)).replaceAll('\\', '/'));
 for (const path of [...assets, ...files, 'scripts/build-site.mjs'].sort()) {
   const bytes = readFileSync(resolve(root, path));
-  const content = /\.(?:m?js|html|css|svg|md|json|webmanifest)$/.test(path)
+  const content = /\.(?:m?js|html|css|svg|md|json|webmanifest|txt)$/.test(path) || path === '_headers' || path === '.nojekyll'
     ? bytes.toString('utf8').replaceAll('\r\n', '\n') : bytes;
   hash.update(path).update('\0').update(content).update('\0');
 }

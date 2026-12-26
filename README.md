@@ -8,6 +8,10 @@
 
 ## Provalo in un minuto
 
+Apri un esempio senza caricare file. Scegli [organizzazione pagine](https://pdfdelta.vercel.app/?demo=proposta), [firma](https://pdfdelta.vercel.app/?demo=firma), [riconoscimento del testo](https://pdfdelta.vercel.app/?demo=ocr), [oscuramento](https://pdfdelta.vercel.app/?demo=oscuramento) o [automazioni su tre PDF](https://pdfdelta.vercel.app/?demo=automazioni).
+
+### Dalla home al PDF firmato
+
 1. Scegli **Prova con un esempio**. Il browser crea una proposta di progetto di tre pagine.
 2. Seleziona il secondo foglio e duplicalo. Sposta la copia e prova **Annulla**.
 3. Apri **Compila e firma**, inserisci un testo o disegna una firma, trascinala nella posizione desiderata e applica le modifiche.

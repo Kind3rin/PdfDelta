@@ -1,15 +1,16 @@
 # Verifica dei flussi nel browser
 
-La versione 2.1 comprende **252 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.1.1 comprende **264 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 42 casi | 42 casi |
-| Firefox | 42 casi | 42 casi |
-| WebKit | 42 casi | 42 casi |
+| Chromium | 44 casi | 44 casi |
+| Firefox | 44 casi | 44 casi |
+| WebKit | 44 casi | 44 casi |
 
 ## Cosa viene controllato
 
+- Cinque esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
 - Ricerca di parole e frasi con accenti, anche dopo aver riordinato le pagine. Il percorso completo dalla scansione al PDF riaperto e ricercabile viene controllato in Chromium desktop.
 - Oscuramento e controllo della copia, dati nascosti, pixel e ripristino in caso di errore.

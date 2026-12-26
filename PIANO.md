@@ -1,5 +1,12 @@
 # PdfDelta — piano di prodotto
 
+## 2.1.1 · Esempi per il portfolio
+
+Cinque collegamenti aprono esempi locali. Il [test dei link](tests/browser/demo-links.spec.mjs)
+verifica l'avvio con `fbclid`, la gestione di valori sconosciuti e l'archivio
+di tre PDF generati separatamente. La schermata dei risultati OCR su mobile
+mostra l’intero foglio anche subito dopo il riconoscimento.
+
 ## 2.1.0 · Lavorare su più documenti e sulle scansioni
 
 Le [prove sui lotti](MARKET_ANALYSIS.md) verificano unione di 30 file e

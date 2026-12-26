@@ -1,5 +1,11 @@
 # Cronologia delle versioni
 
+## 2.1.1 · 26 dicembre 2026
+
+- Cinque [esempi accessibili da link](README.md#provalo-in-un-minuto) sul sito pubblico e tre PDF di prova disponibili direttamente in Automazioni.
+- Su mobile l'anteprima della scansione rimane visibile al termine del riconoscimento. Sui documenti di una pagina i comandi di navigazione sono nascosti.
+- Il calcolo della versione delle risorse tiene conto delle terminazioni di riga Windows anche per i testi delle licenze e i file statici di configurazione.
+
 ## 2.1.0 · 26 dicembre 2026
 
 - OCR locale italiano e inglese, raddrizzamento automatico della scansione per il riconoscimento, correzione parola per parola e scaricamento TXT o PDF ricercabile.
