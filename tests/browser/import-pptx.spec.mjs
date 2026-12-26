@@ -93,7 +93,21 @@ async function convert(page, variant) {
         const sheet = await pdf.getPage(i);
         const viewport = sheet.getViewport({ scale: 1 });
         await sheet.render({ canvasContext: ctx, viewport }).promise;
-        const pixel = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data).slice(0, 3);
+        // Compare all probes against one consistent read of the rendered sheet.
+        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const pixel = (x, y) => {
+          const index = 4 * (y * frame.width + x);
+          return Array.from(frame.data.subarray(index, index + 3));
+        };
+        if (mixed && i === 1 && (pixel(160, 210)[1] !== 186 || pixel(174, 4)[1] !== 247)) {
+          const list = await sheet.getOperatorList();
+          const transforms = list.argsArray.filter((_, n) => list.fnArray[n] === window.pdfjsLib.OPS.transform);
+          return { mismatch: canvas.toDataURL(), pdf: await new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.readAsDataURL(file);
+          }), transforms };
+        }
         const items = (await sheet.getTextContent()).items.filter(item => item.str.trim());
         const text = items.map(item => item.str).join(' ');
         const angle = items.find(item => item.str.includes('Ruotato'))?.transform;
@@ -108,6 +122,12 @@ async function convert(page, variant) {
     return { slides, name: file.name, warnings };
   }, variant);
   expect(requests).toEqual([]);
+  if (result.mismatch) {
+    for (const [name, data, contentType] of [['slide.png', result.mismatch, 'image/png'], ['slide.pdf', result.pdf, 'application/pdf']]) {
+      await test.info().attach(name, { contentType, body: Buffer.from(data.split(',')[1], 'base64') });
+    }
+    throw Error('Posizione ellisse non valida. Trasformazioni ' + JSON.stringify(result.transforms));
+  }
   expect(result.name).toBe('Sintesi.pdf');
   expect(result.slides).toHaveLength(2);
   for (const slide of result.slides) {
