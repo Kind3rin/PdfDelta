@@ -44,7 +44,7 @@ export function initWorkspace(bridge) {
   const getDocuments = (pages = history.pages) => [...new Set(pages.map(page => sources.get(page.source).doc))];
   const publishFiles = () => window.dispatchEvent(new CustomEvent('pdfdelta-history', { detail: getFiles() }));
   let serial = 0, busy = false, cancel = false, generation = 0, limit = 60;
-  let selectedAnchor, outputName = '';
+  let selectedAnchor;
   const renderTasks = new Map();
   const thumbnailMarks = new WeakMap();
   let jobAbort;
@@ -62,7 +62,10 @@ export function initWorkspace(bridge) {
     $('wsError').focus({ preventScroll: true });
     $('wsError').scrollIntoView({ block: 'nearest', behavior: 'instant' });
   };
-  const title = () => outputName || (getFiles().length > 1 ? 'Documenti-uniti.pdf' : sources.get(history.pages[0]?.source)?.file.name) || 'Il tuo documento';
+  // Appended sources share one output name. Replacing the document starts a
+  // new group, so undo/redo also restores the right name without retaining files.
+  const currentGroup = () => sources.get(history.pages[0]?.source)?.group;
+  const title = () => currentGroup()?.name || (getFiles().length > 1 ? 'Documenti-uniti.pdf' : sources.get(history.pages[0]?.source)?.file.name) || 'Il tuo documento';
   const nameRow = document.createElement('div');
   nameRow.className = 'ws-name';
   $('wsTitle').before(nameRow);
@@ -83,7 +86,8 @@ export function initWorkspace(bridge) {
     filename.select();
   };
   filename.onblur = () => {
-    outputName = pdfFilename(filename.value) || outputName;
+    const group = currentGroup();
+    if (group) group.name = pdfFilename(filename.value) || group.name;
     filename.hidden = true;
     $('wsTitle').hidden = false;
     $('wsTitle').textContent = title();
@@ -187,6 +191,7 @@ export function initWorkspace(bridge) {
     if (total > 200 * 1024 * 1024) throw new Error('La sessione supera 200 MB. Apri Cronologia per rimuovere le vecchie versioni oppure usa meno file.');
     let preparedTotal = total;
     const staged = [], pages = replace ? [] : [...history.pages];
+    const group = pages.length ? currentGroup() : { name: '' };
     try {
       for (const [i, original] of incoming.entries()) {
         checkCancelled();
@@ -205,7 +210,7 @@ export function initWorkspace(bridge) {
         });
         const reader = await waitForReader(jobAbort.signal, task.promise, task);
         const key = `source-${++serial}`;
-        staged.push({ key, file, doc, reader, task, rotations, hadPassword });
+        staged.push({ key, file, doc, reader, task, rotations, hadPassword, group });
         rotations.forEach((rotation, index) => pages.push({ id: `${key}-${index}`, source: key, index, rotation }));
       }
       checkCancelled();
@@ -374,18 +379,34 @@ export function initWorkspace(bridge) {
   }
   async function composeSources() {
     const files = [];
-    for (const source of new Set(history.pages.map(page => page.source))) {
-      files.push(await compose(history.pages.filter(page => page.source === source), sources.get(source).file.name));
+    const ids = new Set(history.pages.map(page => page.source));
+    for (const source of ids) {
+      const name = ids.size === 1 ? currentGroup().name : '';
+      files.push(await compose(history.pages.filter(page => page.source === source), name || sources.get(source).file.name));
     }
     return files;
   }
-  async function compose(pages = history.pages, filename = 'pdfdelta-workspace.pdf') {
+  async function compose(pages = history.pages, filename) {
     checkCancelled();
-    // Preserve document-level data when only viewing a file or a tool result.
-    const activeSources = [...new Set(pages.map(page => page.source))];
-    if (activeSources.length === 1 && !needsComposition(pages, sources)) return sources.get(activeSources[0]).file;
+    const first = sources.get(pages[0]?.source);
+    const whole = first && pages.length === first.rotations.length &&
+      pages.every((page, i) => page.source === first.key && page.index === i);
+    if (whole && !needsComposition(pages, sources)) {
+      return filename && filename !== first.file.name
+        ? new File([first.file], filename, { type: 'application/pdf' }) : first.file;
+    }
     const { PDFDocument, PDFObjectCopier, PDFPage, degrees } = window.PDFLib;
-    const result = await PDFDocument.create();
+    // Keep the catalog (form fields, bookmarks, attachments, metadata) for a
+    // complete document. Never stamp the original object retained for undo.
+    let result;
+    if (whole) {
+      const { assertUnsigned } = await import('./pdf-protect-worker.mjs');
+      assertUnsigned(first.doc);
+      checkCancelled();
+      const data = await readBytes(first.file);
+      checkCancelled();
+      result = await PDFDocument.load(data, { updateMetadata: false });
+    } else result = await PDFDocument.create();
     const stamp = createMarkWriter(result);
     // copyPages() creates a fresh reference map on every call. Keep its copier
     // per source for this export so interleaved pages share fonts and images.
@@ -394,15 +415,19 @@ export function initWorkspace(bridge) {
     for (const [i, item] of pages.entries()) {
       checkCancelled();
       const { doc, reader } = sources.get(item.source);
-      if (!copiers.has(doc)) {
-        await doc.flush();
-        checkCancelled();
-        copiers.set(doc, PDFObjectCopier.for(doc.context, result.context));
+      let page;
+      if (whole) page = result.getPage(i);
+      else {
+        if (!copiers.has(doc)) {
+          await doc.flush();
+          checkCancelled();
+          copiers.set(doc, PDFObjectCopier.for(doc.context, result.context));
+        }
+        const node = copiers.get(doc).copy(doc.getPage(item.index).node);
+        page = PDFPage.of(node, result.context.register(node), result);
+        result.addPage(page);
       }
-      const node = copiers.get(doc).copy(doc.getPage(item.index).node);
-      const page = PDFPage.of(node, result.context.register(node), result);
-      page.setRotation(degrees(item.rotation));
-      result.addPage(page);
+      if (!whole || page.getRotation().angle !== item.rotation) page.setRotation(degrees(item.rotation));
       if (item.marks?.length) {
         const source = await reader.getPage(item.index + 1);
         checkCancelled();
@@ -413,9 +438,9 @@ export function initWorkspace(bridge) {
     }
     copiers.clear();
     checkCancelled();
-    const bytes = await result.save();
+    const bytes = await result.save({ updateFieldAppearances: false });
     checkCancelled();
-    return new File([bytes], filename, { type: 'application/pdf' });
+    return new File([bytes], filename || 'pdfdelta-workspace.pdf', { type: 'application/pdf' });
   }
   $('wsImport').onclick = () => $('wsFiles').click();
   $('wsCancel').onclick = () => { cancel = true; jobAbort?.abort(); status('Annullamento in corso…'); };
@@ -621,7 +646,6 @@ export function initWorkspace(bridge) {
     releaseWorker();
     sources.clear(); history.clear(); selected.clear();
     selectedAnchor = null;
-    outputName = '';
     filename.value = '';
     render(); status('Sessione svuotata. Aggiungi un PDF per iniziare.');
   });
@@ -725,8 +749,12 @@ export function initWorkspace(bridge) {
       });
       return prepared ? file : null;
     },
-    hasEdits: () => needsComposition(history.pages, sources),
-    async materialize() { if (busy) throw new Error('Attendi il caricamento del documento.'); cancel = false; return compose(); },
+    hasEdits: () => needsComposition(history.pages, sources) || Boolean(currentGroup()?.name && getFiles().length === 1),
+    async materialize() {
+      if (busy) throw new Error('Attendi il caricamento del documento.');
+      cancel = false;
+      return compose(history.pages, pdfFilename(title()) || 'documento.pdf');
+    },
     async materializeFiles() {
       if (busy) throw new Error('Attendi il caricamento del documento.');
       cancel = false;

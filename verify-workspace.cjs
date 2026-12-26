@@ -86,7 +86,7 @@ async function main() {
       $('runTool').click();
       await until(() => $('wsStatus').textContent.startsWith('Modifica applicata.'));
       assert($('wsSummary').textContent.startsWith('3 pagine'), 'Automatic result roundtrip');
-      assert($('fileList').textContent.includes('pdfdelta-workspace'), 'Current edits passed to tool');
+      assert($('fileList').textContent.includes('Proposta-studio-numerato.pdf'), 'Current edits and filename passed to tool');
       let rejected = false;
       try { await PdfEngine.readEditable(new File(['not a pdf'], 'broken.pdf')); } catch { rejected = true; }
       assert(rejected, 'Malformed document rejection');
