@@ -1,5 +1,10 @@
 # Cronologia delle versioni
 
+## 2.12.1 · 26 dicembre 2026
+
+- **Riprova** può recuperare il file di avvio anche dopo un errore 404 temporaneo su Vercel. Il browser verifica di nuovo le risorse. Una cartella di versione nuova evita di riusare eventuali errori della precedente.
+- L’installazione offline ritenta una volta se una risorsa della versione corrente non è ancora raggiungibile. Un errore persistente lascia attiva la copia precedente. [Prova di regressione](tests/browser/cache-recovery.spec.mjs).
+
 ## 2.12.0 · 26 dicembre 2026
 
 - Nuova schermata iniziale con illustrazioni di carta, quattro azioni in evidenza e un’icona per ciascuno degli 82 strumenti. La vista a elenco resta memorizzata nel browser.

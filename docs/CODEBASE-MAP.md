@@ -1,4 +1,4 @@
-# PdfDelta 2.12.0 · Mappa del codice
+# PdfDelta 2.12.1 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -633,12 +633,19 @@ risorse del workspace, **Riprova** mantiene il catalogo e l’azione in
 attesa. Per un import di modulo fallito occorre ricaricare la pagina e,
 se necessario, scegliere di nuovo i file. Il link conserva i parametri.
 
-Nella build il service worker installa **144 URL**. Per i percorsi con
-l’hash della versione può riusare i byte già presenti nella cache HTTP.
-Una nuova versione prepara la propria cache prima dell’attivazione.
-Un errore temporaneo consente un solo tentativo aggiuntivo per URL,
-con un massimo di due per installazione. Un errore definitivo scarta la
-nuova cache e conserva la precedente. [Regole e prove](HOSTING-HEADERS.md).
+Nella build il service worker installa **144 URL**. Per i file sotto
+`assets-<hash>/`, [Vercel](../vercel.json) e [Cloudflare Pages](../_headers)
+specificano `Cache-Control: no-cache`. Il browser deve convalidare la
+risposta prima di riutilizzarla dalla cache HTTP. Così, se il primo
+caricamento di `bootstrap.mjs` restituisce 404, **Riprova** può richiedere
+di nuovo lo stesso URL. Il service worker mantiene separatamente le copie
+offline delle risorse installate.
+
+Durante l’installazione di una nuova versione, un 404 può essere temporaneo
+solo per gli URL nella cartella della build corrente. Come per gli altri
+errori temporanei, il worker concede al massimo un tentativo aggiuntivo per
+URL e due in tutto. Un errore definitivo scarta la nuova cache e conserva
+la precedente. [Regole e prove](HOSTING-HEADERS.md).
 
 Il file `cmaps.bin`
 raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
@@ -666,6 +673,11 @@ sul sito pubblicato restano distinti dai test locali.
 - [Test di avvio](../tests/browser/startup.spec.mjs) con blocco del lettore,
   annullamento, selezione anticipata, errori 503, recupero dei CSS e nuova
   richiesta dei moduli interrotti mantenendo il link originale.
+  Il [test della cache HTTP](../tests/browser/cache-recovery.spec.mjs)
+  simula il primo accesso senza service worker su un server locale con le
+  intestazioni di Vercel. Verifica che **Riprova** recuperi lo stesso
+  `bootstrap.mjs` dopo un 404, preservi i parametri del link e permetta
+  di usare la ricerca.
   [Test delle preferenze](../verify-preferences.test.mjs) e
   [verifica del passaggio da una vecchia cache](../scripts/check-upgrade.mjs).
 - [Benchmark di avvio](../scripts/benchmark-startup.mjs) con
@@ -681,9 +693,9 @@ sul sito pubblicato restano distinti dai test locali.
   I [test di catalogo e workspace](../tests/browser/studio.spec.mjs)
   verificano anche l’ordine dei PDF uniti dopo la scelta anticipata
   dei file e il peso della copia scaricata cercando «riduci a 200 KB».
-- La [suite Node](../package.json) comprende 85 test. La
-  [suite Playwright](../tests/browser/) elenca 183 casi per ciascuna delle sei
-  configurazioni, per un totale di 1.098 test in 48 file.
+- La [suite Node](../package.json) comprende 86 test. La
+  [suite Playwright](../tests/browser/) elenca 184 casi per ciascuna delle sei
+  configurazioni, per un totale di 1.104 test in 49 file.
   Copre caricamento, download, riapertura, editor, strumenti multifile,
   compressione e anteprime. Le viewport mobili
   simulano le dimensioni dello schermo. Restano da verificare i dispositivi

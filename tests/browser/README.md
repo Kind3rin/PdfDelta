@@ -20,7 +20,7 @@ The suite runs Chromium, Firefox and WebKit at desktop (1440×1050) and mobile
 because Playwright does not support Firefox's mobile emulation option. This is not
 physical-device testing and the WebKit runtime is not the Safari application.
 
-The 183 cases run in six configurations for a total of 1,098 checks. Covered journeys include
+The 184 cases run in six configurations for a total of 1,104 checks. Covered journeys include
 
 - Direct PDF selection during startup, search with a file size, conversion direction, list preference and contextual actions above the fold.
 - Search and highlighting for OCR amounts, including decimal separators split by spaces.
@@ -28,6 +28,7 @@ The 183 cases run in six configurations for a total of 1,098 checks. Covered jou
 - Password entry, permission checks, rollback on cancellation and guarded export.
 - Protected downloads of ten separate PDFs or a merged file, including colliding names and page edits.
 - Earlier catalog access, file selection, local preferences, delayed PDF engine, cancellation, recovery and worker reuse during export.
+- Recovery from a temporary 404 with the real browser HTTP cache and the same tracked URL. This test always uses local HTTP, even with `PDFDELTA_TEST_URL`.
 - A transient 503 on both a stylesheet and a library recovers without a second navigation.
 - Document order, shared resources, visual splitting, bookmarks, actual byte limits and grayscale scans.
 - Target file size, protected input, cancellation, comparison, download and undo with the illustrated travel guide.

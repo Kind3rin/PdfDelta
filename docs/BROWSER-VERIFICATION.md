@@ -1,12 +1,12 @@
 # Verifica dei flussi nel browser
 
-La versione 2.12.0 comprende **1.098 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.12.1 comprende **1.104 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 183 casi | 183 casi |
-| Firefox | 183 casi | 183 casi |
-| WebKit | 183 casi | 183 casi |
+| Chromium | 184 casi | 184 casi |
+| Firefox | 184 casi | 184 casi |
+| WebKit | 184 casi | 184 casi |
 
 ## Cosa viene controllato
 
@@ -16,6 +16,7 @@ La versione 2.12.0 comprende **1.098 verifiche** distribuite in sei configurazio
 - [Apertura con password](../tests/browser/password-open.spec.mjs), [protezione di dieci PDF](../tests/browser/protect-export.spec.mjs), annullamento, riprotezione di una selezione ruotata e riapertura. Il controllo di [aggiornamento offline](../scripts/check-offline-protection.mjs) comprende l’intero ciclo di protezione e il confronto delle 168 mappe di caratteri con i file di origine.
 - [Importazione Office](../tests/browser/office-import.spec.mjs) con file guasti, annullamento, ripresa, zoom, ordine dei file, selezione pagine e confronto fra PDF singoli, ZIP, unione diretta ed editor. Una prova impedisce di scaricare la copia estesa dopo il fallimento della selezione di un’area di stampa. [Word](IMPORT-DOCX.md), [Excel](IMPORT-XLSX.md) e [PowerPoint](IMPORT-PPTX.md) hanno anche prove dedicate. Il controllo separato di aggiornamento verifica la [conversione senza rete](../scripts/check-offline-office.mjs).
 
+- [Recupero da un 404 temporaneo](../tests/browser/cache-recovery.spec.mjs) con la cache HTTP reale e le intestazioni Vercel applicate dal server locale. [Misura prima e dopo](HOSTING-HEADERS.md).
 - [Avvio con risorse ritardate e risposte 503](../tests/browser/startup.spec.mjs) con recupero sullo stesso indirizzo. I controlli bloccano il motore per usare ricerca, tema, preferiti, guida e selettore di file prima del caricamento. Verificano l’annullamento di un esempio e l’apertura successiva fino al download, anche con il lettore delle pagine rallentato. [Misura su rete simulata](STARTUP.md).
 - [Ordine dei documenti](../tests/browser/merge-order.spec.mjs), [immagini condivise](../tests/browser/composition.spec.mjs), [divisione visiva](../tests/browser/split-visual.spec.mjs), [peso di ogni parte](../tests/browser/split-engine.spec.mjs), [anteprime](../tests/browser/split-preview.spec.mjs) e [compressione delle scansioni grigie](../tests/browser/gray-compression.spec.mjs).
 - [Compressione a un peso massimo](../tests/browser/compression-target.spec.mjs). Confronto delle due pagine, recupero degli stili dopo due errori HTTP 503, conferma prima di un download in chiaro, rifiuto di firme digitali, interruzione, rotazione e annullamento. La prova [senza rete](../scripts/check-offline-compression.mjs) riapre il PDF scaricato e misura i byte.

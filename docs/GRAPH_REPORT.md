@@ -1,10 +1,10 @@
-# PdfDelta 2.12.0 · Dipendenze del browser
+# PdfDelta 2.12.1 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.12.0.
+Verifica locale del 26 dicembre 2026 sui sorgenti della 2.12.1.
 Dai **74 moduli applicativi** elencati in [sw.js](../sw.js) risultano
 **145 coppie di moduli collegate**. Il conteggio per tipo comprende 112
 dipendenze statiche, 33 chiamate a `import()` e due avvii di worker qpdf.
@@ -209,14 +209,25 @@ e verificato l’esistenza dei percorsi nel progetto.
 | `INSTALL_ASSETS` nella build | **144** | 143 URL comuni e un file contenente le 168 CMap di PDF.js |
 | `ASSET_URLS` | **316** | I 311 URL dell’app più cinque risorse OCR recuperabili su richiesta |
 
-Il controllo della build `assets-0cb73e3b56209e73` ha trovato tutti i 144
+Il controllo della build `assets-79115cf23f43be48` ha trovato tutti i 144
 percorsi. I quattro moduli `compression-*.mjs` e i due CSS sono disponibili
 offline dopo l’installazione anche senza aver ancora aperto la finestra.
 L’installazione comprende `startup.mjs`, `preferences.mjs`, `tool-search.mjs`,
 `stationery.mjs`, `studio-paper.svg`, Manrope WOFF2 e la licenza del font.
-Il TTF resta nella distribuzione per le prove
-OCR. Solo gli URL con l’hash della release corrente possono riusare la
-cache HTTP durante l’installazione. Per gli altri URL si usa `reload`.
+Il TTF resta nella distribuzione per le prove OCR.
+
+Durante l’installazione, `cacheMode()` sceglie `default` per gli URL con
+l’hash della versione corrente e `reload` per gli altri. I file versionati
+richiedono la convalida della cache HTTP tramite `Cache-Control: no-cache`
+in [vercel.json](../vercel.json) e [`_headers`](../_headers). Il
+[test del primo accesso](../tests/browser/cache-recovery.spec.mjs)
+esercita il recupero del modulo di avvio con la cache HTTP attiva.
+
+Per una nuova cache offline, `installShell()` può ripetere una richiesta
+che riceve 404 solo sotto `VERSIONED_ROOT`. Il secondo tentativo usa
+`reload` e conta nel limite complessivo di due tentativi aggiuntivi.
+Il worker attende almeno 300 ms e rinuncia se `Retry-After` richiede più
+di due secondi. Una risposta 404 non entra nella cache offline.
 [Intestazioni, tentativi e prove locali](HOSTING-HEADERS.md).
 
 Lo scanner usa cinque moduli, `scanner.css` e `scanner-crop.css`.
@@ -253,7 +264,7 @@ test, script di build, CSS, pagine HTML e documentazione.
 | Relazioni | 2.428 |
 | Relazioni estratte | 2.185 |
 | Relazioni inferite | 243 |
-| Comunità nell’ultima esecuzione | 37 |
+| Comunità nell’ultima esecuzione | 36 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
 (68), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).

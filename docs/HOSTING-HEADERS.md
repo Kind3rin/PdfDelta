@@ -1,6 +1,20 @@
 # Intestazioni HTTP di PdfDelta
 
-## Cache di avvio dalla versione 2.10.0
+## Recuperare un errore temporaneo al primo accesso
+
+Il 26 dicembre 2026, durante la pubblicazione della 2.12.0, l’HTML e il service worker di Vercel indicavano già la cartella `assets-0cb73e3b56209e73`. Una richiesta per `bootstrap.mjs` ha ricevuto un 404 con `Cache-Control: public, max-age=31536000, immutable`. Una richiesta successiva allo stesso URL ha ottenuto il modulo con stato 200. Questa osservazione riguarda la finestra di rilascio e non identifica la causa di ogni segnalazione su telefono.
+
+Per isolare l’effetto dell’intestazione, un server HTTP locale ha risposto 404 alla prima richiesta di un modulo e 200 alle successive. In ogni browser abbiamo aperto il link con un parametro di tracciamento, usato **Riprova** e poi riaperto lo stesso link senza svuotare la cache.
+
+| Browser su Windows | Cache annuale, dopo Riprova e riapertura | Con `no-cache` |
+|---|---|---|
+| Chromium | Ancora fermo, una sola richiesta in totale | Avvio riuscito in entrambi i casi |
+| Firefox | Avvio riuscito | Avvio riuscito in entrambi i casi |
+| WebKit | Avvio riuscito | Avvio riuscito in entrambi i casi |
+
+La [prova automatica](../tests/browser/cache-recovery.spec.mjs) usa il vero modulo iniziale con le intestazioni di `vercel.json`. Il server simula il 404. Il test verifica i due stati 404 e 200, la ricerca e il collegamento al motore sullo stesso URL. Non intercetta la rete tramite Playwright perché quell’operazione disattiverebbe la cache HTTP. Per ripeterla usa `npm run test:browsers -- cache-recovery.spec.mjs`.
+
+## Cache di avvio dalla versione 2.12.1
 
 [La build](../scripts/build-site.mjs) assegna a ogni versione una cartella `assets-<16 cifre esadecimali>/`. Il nome cambia quando cambiano i sorgenti distribuiti. Le seguenti regole descrivono la configurazione nel repository. Per verificare gli header realmente distribuiti serve ripetere la misura dopo la pubblicazione.
 
@@ -8,17 +22,17 @@
 | --- | --- | --- |
 | `/`, `index.html`, `privacy.html` | `no-cache` | Installazione con `reload`. In navigazione prima la rete con `no-store`, poi la pagina installata in caso di disconnessione, 429 o 5xx. |
 | `sw.js`, manifest e icone PNG | `no-cache` | Il browser verifica il worker. Il worker aggiorna il manifest e le icone con `reload` durante l’installazione. |
-| Risorse nella cartella della versione | `public, max-age=31536000, immutable` | Il browser può riusare i byte già scaricati per mostrare la pagina, anche per `startup.mjs`, `preferences.mjs` e Manrope WOFF2. |
+| Risorse nella cartella della versione | `no-cache` | La cache HTTP può richiedere una nuova verifica. Il worker attivo può ancora servire una copia valida da Cache Storage senza contattare il sito. |
 
-[vercel.json](../vercel.json) limita la regola annuale ai percorsi con l’hash di 16 caratteri usando le [regole per le intestazioni di Vercel](https://vercel.com/docs/project-configuration/vercel-json#headers). Per gli host che interpretano [_headers](../_headers), il [segnaposto di Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/#match-a-path) in `/assets-:version/*` accetta una versione di lunghezza variabile. Riservare questo prefisso alle cartelle generate dalla build. GitHub Pages gestisce le intestazioni separatamente.
+[vercel.json](../vercel.json) applica la regola anche ai percorsi con l’hash di 16 caratteri usando le [regole per le intestazioni di Vercel](https://vercel.com/docs/project-configuration/vercel-json#headers). Per gli host che interpretano [_headers](../_headers), il [segnaposto di Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/#match-a-path) in `/assets-:version/*` accetta una versione di lunghezza variabile. Riservare questo prefisso alle cartelle generate dalla build. GitHub Pages gestisce le intestazioni separatamente.
 
 Il [service worker](../sw.js) usa la cache HTTP predefinita solo per i percorsi previsti nella cartella della versione corrente. In sviluppo e per i nomi stabili richiede un aggiornamento. I parametri dei link, inclusi quelli di accesso, restano fuori da Cache Storage. Il font TTF rimane disponibile nella build per le prove, mentre l’installazione scarica il WOFF2 con la [licenza di Manrope](../vendor/fonts/OFL-Manrope.txt). Le risorse OCR opzionali si scaricano al primo utilizzo.
 
-Una nuova versione prepara una cache separata con al massimo otto richieste contemporanee. Accetta risposte locali 200 senza reindirizzamenti, rifiuta l’HTML al posto di una risorsa e controlla che le pagine puntino al foglio di stile della stessa versione. Per un errore di rete o HTTP 408, 429 o 5xx riprova solo l’URL interessato, una volta, con un massimo di due tentativi aggiuntivi per installazione. Attende almeno 300 ms e rinuncia se `Retry-After` richiede più di due secondi. Se l’installazione fallisce, scarta la cache incompleta e lascia attiva la versione precedente. Se esiste già una cache con lo stesso nome, come negli aggiornamenti di sviluppo, usa l’operazione atomica `Cache.addAll` con reindirizzamenti vietati.
+Una nuova versione prepara una cache separata con al massimo otto richieste contemporanee. Accetta risposte locali 200 senza reindirizzamenti, rifiuta l’HTML al posto di una risorsa e controlla che le pagine puntino al foglio di stile della stessa versione. Per un errore di rete, HTTP 408, 429, 5xx o un 404 limitato alle risorse della cartella della versione corrente riprova solo l’URL interessato, una volta, con un massimo di due tentativi aggiuntivi per installazione. Attende almeno 300 ms e rinuncia se `Retry-After` richiede più di due secondi. Se l’installazione fallisce, scarta la cache incompleta e lascia attiva la versione precedente. Se esiste già una cache con lo stesso nome, come negli aggiornamenti di sviluppo, usa l’operazione atomica `Cache.addAll` con reindirizzamenti vietati.
 
 Per ripetere i controlli locali eseguire `node --test verify-security.test.js` e, dopo `npm run build`, `node scripts/check-upgrade.mjs`. Il secondo controllo usa un server locale con `no-store` e verifica il passaggio da un vecchio worker alla nuova versione e l’uso offline. I tempi e il riuso della cache HTTP dipendono anche dal browser e dalle risposte dell’host.
 
-### Prova locale del recupero dopo un errore
+### Prova locale con la politica di cache della 2.10.0
 
 Il 26 dicembre 2026 abbiamo servito la build di prova `assets-e2310b2f9975674e` da un server HTTP locale con le regole della tabella. A ogni apertura in un profilo pulito la prima richiesta di `vendor/qpdf/qpdf.wasm` ha ricevuto un 503 con `Retry-After: 0`. La seconda ha ricevuto il file. Dopo l’installazione abbiamo riaperto `?demo=proposta&fbclid=offline` senza accesso alle risorse del server.
 
