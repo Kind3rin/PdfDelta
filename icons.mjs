@@ -1,5 +1,8 @@
 // Paths use the same 24-unit grid for buttons, navigation and actions.
 const paths = {
+  ocr: 'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M8 9V8h8v1m-4-1v8m-2 0h4',
+  redact: 'M4 5h16M4 19h8M3 10h18v4H3zM7 10v4m4-4v4m4-4v4',
+  workflow: 'M4 3h6v6H4zM14 15h6v6h-6zM10 6h6q1 0 1 1v5m-3-3 3 3 3-3M4 18h6m-3-3 3 3-3 3',
   minus: 'M5 12h14', expand: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
   star: 'M12 2.6l3 6.1 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1z',
   search: 'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM16 16l5 5',
@@ -40,6 +43,9 @@ const colors = {
 };
 const sheet = '<path d="M7 3h17l8 8v25a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M23 3v7q0 2 2 2h7"/>';
 const symbols = {
+  ocr: '<rect x="7" y="7" width="32" height="32" rx="8" stroke="none"/><path class="detail" d="M15 4H4v11m27-11h11v11M4 31v11h11m16 0h11V31M14 18v-4h18v4m-9-4v18m-5 0h10"/>',
+  workflow: '<rect x="3" y="4" width="15" height="15" rx="4"/><rect x="27" y="27" width="15" height="15" rx="4"/><path class="detail" d="M18 11h12q5 0 5 5v6m-5-5 5 5 5-5M4 34h15m-5-5 5 5-5 5"/>',
+  redact: sheet + '<rect x="12" y="19" width="30" height="10" rx="2"/><path class="detail" d="m19 19-4 10m11-10-4 10m11-10-4 10m11-10-4 10"/>',
   merge: '<rect x="3" y="4" width="23" height="30" rx="4"/><rect x="16" y="12" width="23" height="30" rx="4"/><path class="detail" d="M22 27h11m-5.5-5.5v11"/>',
   split: '<path d="M17 6H7Q3 6 3 10v24q0 4 4 4h10ZM27 6h10q4 0 4 4v24q0 4-4 4H27Z"/><path class="detail" d="M22 2v4m0 6v4m0 6v4m0 6v4m0 5v1"/>',
   'compress-scan': '<rect x="5" y="4" width="34" height="36" rx="5" stroke="none"/><path class="detail" d="M3 3l13 13m0-10v10H6M41 3 28 16m10 0H28V6M3 41l13-13M6 28h10v10m25 3L28 28m0 10V28h10"/>',

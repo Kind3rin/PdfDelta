@@ -1,0 +1,52 @@
+#ocr { width: min(940px, 96vw); max-height: 92dvh; padding: 0; overscroll-behavior: contain }
+#ocr header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--line); gap: 12px }
+#ocr header div { min-width: 0 }
+#ocr header p { margin: 3px 0 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px }
+#ocrClose { flex: none }
+.ocr-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(350px, 43%) }
+.ocr-source { background: var(--paper); display: grid; grid-template-rows: 1fr auto; min-width: 0; padding: 20px 20px 8px; gap: 10px }
+.ocr-view { position: relative; display: flex; justify-content: center; align-items: center; height: clamp(370px, 58dvh, 590px); min-width: 0; align-self: center; overflow: hidden }
+.ocr-view canvas { display: block; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; background: white; box-shadow: var(--shadow) }
+.ocr-pager,.ocr-tools,.ocr-note { display: flex; align-items: center; gap: 10px }
+.ocr-pager { justify-content: center; font-size: 13px; font-weight: 700 }
+.ocr-pager button { background: var(--surface); border-radius: 50% }
+.ocr-options { padding: 25px; min-width: 0; display: flex; flex-direction: column; gap: 18px }
+.ocr-options h3 { font-size: 20px }
+.ocr-options label { display: grid; gap: 7px; font-size: 14px; font-weight: 700; margin-top: 20px }
+.ocr-options select,.ocr-options input { width: 100%; min-height: 44px; font-size: 16px; font-weight: 500 }
+.ocr-options small { font-size: 12px; font-weight: 500 }
+.ocr-note { padding: 13px; border-radius: 12px; background: var(--soft); margin-top: 20px; align-items: flex-start }
+.ocr-note svg { flex: none; color: var(--green) }
+#ocr .ocr-note p { font-size: 12px; margin: 0 }
+.ocr-bottom { margin-top: auto }
+#ocrStatus { font-size: 13px; font-weight: 650 }
+#ocrStatus:empty { display: none }
+#ocrStatus.error { color: var(--accent-ink) }
+.ocr-bottom button,#ocrProgress { width: 100% }
+#ocrProgress { height: 9px; margin: 0 0 12px; accent-color: var(--accent) }
+#ocrWords { padding: 12px; border: 1px solid var(--line); border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: clamp(136px, 32dvh, 355px); overflow-y: auto; line-height: 1.8; margin-bottom: 14px }
+#ocrWords button { font: inherit; max-width: 100%; border-radius: 3px; white-space: normal }
+#ocrWords .uncertain { background: #ffe79c; color: #473510 }
+#ocrWords button:hover { background: var(--tint); color: var(--accent-ink) }
+#ocrEdit { padding: 22px; width: min(390px, 94vw) }
+#ocrEdit canvas { width: 100%; margin: 18px 0 10px; border-radius: 10px; border: 1px solid var(--line) }
+#ocrEdit input { font-size: 17px; width: 100% }
+#ocr #ocrEdit p { margin: 14px 0 18px; font-size: 13px }
+.ocr-tools button { flex: 1; padding-inline: 5px; font-size: 13px }
+.ocr-tools svg { width: 16px }
+#ocrReset { margin-top: 12px; min-height: 36px; color: var(--accent-ink); font-size: 13px }
+@media (max-width: 720px) {
+  #ocr { width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0 }
+  #ocr header { padding: 12px 16px; position: sticky; top: 0; background: var(--surface); z-index: 1 }
+  #ocr header h2 { font-size: 20px }
+  .ocr-body { display: block }
+  .ocr-source { padding: 12px 12px 6px; gap: 6px }
+  .ocr-view { height: clamp(120px, 25dvh, 290px) }
+  .ocr-options { padding: 16px 18px max(16px, env(safe-area-inset-bottom)); gap: 12px }
+  .ocr-options h3 { font-size: 18px }
+  #ocr .ocr-options p { margin: 8px 0; font-size: 13px }
+  .ocr-options label { margin-top: 12px }
+  .ocr-note { padding: 8px 10px; align-items: center; margin-top: 12px }
+  #ocr .ocr-note p { margin: 0; font-size: 12px }
+  .ocr-bottom { position: sticky; bottom: 0; background: var(--surface); padding: 8px 0; z-index: 1 }
+}

@@ -1,0 +1,121 @@
+#redaction {
+  width: min(1190px, 96vw); height: min(1020px, 94dvh); padding: 0;
+  max-width: 100vw; max-height: 100dvh; overflow: hidden;
+  --rd-gutter: clamp(14px, 2vw, 24px);
+}
+#redaction[open] { display: grid; grid-template-rows: auto auto minmax(0,1fr) auto auto }
+#redaction :where(header,footer,.rd-group,.rd-actions,.rd-toolbar,.rd-busy) { display: flex; align-items: center }
+#redaction header { gap: 12px; padding: 15px var(--rd-gutter); border-bottom: 1px solid var(--line) }
+#redaction header div { flex: 1; min-width: 0 }
+#redaction h2 { font-size: 21px; padding: 0 }
+#redaction p { margin: 3px 0 0; font-size: 13px }
+#rdName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#redaction .rd-symbol { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: var(--accent-ink); background: var(--tint) }
+#redaction .rd-symbol svg { width: 24px; height: 24px }
+#redaction .rd-toolbar { flex-wrap: wrap; gap: 8px; padding: 10px var(--rd-gutter) }
+#redaction .rd-group { gap: 2px }
+#redaction button:not(.button) { display: inline-flex; gap: 6px; justify-content: center; align-items: center; min-width: 38px; min-height: 38px; font-size: 13px }
+#redaction button:enabled:not(.button):hover { background: var(--soft) }
+#redaction button[aria-pressed=true], #redaction button[aria-pressed=true]:enabled:hover { color: var(--accent-ink); background: var(--tint) }
+#redaction button:is(#rdDraw,#rdPan) { padding-inline: 10px }
+#redaction #rdInsert { margin-left: 8px }
+#rdPage { text-align: center; width: 49px; padding: 7px 3px; font-size: 14px; appearance: textfield }
+#rdPage::-webkit-inner-spin-button { appearance: none }
+#rdTotal { font-size: 13px; font-weight: 650; color: var(--muted); padding-inline: 4px }
+#rdZoom { width: 50px; font-variant-numeric: tabular-nums }
+#rdCount { margin-left: auto; padding-inline: 12px; color: var(--muted); background: var(--soft); font-variant-numeric: tabular-nums }
+#rdCount:disabled { opacity: 1 }
+#rdStage {
+  overflow: auto; overscroll-behavior: contain; display: flex; background-color: var(--paper);
+  background-image: radial-gradient(var(--edge) .9px, transparent .9px); background-size: 18px 18px;
+  min-height: 0; border-block: 1px solid var(--line); outline-offset: -3px;
+  user-select: none; -webkit-user-select: none;
+}
+#rdPaper { position: relative; flex: none; margin: auto; background: white; box-shadow: 0 4px 20px #11152220 }
+#rdPaper canvas { display: block; width: 100%; height: 100% }
+#rdOverlay { position: absolute; inset: 0; cursor: crosshair; touch-action: none }
+#rdOverlay .rd-area { position: absolute; background: #000; cursor: move }
+#rdOverlay .rd-area.rd-selected { z-index: 1; outline: 2px solid #ee393c }
+#rdOverlay i { position: absolute; display: grid; place-items: center; width: 24px; height: 24px }
+#rdOverlay i::after { content: ''; width: 9px; height: 9px; background: #fff; border: 2px solid #ce2228; border-radius: 4px; box-shadow: 0 1px 5px #20010328 }
+#rdOverlay [data-corner^=n] { top: -12px }
+#rdOverlay [data-corner^=s] { bottom: -12px }
+#rdOverlay [data-corner$=e] { right: -12px }
+#rdOverlay [data-corner$=w] { left: -12px }
+#rdOverlay :is([data-corner=se],[data-corner=nw]) { cursor: nwse-resize }
+#rdOverlay :is([data-corner=ne],[data-corner=sw]) { cursor: nesw-resize }
+#redaction[data-pan=true] #rdOverlay { pointer-events: none }
+#redaction[data-pan=true] #rdPaper { cursor: grab }
+#redaction[data-pan=true] #rdPaper:active { cursor: grabbing }
+#rdLoading { margin: auto; color: var(--muted); background: var(--surface); padding: 10px 15px; border-radius: 8px }
+#rdHint { padding: 9px var(--rd-gutter); font-size: 13px; color: var(--muted); background: var(--soft); min-height: 38px }
+#rdHint[data-error=true] { background: var(--tint); color: var(--accent-ink); font-weight: 700 }
+#redaction footer { padding: 17px var(--rd-gutter); gap: 22px; border-top: 1px solid var(--line) }
+#redaction .rd-notice { flex: 1; font-size: 14px }
+#redaction .rd-actions { gap: 10px }
+#redaction .rd-actions select { font-size: 13px; height: 44px }
+#redaction .rd-busy { flex-wrap: wrap; gap: 8px; width: min(420px, 44%); font-size: 13px }
+#redaction .rd-busy label { width: 100% }
+#redaction progress { flex: 1; min-width: 1px; accent-color: var(--accent) }
+@media (max-width: 1000px) {
+  #redaction { width: 100vw; height: 100dvh; border: 0; border-radius: 0; --rd-gutter: 14px }
+  #redaction .rd-toolbar { justify-content: space-between; gap: 4px; padding-block: 6px }
+  #redaction .rd-edit-tools { order: 4; width: 100%; justify-content: center }
+  #rdCount { margin-left: 0 }
+  #redaction footer { gap: 12px }
+}
+@media (max-width: 740px) {
+  #redaction footer { display: grid; gap: 10px; padding-block: 12px max(12px, env(safe-area-inset-bottom)) }
+  #redaction .rd-busy { width: 100% }
+  #redaction .rd-actions>* { flex: 1; padding-inline: 4px; font-size: 13px }
+  #redaction header { padding-block: 10px }
+  #redaction h2 { font-size: 18px }
+  #redaction :is(p,#rdHint,#rdName) { font-size: 12px }
+  #redaction .rd-notice strong { font-size: 13px }
+  #redaction #rdInsert { margin: 0 }
+}
+@media (max-width: 530px) {
+  #redaction { --rd-gutter: 10px }
+  #rdCount { position: absolute; top: 13px; right: 56px; padding: 0 5px }
+  #redaction #rdCount { font-size: 11px }
+  #redaction header div { margin-right: 100px }
+  #redaction .rd-symbol { display: none }
+  #redaction .rd-edit-tools { justify-content: space-between }
+  #redaction button:is(#rdDraw,#rdPan) { padding-inline: 6px }
+}
+@media (max-width: 370px) {
+  #redaction button:is(#rdDraw,#rdPan) svg { display: none }
+  #redaction button:not(.button) { min-width: 34px }
+  #redaction header div { margin-right: 0 }
+  #rdName { display: none }
+  #rdCount { top: 6px }
+  #redaction h2 { font-size: 16px; max-width: 165px }
+}
+@media (max-height: 550px) {
+  #redaction { --rd-gutter: 9px }
+  #redaction header { padding-block: 3px }
+  #redaction :is(.rd-symbol,#rdName) { display: none }
+  #redaction .rd-toolbar { gap: 2px; padding-block: 3px }
+  #redaction .rd-edit-tools { order: initial; width: auto }
+  #redaction .rd-edit-tools button:is(#rdDraw,#rdPan) { font-size: 0; gap: 0 }
+  #redaction #rdCount { min-height: 30px }
+  #redaction footer { display: flex; padding-block: 5px; gap: 8px }
+  #redaction .rd-notice p { font-size: 11px; line-height: 1.25 }
+  #redaction .rd-notice strong { font-size: 12px }
+  #redaction .rd-actions { flex: none; gap: 5px }
+  #redaction .rd-actions>* { padding-inline: 5px; font-size: 13px }
+  #redaction .rd-busy { width: 45% }
+  #rdHint { padding-block: 3px; min-height: 24px }
+}
+@media (max-height: 550px) and (min-width: 531px) and (max-width: 800px) {
+  #rdCount { position: absolute; top: 6px; right: 56px }
+  #redaction .rd-group button:not(.button) { min-width: 34px }
+  #rdResolution { min-width: 140px }
+}
+@media (max-height: 550px) and (max-width: 530px) {
+  #rdCount { top: 6px }
+  #redaction .rd-edit-tools { width: 100% }
+  #redaction button:is(#rdDraw,#rdPan) svg { display: block }
+  #redaction footer { display: grid }
+  #redaction .rd-busy { width: 100% }
+}
