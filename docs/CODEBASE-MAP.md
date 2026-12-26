@@ -1,4 +1,4 @@
-# PdfDelta 2.6.0 · Mappa del codice
+# PdfDelta 2.7.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -9,8 +9,8 @@ applicazione, workspace con motore PDF e coordinatore, poi registra il service
 worker dopo l'avvio riuscito. L'account viene inizializzato separatamente
 per lasciare disponibili gli strumenti anche senza connessione al servizio.
 
-La home propone **80 strumenti**. Il catalogo ne indica 78 come attivi e due
-con supporto parziale, Office in PDF e Accessibilità di base. Le altre sei
+La home propone **81 strumenti**. Il catalogo ne indica 79 come attivi e due
+con supporto parziale, Office in PDF e Accessibilità di base. Le altre cinque
 voci hanno stato `bloccato` e rimangono escluse dalla home.
 
 | Punto di ingresso | Responsabilità |
@@ -28,6 +28,9 @@ voci hanno stato `bloccato` e rimangono escluse dalla home.
 | [split-engine.mjs](../split-engine.mjs) | Copia delle pagine, misurazione e verifica delle parti prima del download |
 | [workspace-reader.mjs](../workspace-reader.mjs) | Lettore con ricerca, zoom, tastiera e accesso alla vista di confronto |
 | [workspace-history.mjs](../workspace-history.mjs) | Selezione, anteprima, confronto, ripristino e download di una versione |
+| [password-dialog.mjs](../password-dialog.mjs) | Richiesta della password di apertura per un PDF protetto |
+| [protect-export.mjs](../protect-export.mjs) | Verifica delle sorgenti, elaborazione delle copie e download di PDF o ZIP |
+| [pdf-protect.mjs](../pdf-protect.mjs) | Validazione della nuova password e gestione del worker di cifratura |
 | [workspace-comparison.mjs](../workspace-comparison.mjs) | Cursore, pagine affiancate, differenze nei pixel e confronto del testo |
 | [comparison-pixels.mjs](../comparison-pixels.mjs) | Differenze di colore e trasparenza tra due pagine renderizzate |
 | [comparison-text.mjs](../comparison-text.mjs) | Confronto delle righe estratte e delle parole cambiate |
@@ -54,7 +57,11 @@ Se il PDF è cifrato, [pdf-unlock.mjs](../pdf-unlock.mjs) avvia un
 [worker dedicato](../pdf-unlock-worker.mjs) con qpdf WASM. Per i PDF apribili
 senza password il motore verifica la copia modificabile in RAM e la utilizza
 anche per gli strumenti. La copia può differire dai byte cifrati originali.
-Se serve una password di apertura, l'importazione segnala il problema.
+Se serve una password, il workspace carica [la finestra di apertura](../password-dialog.mjs).
+`openWithPassword()` verifica con PDF.js l’accesso e i permessi prima
+di preparare la copia modificabile. Per i file aperti con la password
+dell’utente il motore contrassegna la copia in un `WeakSet`. Riaprire
+l’originale richiede di nuovo la password.
 Il worker ha un timeout di 60 secondi e un limite di 512 MiB per lo heap WASM.
 [Versione, licenze e limiti di qpdf](../vendor/qpdf/README.md).
 
@@ -68,6 +75,28 @@ I lettori delle sorgenti condividono un solo `PDFWorker` di PDF.js per
 sessione del workspace. `releaseWorker()` lo distrugge quando si azzera
 il workspace o fallisce un’importazione senza sorgenti attive. I worker
 dedicati a qpdf e OCR hanno un ciclo di vita separato.
+
+### Copie con password
+
+Lo strumento **Proteggi PDF** conserva la separazione fra le sorgenti.
+La voce **PDF con password** del menu di esportazione usa invece il PDF
+composto nell’ordine corrente. [protect-export.mjs](../protect-export.mjs)
+controlla le firme, richiama [la finestra di protezione](../protect-dialog.mjs)
+e invia le copie in sequenza a `protectPdf()`. Con più documenti lo ZIP
+contiene i singoli PDF protetti e lascia visibili i nomi dei file.
+
+[Il worker di cifratura](../pdf-protect-worker.mjs) verifica anche il PDF
+da elaborare. Crea una copia AES-256 con qpdf WASM e ne controlla la
+cifratura con pdf-lib. Un errore interrompe il download. Il coordinatore
+mantiene il flag `privateSession` dopo l’apertura con password o la creazione
+di una copia protetta, finché la coda non viene svuotata. Quando si scarica
+dal workspace propone una nuova protezione o il download senza password.
+
+[Funzionamento e limiti](PROTECTION.md) ·
+[Apertura](../tests/browser/password-open.spec.mjs) ·
+[Finestra](../tests/browser/protect-dialog.spec.mjs) ·
+[Motore](../tests/browser/protect-engine.spec.mjs) ·
+[Esportazione](../tests/browser/protect-export.spec.mjs).
 
 ### Miniature e cronologia
 
@@ -453,10 +482,10 @@ alla radice. Il percorso `assets-<hash>/` raccoglie stili, moduli, immagini
 e librerie della stessa build. I vecchi service worker non conoscono quei
 percorsi e li lasciano caricare dalla rete. Il worker cerca in rete il documento HTML aggiornato a ogni navigazione
 interna al sito, anche se il browser ha già aperto lo stesso link con parametri.
-Se la rete manca o l’hosting risponde con un errore 5xx, recupera la pagina
+Se la rete manca o l’hosting risponde con un errore 429 o 5xx, recupera la pagina
 senza parametri dalla cache dell’app. L’indirizzo originale resta nella barra.
 
-Il modulo di avvio verifica le tre librerie globali e le regole dei sette fogli
+Il modulo di avvio verifica le tre librerie globali e le regole dei dodici fogli
 di stile locali. Se le dipendenze sono pronte, l’app parte subito. Altrimenti
 attende fino a 900 ms dopo l’evento `load`, poi richiede una seconda volta
 solo le risorse mancanti. Il nuovo tentativo dura fino a 3,5 secondi senza
@@ -465,8 +494,12 @@ parametri dell’indirizzo. I [test di avvio](../tests/browser/startup.spec.mjs)
 simulano risorse in ritardo, un CSS irraggiungibile e un errore 503
 temporaneo su `reader-search.css` e JSZip.
 
-Il service worker installa 268 URL, compresi i sei moduli Office, i moduli per
-le pagine miste e la revisione OCR e i cinque per cronologia e confronto. Il worker Tesseract,
+Nella build il service worker installa **122 URL**. Il file `cmaps.bin`
+raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
+dei singoli file `.bcmap` estraendo gli intervalli indicati dal manifesto
+delle dimensioni. I file individuali rimangono disponibili nella build
+e vengono installati separatamente in sviluppo, per un totale di 289 URL.
+Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
 ancora in cache il motore e le lingue già usate nella versione attiva.
@@ -526,7 +559,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.6 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.7 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

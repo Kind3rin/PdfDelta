@@ -1,9 +1,10 @@
 # Verifica degli output
 
-80/80 strumenti attivi con almeno un caso sintetico riuscito per strumento.
+81/81 strumenti attivi con almeno un caso sintetico riuscito per strumento.
 Generato da verify-local.js e scripts/report-output-verification.mjs.
 
 I PDF sono riaperti con pdf-lib e PDF.js, verificati nel numero di pagine e renderizzati.
+Per il PDF cifrato viene usato PDF.js sia senza password sia con quella generata per la prova.
 Controlli mirati verificano ordine/estrazione pagine, testo della firma e dei moduli,
 metadati, annotazioni, allegati e suddivisioni ZIP. L'export finale senza modifiche
 alle pagine è verificato anche byte per byte dalla suite workspace.
@@ -82,6 +83,7 @@ manuale di ciascuno strumento su telefono e altri browser.
 | Allega file a PDF | PDF | 1 pagina riaperta e renderizzata |
 | Sanitizza raster | PDF | 1 pagina riaperta e renderizzata |
 | Scala di grigi | PDF | 1 pagina riaperta e renderizzata |
+| Proteggi PDF | PDF | Password richiesta e 3 pagine riaperte in ordine con la password corretta |
 | Oscura dati | PDF | 3 pagine riaperte e renderizzate |
 | Automazioni | PDF | 3 pagine riaperte e renderizzate |
 | Confronta testo | HTML | Contenuto testuale non vuoto |

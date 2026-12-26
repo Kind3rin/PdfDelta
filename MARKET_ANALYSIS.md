@@ -1,14 +1,15 @@
 # Quanti documenti si possono elaborare gratis?
 
-**PdfDelta 2.6.0 · 26 dicembre 2026**. Tre prove riproducibili senza account
-misurano l’unione di PDF, la compressione per la posta e la conversione di file
-Office. I file di prova vengono generati localmente.
+**PdfDelta 2.7.0 · 26 dicembre 2026**. Quattro prove riproducibili senza account
+misurano l’unione di PDF, la compressione per la posta, la conversione di file
+Office e la protezione con password. I file di prova vengono generati localmente.
 
 | Operazione in una volta | PdfDelta, prova completata | iLovePDF Basic, limite pubblicato |
 | --- | --- | --- |
 | Unire PDF | 30 PDF in ordine in un unico download | 25 file |
 | Comprimere PDF | 50 PDF compressi singolarmente in uno ZIP | 2 file |
 | Da Office a PDF | 10 documenti misti in uno ZIP, poi un PDF unito | 1 file |
+| Proteggere PDF | 10 documenti protetti con la stessa password in uno ZIP | 2 file |
 | Salvare una sequenza | Modelli locali personalizzabili, con importazione ed esportazione JSON | Workflows esclusi dal piano Basic |
 
 I valori per iLovePDF provengono dalle sezioni sulle dimensioni dei lotti e
@@ -26,7 +27,17 @@ npm ci
 npm run test:browsers:install -- chromium
 npm run benchmark:free
 npm run benchmark:office
+npm run test:browsers -- protect-export.spec.mjs --project=chromium-mobile
 ```
+
+### Protezione di più PDF nella versione 2.7.0
+
+Il [test](tests/browser/protect-export.spec.mjs) crea dieci schede, ruota la prima
+e verifica il CRC dello ZIP. Per ogni PDF controlla che serva la password, poi
+verifica testo e rotazione con quella appena scelta. Infine unisce le dieci pagine
+e le verifica con una seconda password. Il limite locale del lotto è 100 MiB.
+I nomi dei file restano visibili. Il confronto riguarda la quantità per operazione.
+Usa password distinte se i documenti sono destinati a persone diverse.
 
 ### Conversione Office nella versione 2.6.0
 

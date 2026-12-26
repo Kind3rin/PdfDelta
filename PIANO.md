@@ -1,5 +1,19 @@
 # PdfDelta — piano di prodotto
 
+## 2.7.0 · Copie protette e riapertura offline
+
+La [demo](https://pdfdelta.vercel.app/?demo=proteggi) permette di preparare
+una copia con password. [L’apertura](docs/OPEN-PDF.md) richiede la password
+dell’utente e verifica i permessi. Nei [test di esportazione](tests/browser/protect-export.spec.mjs)
+dieci PDF distinti conservano testo e rotazioni sia nello ZIP sia nella copia
+unita. Verificato anche il caso di file diversi con nome, peso e data identici.
+
+Dopo l’installazione il [controllo offline](scripts/check-offline-protection.mjs)
+riapre la proposta di tre pagine appena protetta e confronta le 168 mappe dei
+caratteri con gli originali. La verifica automatica copre 75 schermate. Restano
+aperte le prove su telefoni reali, i lettori PDF esterni più diffusi, la gestione
+di archivi complessi e il confronto con utenti alle prime armi.
+
 ## 2.6.0 · Da Office al PDF sul dispositivo
 
 [Office in PDF](https://pdfdelta.vercel.app/?demo=office) porta a 80 gli strumenti visibili, due con supporto parziale. Il [test ripetibile](scripts/benchmark-office.mjs) trasforma quattro DOCX, tre XLSX e tre PPTX in dieci PDF. Verifica lo ZIP e confronta testo e dimensioni delle tredici pagine nell’unione. Un secondo lotto con file nativi ha prodotto sedici pagine. Il [confronto dei lotti gratuiti](MARKET_ANALYSIS.md) si riferisce al numero di documenti per operazione.
@@ -221,14 +235,14 @@ La firma disegnata attuale non equivale a un servizio di firma digitale.
 - [ ] Separare catalogo, motore PDF, stato e UI dall'attuale `app.js` monolitico.
   Catalogo, motore e modello workspace estratti; handler storici ed editor ancora in app.js.
 - [x] Riaprire gli output PDF/ZIP/DOCX nei test e verificarne contenuto e struttura.
-  Tutti gli 80 strumenti attivi hanno un caso sintetico. La validazione copre PDF, ZIP, DOCX, XLSX, PPTX e immagini. Varianti e corpus complesso restano da ampliare.
+  Tutti gli 81 strumenti visibili hanno un caso sintetico. La validazione copre PDF, ZIP, DOCX, XLSX, PPTX e immagini. Varianti e corpus complesso restano da ampliare.
 - [x] CI riproducibile, timeout dei test e verifiche Chromium, Firefox e WebKit con viewport desktop e mobile.
   Windows e Linux con Node 22. Prove fisiche su smartphone ancora aperte.
 - [ ] Limiti risorse, rilascio canvas/documenti, file malformati/cifrati e concorrenza.
 - [x] [Verifica degli header in hosting](docs/HOSTING-HEADERS.md) sui due siti. GitHub Pages ignora `_headers` e ha una propria durata della cache.
 
 Uscita: regressioni verdi, dipendenze aggiornate e nessun problema critico noto
-aperto nelle aree verificate. I test riaprono i risultati degli 80 strumenti attivi;
+aperto nelle aree verificate. I test riaprono i risultati degli 81 strumenti visibili e
 non certificano ogni opzione, documento complesso o proprietà semantica dei report.
 
 ## Fase 2 — semplicità e identità visiva
@@ -441,7 +455,7 @@ deploy GitHub Pages, come autorizzato. Verificare build e sito dopo ogni push.
 
 ### Affidabilità da uso reale: PDF con restrizioni e recupero
 
-- L'import distingue i PDF cifrati apribili senza password dai PDF che richiedono una password di apertura. I primi vengono preparati localmente con qpdf WASM, senza rasterizzare il contenuto; i secondi mostrano un errore esplicito (inserimento password non ancora disponibile).
+- L'import distingue i PDF cifrati apribili senza password dai PDF che richiedono una password di apertura. I primi vengono preparati localmente con qpdf WASM, senza rasterizzare il contenuto; per i secondi è disponibile un dialogo di apertura con controllo dei permessi.
 - Il File originale resta intatto. Workspace e strumenti usano la stessa copia modificabile; una nuova importazione fallita conserva il documento precedente e le modifiche.
 - Errori visibili vicino al documento, focus sull'avviso e scelta di un altro file; il ritorno automatico alla home non nasconde più l'errore.
 - Worker dedicato, annullamento/timeout, 100 MB per file e 200 MB dopo preparazione. Heap WASM limitato a 512 MiB: non equivale a un limite dell'intero processo. Port qpdf 12.3.2 con licenze e checksum; aggiornamento build alle protezioni native più recenti resta aperto.

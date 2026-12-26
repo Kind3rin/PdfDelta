@@ -1,5 +1,13 @@
 # Cronologia delle versioni
 
+## 2.7.0 · 26 dicembre 2026
+
+- **[Proteggi PDF](https://pdfdelta.vercel.app/?demo=proteggi)** crea copie con password sul dispositivo. Puoi proteggere fino a dieci PDF in uno ZIP oppure unire le pagine in un solo documento protetto.
+- Il [dialogo di apertura](docs/OPEN-PDF.md) permette di riprovare la password e di annullare un gruppo di file senza perdere le modifiche precedenti. Al salvataggio puoi proteggere anche la nuova copia.
+- Due documenti con lo stesso nome, peso e orario di modifica rimangono distinti. I nomi duplicati nello ZIP ricevono un numero progressivo.
+- L’installazione offline ottiene le 168 mappe dei caratteri di PDF.js in una richiesta. In caso di risposta HTTP 429 alla riapertura di un link, il browser può riutilizzare la versione già installata.
+- Il catalogo mostra 81 strumenti, 16 in evidenza. La verifica automatica di accessibilità copre 75 schermate.
+
 ## 2.6.0 · 26 dicembre 2026
 
 - **[Office in PDF](https://pdfdelta.vercel.app/?demo=office)** accetta fino a dieci DOCX, XLSX e PPTX insieme. Il browser prepara i PDF sul dispositivo. Ogni anteprima include uno zoom e segnala eventuali differenze. Il foglio di calcolo può passare da verticale a orizzontale.

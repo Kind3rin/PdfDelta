@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="generator" content="archify 2.11.0">
-  <title>PdfDelta 2.6 · Architettura</title>
+  <title>PdfDelta 2.7 · Architettura</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -3759,12 +3759,12 @@
     <div class="header">
       <div class="header-row">
         <div class="pulse-dot"></div>
-        <h1>PdfDelta 2.6 · Tra Office e PDF</h1>
+        <h1>PdfDelta 2.7 · Aprire e proteggere un PDF</h1>
       </div>
-      <p class="subtitle">Apri un documento Word, Excel o PowerPoint e controlla la copia PDF prima di salvarla. Il browser elabora i file sul dispositivo.</p>
+      <p class="subtitle">Usa la password del documento per aprirlo e scegli come salvare la copia. I file e le password restano sul dispositivo.</p>
     </div>
 
-    <script id="archify-guided-views-data" type="application/json">[{"id":"office","label":"Office e PDF","focus":["files","flow","office","layout","excel","output"],"note":"Converti documenti Word, Excel e PowerPoint. Verifica gli avvisi e apri le copie PDF nel workspace o scaricale."},{"id":"parts","label":"Ordine e divisione","focus":["files","flow","workspace","tools","engine","output"],"note":"Riordina i PDF o dividi il documento corrente. Se una pagina supera da sola il limite in MB, il motore segnala quale."},{"id":"search","label":"Ricerca e OCR","focus":["reader","ocr","ocrWorker","languages","mixed","ocrReview"],"note":"Se la ricerca non trova il termine, prova l’OCR nelle immagini. Correggi le parole e applica il risultato per ripetere la ricerca."},{"id":"edit","label":"Versioni e confronto","focus":["history","reader","versions","comparison","changes","report"],"note":"Esamina due versioni o due PDF aperti. Il confronto usa i pixel o il testo estratto. Per due file puoi scaricare un report HTML."},{"id":"redact","label":"Oscuramento dei dati","focus":["redaction","review","output","engine"],"note":"Seleziona le aree e controlla la copia. Tutte le pagine diventano immagini prive del testo originale selezionabile."}]</script>
+    <script id="archify-guided-views-data" type="application/json">[{"id":"privacy","label":"Password e oscuramento","focus":["files","flow","engine","worker","redaction","output"],"note":"La password limita l’apertura. Per rimuovere i dati da una zona usa Oscura dati e controlla la copia prima di condividerla."},{"id":"office","label":"Office e PDF","focus":["files","flow","office","layout","excel","output"],"note":"Converti documenti Word, Excel e PowerPoint. Verifica gli avvisi e apri le copie PDF nel workspace o scaricale."},{"id":"parts","label":"Ordine e divisione","focus":["files","flow","workspace","tools","engine","output"],"note":"Riordina i PDF o dividi il documento corrente. Se una pagina supera da sola il limite in MB, il motore segnala quale."},{"id":"search","label":"Ricerca e OCR","focus":["reader","ocr","ocrWorker","languages","mixed","ocrReview"],"note":"Se la ricerca non trova il termine, prova l’OCR nelle immagini. Correggi le parole e applica il risultato per ripetere la ricerca."},{"id":"edit","label":"Versioni e confronto","focus":["history","reader","versions","comparison","changes","report"],"note":"Esamina due versioni o due PDF aperti. Il confronto usa i pixel o il testo estratto. Per due file puoi scaricare un report HTML."}]</script>
     <div class="guided-views no-print" id="guided-views" hidden aria-label="Percorsi guidati">
       <button id="guided-view-prev" type="button" aria-label="Percorso precedente" title="Percorso precedente ([)">&#8592;</button>
       <div class="guided-view-copy">
@@ -3807,8 +3807,8 @@
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="map">
       <svg viewBox="0 0 1390 662" role="img" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="standard">
-        <title id="archify-diagram-title">PdfDelta 2.6 · Tra Office e PDF</title>
-        <desc id="archify-diagram-description">Apri un documento Word, Excel o PowerPoint e controlla la copia PDF prima di salvarla. Il browser elabora i file sul dispositivo.</desc>
+        <title id="archify-diagram-title">PdfDelta 2.7 · Aprire e proteggere un PDF</title>
+        <desc id="archify-diagram-description">Usa la password del documento per aprirlo e scegli come salvare la copia. I file e le password restano sul dispositivo.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -3897,8 +3897,8 @@
           <text data-detail="context" x="350" y="66" class="t-muted" font-size="10" text-anchor="middle">Pages o Vercel</text>
         </g>
 
-        <g id="node-cache" data-node-id="cache" data-node-label="Cache dell’app" tabindex="0" role="button" aria-label="Evidenzia Cache dell’app, sw.js, L’installazione richiede 282 URL. Il motore OCR e i modelli linguistici si scaricano su richiesta. I PDF restano fuori dalla cache." aria-pressed="false" data-node-kind="database" data-node-sublabel="sw.js" data-node-context="Componente">
-          <title>Cache dell’app · sw.js · L’installazione richiede 282 URL. Il motore OCR e i modelli linguistici si scaricano su richiesta. I PDF restano fuori dalla cache.</title>
+        <g id="node-cache" data-node-id="cache" data-node-label="Cache dell’app" tabindex="0" role="button" aria-label="Evidenzia Cache dell’app, sw.js, La build installa 122 URL. Un file contiene 168 mappe di caratteri di PDF.js. Il motore OCR e le lingue si scaricano su richiesta. I PDF restano fuori dalla cache." aria-pressed="false" data-node-kind="database" data-node-sublabel="sw.js" data-node-context="Componente">
+          <title>Cache dell’app · sw.js · La build installa 122 URL. Un file contiene 168 mappe di caratteri di PDF.js. Il motore OCR e le lingue si scaricano su richiesta. I PDF restano fuori dalla cache.</title>
           <rect x="490" y="20" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="490" y="20" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(496 26) scale(0.6875)">
@@ -3909,8 +3909,8 @@
           <text data-detail="context" x="580" y="66" class="t-muted" font-size="10" text-anchor="middle">sw.js</text>
         </g>
 
-        <g id="node-home" data-node-id="home" data-node-label="Catalogo strumenti" tabindex="0" role="button" aria-label="Evidenzia Catalogo strumenti, home.mjs · icons.mjs, La home propone 80 strumenti, di cui due con supporto parziale. Cerca Office in PDF per convertire file DOCX, XLSX e PPTX." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="home.mjs · icons.mjs" data-node-context="Componente">
-          <title>Catalogo strumenti · home.mjs · icons.mjs · La home propone 80 strumenti, di cui due con supporto parziale. Cerca Office in PDF per convertire file DOCX, XLSX e PPTX.</title>
+        <g id="node-home" data-node-id="home" data-node-label="Catalogo strumenti" tabindex="0" role="button" aria-label="Evidenzia Catalogo strumenti, home.mjs · icons.mjs, La home propone 81 strumenti, di cui due con supporto parziale. Per creare una copia cifrata scegli Proteggi PDF." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="home.mjs · icons.mjs" data-node-context="Componente">
+          <title>Catalogo strumenti · home.mjs · icons.mjs · La home propone 81 strumenti, di cui due con supporto parziale. Per creare una copia cifrata scegli Proteggi PDF.</title>
           <rect x="720" y="20" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="20" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 26) scale(0.6875)">
@@ -3959,8 +3959,8 @@
           <text data-detail="context" x="120" y="166" class="t-muted" font-size="10" text-anchor="middle">comparison-*.mjs</text>
         </g>
 
-        <g id="node-demo" data-node-id="demo" data-node-label="Esempi locali" tabindex="0" role="button" aria-label="Evidenzia Esempi locali, PDF · OCR · Office · Confronto, Prova ?demo=docx, ?demo=xlsx o ?demo=pptx. Il browser genera un documento Office di esempio a partire dallo stesso preventivo PDF e lo riconverte in PDF." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="PDF · OCR · Office · Confronto" data-node-context="Componente">
-          <title>Esempi locali · PDF · OCR · Office · Confronto · Prova ?demo=docx, ?demo=xlsx o ?demo=pptx. Il browser genera un documento Office di esempio a partire dallo stesso preventivo PDF e lo riconverte in PDF.</title>
+        <g id="node-demo" data-node-id="demo" data-node-label="Esempi locali" tabindex="0" role="button" aria-label="Evidenzia Esempi locali, PDF · OCR · Office · Confronto, Prova ?demo=proteggi per creare una copia con password. Per importare documenti Office usa ?demo=docx, ?demo=xlsx o ?demo=pptx." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="PDF · OCR · Office · Confronto" data-node-context="Componente">
+          <title>Esempi locali · PDF · OCR · Office · Confronto · Prova ?demo=proteggi per creare una copia con password. Per importare documenti Office usa ?demo=docx, ?demo=xlsx o ?demo=pptx.</title>
           <rect x="260" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="260" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(266 126) scale(0.6875)">
@@ -3973,8 +3973,8 @@
           <text data-detail="context" x="350" y="166" class="t-muted" font-size="10" text-anchor="middle">PDF · OCR · Office · Confronto</text>
         </g>
 
-        <g id="node-files" data-node-id="files" data-node-label="File in memoria" tabindex="0" role="button" aria-label="Evidenzia File in memoria, PDF · Office · Foto · TXT, La finestra Office accetta fino a dieci file, 25 MiB per documento e 100 MiB totali. Le sorgenti restano sul dispositivo." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · Office · Foto · TXT" data-node-context="Componente">
-          <title>File in memoria · PDF · Office · Foto · TXT · La finestra Office accetta fino a dieci file, 25 MiB per documento e 100 MiB totali. Le sorgenti restano sul dispositivo.</title>
+        <g id="node-files" data-node-id="files" data-node-label="File in memoria" tabindex="0" role="button" aria-label="Evidenzia File in memoria, PDF · Office · Foto · TXT, Il workspace conserva in memoria i PDF aperti. Se il file richiede una password, password-dialog.mjs la chiede al momento dell’apertura." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · Office · Foto · TXT" data-node-context="Componente">
+          <title>File in memoria · PDF · Office · Foto · TXT · Il workspace conserva in memoria i PDF aperti. Se il file richiede una password, password-dialog.mjs la chiede al momento dell’apertura.</title>
           <rect x="490" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="490" y="120" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(496 126) scale(0.6875)">
@@ -3985,8 +3985,8 @@
           <text data-detail="context" x="580" y="166" class="t-muted" font-size="10" text-anchor="middle">PDF · Office · Foto · TXT</text>
         </g>
 
-        <g id="node-flow" data-node-id="flow" data-node-label="Flusso dei file" tabindex="0" role="button" aria-label="Evidenzia Flusso dei file, workspace-flow.mjs, Il coordinatore apre office-dialog.mjs, che elabora i file in sequenza. Puoi controllare anteprime e avvisi prima di aggiungere i PDF al workspace." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-flow.mjs" data-node-context="Componente">
-          <title>Flusso dei file · workspace-flow.mjs · Il coordinatore apre office-dialog.mjs, che elabora i file in sequenza. Puoi controllare anteprime e avvisi prima di aggiungere i PDF al workspace.</title>
+        <g id="node-flow" data-node-id="flow" data-node-label="Flusso dei file" tabindex="0" role="button" aria-label="Evidenzia Flusso dei file, workspace-flow.mjs, Il coordinatore carica protect-export.mjs per creare PDF con password. La finestra protect-dialog.mjs raccoglie la nuova password e la conferma." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-flow.mjs" data-node-context="Componente">
+          <title>Flusso dei file · workspace-flow.mjs · Il coordinatore carica protect-export.mjs per creare PDF con password. La finestra protect-dialog.mjs raccoglie la nuova password e la conferma.</title>
           <rect x="720" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 126) scale(0.6875)">
@@ -3999,8 +3999,8 @@
           <text data-detail="context" x="810" y="166" class="t-muted" font-size="10" text-anchor="middle">workspace-flow.mjs</text>
         </g>
 
-        <g id="node-tools" data-node-id="tools" data-node-label="Strumenti" tabindex="0" role="button" aria-label="Evidenzia Strumenti, app.js · tool-catalog.mjs, Il catalogo descrive formati e limiti. Per dividere il PDF, split-preview.mjs mostra miniature e pagine ingrandite prima di scegliere i tagli." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="app.js · tool-catalog.mjs" data-node-context="Componente">
-          <title>Strumenti · app.js · tool-catalog.mjs · Il catalogo descrive formati e limiti. Per dividere il PDF, split-preview.mjs mostra miniature e pagine ingrandite prima di scegliere i tagli.</title>
+        <g id="node-tools" data-node-id="tools" data-node-label="Strumenti" tabindex="0" role="button" aria-label="Evidenzia Strumenti, app.js · tool-catalog.mjs, Il catalogo descrive formati e limiti. Puoi usare gli strumenti sulle copie di lavoro e decidere separatamente se proteggere il download." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="app.js · tool-catalog.mjs" data-node-context="Componente">
+          <title>Strumenti · app.js · tool-catalog.mjs · Il catalogo descrive formati e limiti. Puoi usare gli strumenti sulle copie di lavoro e decidere separatamente se proteggere il download.</title>
           <rect x="950" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="950" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(956 126) scale(0.6875)">
@@ -4134,8 +4134,8 @@
           <text data-detail="context" x="350" y="366" class="t-muted" font-size="10" text-anchor="middle">ocr.mjs · ocr-document.mjs</text>
         </g>
 
-        <g id="node-worker" data-node-id="worker" data-node-label="Worker PDF" tabindex="0" role="button" aria-label="Evidenzia Worker PDF, PDF.js · qpdf WASM, Le sorgenti del workspace condividono un worker PDF.js per sessione. qpdf prepara in un worker separato una copia modificabile dei file cifrati apribili senza password." aria-pressed="false" data-node-kind="backend" data-node-sublabel="PDF.js · qpdf WASM" data-node-context="Componente">
-          <title>Worker PDF · PDF.js · qpdf WASM · Le sorgenti del workspace condividono un worker PDF.js per sessione. qpdf prepara in un worker separato una copia modificabile dei file cifrati apribili senza password.</title>
+        <g id="node-worker" data-node-id="worker" data-node-label="Worker PDF" tabindex="0" role="button" aria-label="Evidenzia Worker PDF, PDF.js · qpdf WASM, PDF.js condivide un worker fra le sorgenti. Per aprire o proteggere un PDF qpdf usa worker separati. La cifratura AES-256 produce una nuova copia." aria-pressed="false" data-node-kind="backend" data-node-sublabel="PDF.js · qpdf WASM" data-node-context="Componente">
+          <title>Worker PDF · PDF.js · qpdf WASM · PDF.js condivide un worker fra le sorgenti. Per aprire o proteggere un PDF qpdf usa worker separati. La cifratura AES-256 produce una nuova copia.</title>
           <rect x="490" y="320" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="490" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(496 326) scale(0.6875)">
@@ -4145,8 +4145,8 @@
           <text data-detail="context" x="580" y="366" class="t-muted" font-size="10" text-anchor="middle">PDF.js · qpdf WASM</text>
         </g>
 
-        <g id="node-engine" data-node-id="engine" data-node-label="Motore PDF" tabindex="0" role="button" aria-label="Evidenzia Motore PDF, pdf-engine.mjs · pdf-lib, Il motore prepara la copia modificabile. Per la divisione split-engine.mjs controlla firma, intervalli e dimensione effettiva di ogni PDF prodotto." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-engine.mjs · pdf-lib" data-node-context="Componente">
-          <title>Motore PDF · pdf-engine.mjs · pdf-lib · Il motore prepara la copia modificabile. Per la divisione split-engine.mjs controlla firma, intervalli e dimensione effettiva di ogni PDF prodotto.</title>
+        <g id="node-engine" data-node-id="engine" data-node-label="Motore PDF" tabindex="0" role="button" aria-label="Evidenzia Motore PDF, pdf-engine.mjs · pdf-lib, Con una password fornita dall’utente, PDF.js verifica apertura e permessi. pdf-protect.mjs controlla la nuova password e gestisce annullamento e scadenza." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-engine.mjs · pdf-lib" data-node-context="Componente">
+          <title>Motore PDF · pdf-engine.mjs · pdf-lib · Con una password fornita dall’utente, PDF.js verifica apertura e permessi. pdf-protect.mjs controlla la nuova password e gestisce annullamento e scadenza.</title>
           <rect x="720" y="320" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(726 326) scale(0.6875)">
@@ -4213,8 +4213,8 @@
           <text data-detail="context" x="580" y="466" class="t-muted" font-size="10" text-anchor="middle">Italiano · inglese</text>
         </g>
 
-        <g id="node-output" data-node-id="output" data-node-label="Download locale" tabindex="0" role="button" aria-label="Evidenzia Download locale, PDF · Office · HTML · ZIP, Le copie da Office si possono scaricare come PDF singoli o in un archivio ZIP. Puoi anche aprirle nel workspace per modificare le pagine." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · Office · HTML · ZIP" data-node-context="Componente">
-          <title>Download locale · PDF · Office · HTML · ZIP · Le copie da Office si possono scaricare come PDF singoli o in un archivio ZIP. Puoi anche aprirle nel workspace per modificare le pagine.</title>
+        <g id="node-output" data-node-id="output" data-node-label="Download locale" tabindex="0" role="button" aria-label="Evidenzia Download locale, PDF · Office · HTML · ZIP, Il menu di esportazione consente di proteggere tutte le pagine in un PDF. Proteggi PDF mantiene separate le sorgenti e lascia visibili i nomi dei file nello ZIP." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · Office · HTML · ZIP" data-node-context="Componente">
+          <title>Download locale · PDF · Office · HTML · ZIP · Il menu di esportazione consente di proteggere tutte le pagine in un PDF. Proteggi PDF mantiene separate le sorgenti e lascia visibili i nomi dei file nello ZIP.</title>
           <rect x="720" y="420" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="420" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(726 426) scale(0.6875)">
@@ -4510,12 +4510,12 @@
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>Office in PDF</h3>
+          <h3>Copie con password</h3>
         </div>
         <ul>
-          <li>&bull; Controlla il testo e le immagini nell’anteprima</li>
-          <li>&bull; Verifica gli avvisi per ogni documento</li>
-          <li>&bull; Scarica i PDF o aprili per modificare le pagine</li>
+          <li>&bull; Apri il PDF con la password del documento</li>
+          <li>&bull; Scegli una nuova password per la copia</li>
+          <li>&bull; Controlla il download nel lettore del destinatario</li>
         </ul>
       </div>
 
