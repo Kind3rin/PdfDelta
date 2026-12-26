@@ -107,6 +107,9 @@ test('identifier columns, long numbers and unknown formats stay strings, with no
 });
 
 test('unstructured row export preserves text, non-BMP Unicode and columns beyond Z', async () => {
+  const year = await workbook([page([run('Anno', 0, 4), run('2026', 140, 4)])], { mode: 'rows' });
+  assert.match(year['xl/worksheets/sheet1.xml'], /<v>2026<\/v>/);
+  assert.match(year['xl/styles.xml'], /formatCode="0"/);
   const row = Array.from({ length: 28 }, (_, i) => run(i === 27 ? '🔎 café' : 'ABC', 40 * i, 26));
   const source = page([run('Titolo', 5, 4), ...row]);
   const doc = await workbook([page([]), source], { mode: 'rows' });

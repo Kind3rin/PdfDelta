@@ -65,7 +65,8 @@ function typed(text, measure = false, inEuros = false) {
   if ((!amount && !fraction && whole.length >= 10) || whole.length + fraction.length > 15) return;
   const places = Math.max(euro ? 2 : 0, fraction.length);
   const decimals = places ? '.' + '0'.repeat(places) : '';
-  const format = (percent ? '0' : '#,##0') + decimals + (euro ? ' "€"' : percent ? '%' : '');
+  const plainYear = !amount && /^\d{4}$/.test(digits);
+  const format = (percent || plainYear ? '0' : '#,##0') + decimals + (euro ? ' "€"' : percent ? '%' : '');
   const value = (sign || after) + whole + (fraction ? '.' + fraction : '') + (percent ? 'E-2' : '');
   return { value, format };
 }
