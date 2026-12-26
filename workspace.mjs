@@ -537,7 +537,9 @@ export function initWorkspace(bridge) {
     return true;
   }
   function studioSelect(id) {
-    if (busy || bridge.isBusy() || (id != null && !history.pages.some(page => page.id === id))) return false;
+    // Extraction snapshots the selected pages before starting its async job.
+    // The studio may immediately clear that temporary selection.
+    if (id != null && (busy || bridge.isBusy() || !history.pages.some(page => page.id === id))) return false;
     selected.clear();
     selectedAnchor = id;
     if (id != null) selected.add(id);

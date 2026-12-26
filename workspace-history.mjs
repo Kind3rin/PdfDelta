@@ -1,5 +1,6 @@
 import { viewportFor } from './pdf-engine.mjs';
 import { icon } from './icons.mjs';
+import { paintMarks } from './studio-marks.mjs';
 
 const pagesText = count => count === 1 ? '1 pagina' : count + ' pagine';
 const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
@@ -94,6 +95,7 @@ export function createHistory(host, history, sources, { compare, restore, discar
       canvas.setAttribute('aria-label', source.file.name + ' · Pagina ' + (page + 1));
       task = pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport });
       await task.promise;
+      if (item.marks?.length) await paintMarks(canvas, item, viewport, () => epoch !== generation || !dialog.open);
       if (epoch === generation && dialog.open) paper.replaceChildren(canvas);
       else canvas.width = canvas.height = 0;
     } catch {
