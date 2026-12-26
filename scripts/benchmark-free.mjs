@@ -106,6 +106,8 @@ async function run(browser, origin, inputs, settings) {
     await validate(page, pdf, files.map((_, i) => marker(i)));
     await page.close();
     const batch = await context.newPage();
+    let batchWorkers = 0;
+    batch.on('worker', worker => { if (worker.url().includes('pdf.worker')) batchWorkers++; });
     await batch.goto(origin);
     await batch.locator('#homeWorkflow').click();
     const started = performance.now();
@@ -117,6 +119,8 @@ async function run(browser, origin, inputs, settings) {
     }, inputs.length, { timeout: 120000 });
     const zipBytes = await download(batch, '#wfZip');
     const batchMs = Math.round(performance.now() - started);
+    assert.equal(batchWorkers, 1, 'Un solo worker PDF.js per la compressione del lotto');
+    const compressionWorkers = batchWorkers;
     const zip = await JSZip.loadAsync(zipBytes, { checkCRC32: true });
     const names = Object.keys(zip.files);
     assert.equal(names.length, inputs.length);
@@ -134,7 +138,7 @@ async function run(browser, origin, inputs, settings) {
     assert.deepEqual(errors, []);
     return {
       merge: { count: files.length, workers: mergeWorkers, inputBytes: size(files), outputBytes: pdf.length, mergeMs },
-      batch: { count: names.length, inputBytes: size(inputs), outputBytes, zipBytes: zipBytes.length, batchMs },
+      batch: { count: names.length, workers: compressionWorkers, inputBytes: size(inputs), outputBytes, zipBytes: zipBytes.length, batchMs },
     };
   } finally { await context.close(); }
 }

@@ -1,5 +1,5 @@
 import { PageHistory, needsComposition, pdfFilename } from './workspace-model.mjs';
-import { createReaderWorker, limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
+import { createReaderWorker, waitForReader, limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
 import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
 import { createDemo, createDemoBatch, createOfficeDemo, createMixedDemo, createSplitDemo } from './demo.mjs';
 import { createHistory } from './workspace-history.mjs';
@@ -152,20 +152,6 @@ export function initWorkspace(bridge) {
     if (bridge.isBusy() || (busy && !event.target.closest('#wsCancel'))) { event.preventDefault(); event.stopImmediatePropagation(); }
   }, true);
   function checkCancelled() { if (cancel) throw new DOMException('Operazione annullata. Il documento precedente è intatto.', 'AbortError'); }
-  async function waitForReader(promise, task) {
-    const { signal } = jobAbort;
-    signal.throwIfAborted();
-    let abort;
-    const cancelled = new Promise((_, reject) => {
-      abort = () => {
-        reject(new DOMException('Apertura annullata.', 'AbortError'));
-        if (task) void task.destroy().catch(() => {});
-      };
-      signal.addEventListener('abort', abort, { once: true });
-    });
-    try { return await Promise.race([promise, cancelled]); }
-    finally { signal.removeEventListener('abort', abort); }
-  }
   async function job(action) {
     if (busy) return;
     busy = true; cancel = false; jobAbort = new AbortController(); $('wsError').hidden = true; controls();
@@ -201,12 +187,12 @@ export function initWorkspace(bridge) {
         if (pages.length + doc.getPageCount() > limits.pages) throw new Error('La sessione supporta fino a 1000 pagine.');
         const rotations = doc.getPages().map(page => page.getRotation().angle);
         readerWorker ??= createReaderWorker();
-        const [data] = await Promise.all([readBytes(file), waitForReader(readerWorker.promise)]);
+        const [data] = await Promise.all([readBytes(file), waitForReader(jobAbort.signal, readerWorker.promise)]);
         checkCancelled();
         const task = window.pdfjsLib.getDocument({
           data, owner: 'workspace', worker: readerWorker,
         });
-        const reader = await waitForReader(task.promise, task);
+        const reader = await waitForReader(jobAbort.signal, task.promise, task);
         const key = `source-${++serial}`;
         staged.push({ key, file, doc, reader, task, rotations, hadPassword });
         rotations.forEach((rotation, index) => pages.push({ id: `${key}-${index}`, source: key, index, rotation }));

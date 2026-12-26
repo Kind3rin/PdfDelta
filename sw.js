@@ -7,7 +7,7 @@ const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v65');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v66');
 const PAGES = [
   "./",
   "./index.html",

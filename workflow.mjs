@@ -1,3 +1,4 @@
+import { createBatchReader } from './pdf-engine.mjs';
 import { icon } from './icons.mjs';
 import { examples, maxFiles, maxPresets, maxTotal, operations, outputName, processPdf, stepFor, validatePreset } from './workflow-model.mjs';
 
@@ -392,6 +393,7 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
     let preset;
     try { preset = model(); } catch (error) { return notice(error.message, true); }
     const signal = lock('run');
+    const reader = createBatchReader(signal);
     let bytes = ready().reduce((n, item) => n + item.output.size, 0);
     try {
       for (const [index, item] of items.entries()) {
@@ -407,7 +409,7 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
         };
         report('Apertura…', 0);
         try {
-          const result = await processPdf(item.file, preset, item.name, signal, report);
+          const result = await processPdf(item.file, preset, item.name, signal, report, reader);
           signal.throwIfAborted();
           if (bytes + result.size > maxTotal) throw new Error('I risultati superano 200 MB. Scarica e rimuovi le copie già pronte.');
           bytes += result.size;
@@ -422,6 +424,7 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
         displayItem(item);
       }
     } finally {
+      reader.dispose();
       unlock();
       if (signal.aborted) notice(`Interrotto. ${ready().length} di ${queue.length} PDF completati.`);
       else summary();

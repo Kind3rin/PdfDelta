@@ -157,7 +157,7 @@ async function yieldToBrowser(signal) {
   signal.throwIfAborted();
 }
 
-export async function processPdf(input, preset, filename, signal, report) {
+export async function processPdf(input, preset, filename, signal, report, reader) {
   signal.throwIfAborted();
   const { steps } = validatePreset(preset);
   const { PDFDocument, PDFName, PDFDict, StandardFonts, degrees } = window.PDFLib;
@@ -191,7 +191,7 @@ export async function processPdf(input, preset, filename, signal, report) {
       const { compressPdf } = await import('./pdf-compress.mjs');
       const settings = { method: step.value === 'structure' ? 'structure' : 'auto',
         scale: step.value === 'compact' ? .8 : 1.1, quality: step.value === 'compact' ? .55 : .74 };
-      const smaller = await compressPdf(bytes, settings, { signal, update, step: tick }, null, encode);
+      const smaller = await compressPdf(bytes, settings, { signal, update, step: tick }, null, encode, reader);
       if (smaller) {
         bytes = new File([smaller], filename, { type: 'application/pdf' });
         if (i < steps.length - 1) doc = await PDFDocument.load(smaller, { updateMetadata: false });

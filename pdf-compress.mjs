@@ -218,7 +218,7 @@ async function rasterCopy(reader, options, progress, renderPage, encode) {
   return output;
 }
 
-export async function compressPdf(file, options, progress, renderPage, encode) {
+export async function compressPdf(file, options, progress, renderPage, encode, batch) {
   const bytes = await window.PdfEngine.readBytes(file);
   let doc = await PDFDocument.load(bytes, { updateMetadata: false });
   const objects = doc.context.enumerateIndirectObjects();
@@ -239,7 +239,9 @@ export async function compressPdf(file, options, progress, renderPage, encode) {
   }
   if (options.method === 'raster' || images.length) {
     progress.signal.throwIfAborted();
-    const task = window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes.slice(), owner: 'workspace' });
+    const worker = await batch?.getWorker();
+    progress.signal.throwIfAborted();
+    const task = window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes.slice(), owner: 'workspace', worker });
     try {
       const reader = await task.promise;
       if (options.method === 'raster') doc = await rasterCopy(reader, options, progress, renderPage, encode);

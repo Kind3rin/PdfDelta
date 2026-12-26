@@ -214,3 +214,51 @@ test('cancellation discards only the in-flight output and supports retry', async
   const pdf = await PDFLib.PDFDocument.load(await download(page, '#wfQueue [data-download]'));
   expect(pdf.getPageCount()).toBe(16);
 });
+
+test('batch image compression can stop a stalled reader and share one new worker on retry', async ({ page }) => {
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    const pixels = ctx.createImageData(600, 400);
+    let seed = 41;
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      seed = seed * 16807 % 2147483647;
+      pixels.data.set([80 + seed % 166, 35, 40, 255], i);
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return canvas.toDataURL();
+  });
+  const pdf = await PDFLib.PDFDocument.create();
+  const png = await pdf.embedPng(image);
+  pdf.addPage([300, 200]).drawImage(png, { width: 300, height: 200 });
+  const buffer = Buffer.from(await pdf.save());
+  const files = ['A', 'B', 'C'].map(name => ({ name: name + '.pdf', mimeType: 'application/pdf', buffer }));
+  let release, requests = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/pdf.worker.min.mjs', async route => {
+    requests++;
+    await gate;
+    await route.continue();
+  });
+  await page.locator('#homeWorkflow').click();
+  await page.locator('#wfFiles').setInputFiles(files);
+  try {
+    await page.locator('#wfRun').click();
+    await expect.poll(() => requests).toBe(1);
+    await page.locator('#wfCancel').click();
+    await expect(page.locator('#wfQueue [data-state="stopped"]')).toHaveCount(1);
+    await expect(page.locator('#wfZip')).toBeHidden();
+  } finally { release(); }
+  await page.locator('#wfRun').click();
+  await expect(page.locator('#wfQueue [data-state="done"]')).toHaveCount(files.length);
+  const zip = await JSZip.loadAsync(await download(page, '#wfZip'), { checkCRC32: true });
+  expect(Object.keys(zip.files)).toHaveLength(files.length);
+  for (const entry of Object.values(zip.files)) {
+    const result = await entry.async('uint8array');
+    expect(result.length).toBeLessThan(buffer.length);
+    expect((await PDFLib.PDFDocument.load(result)).getPageCount()).toBe(1);
+  }
+  expect(requests).toBe(2);
+});

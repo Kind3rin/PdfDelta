@@ -14,6 +14,35 @@ export function createReaderWorker() {
   return worker;
 }
 
+export async function waitForReader(signal, promise, task) {
+  signal.throwIfAborted();
+  let abort;
+  const cancelled = new Promise((_, reject) => {
+    abort = () => {
+      reject(new DOMException('Apertura annullata.', 'AbortError'));
+      if (task) void task.destroy().catch(() => {});
+    };
+    signal.addEventListener('abort', abort, { once: true });
+  });
+  try { return await Promise.race([promise, cancelled]); }
+  finally { signal.removeEventListener('abort', abort); }
+}
+
+// One worker per sequential batch. Individual PDF documents still have their
+// own loading task, destroyed before moving on to the next file.
+export function createBatchReader(signal) {
+  let worker;
+  return {
+    async getWorker() {
+      signal.throwIfAborted();
+      worker ??= createReaderWorker();
+      await waitForReader(signal, worker.promise);
+      return worker;
+    },
+    dispose() { worker?.destroy(); }
+  };
+}
+
 export function loadTask(options) {
   const { owner, ...parameters } = options;
   const task = pdfjs.getDocument({

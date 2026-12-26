@@ -1,6 +1,6 @@
 {
   "name": "pdfdelta",
-  "version": "2.10.0",
+  "version": "2.10.1",
   "description": "Strumenti PDF gratuiti per modificare, unire e firmare documenti nel browser.",
   "scripts": {
     "start": "node scripts/serve.cjs",
