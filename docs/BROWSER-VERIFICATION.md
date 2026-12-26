@@ -1,16 +1,17 @@
 # Verifica dei flussi nel browser
 
-La versione 2.1.1 comprende **264 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.2.0 comprende **360 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 44 casi | 44 casi |
-| Firefox | 44 casi | 44 casi |
-| WebKit | 44 casi | 44 casi |
+| Chromium | 60 casi | 60 casi |
+| Firefox | 60 casi | 60 casi |
+| WebKit | 60 casi | 60 casi |
 
 ## Cosa viene controllato
 
-- Cinque esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
+- Otto esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
+- Esportazione dal menu accanto a **Scarica PDF** con mouse e tastiera. I test riaprono documenti Word, Excel e PowerPoint, controllano testo coperto, dati, rotazioni e interruzioni. [Prova con applicazioni native](OFFICE.md).
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
 - Ricerca di parole e frasi con accenti, anche dopo aver riordinato le pagine. Il percorso completo dalla scansione al PDF riaperto e ricercabile viene controllato in Chromium desktop.
 - Oscuramento e controllo della copia, dati nascosti, pixel e ripristino in caso di errore.
@@ -21,7 +22,7 @@ La versione 2.1.1 comprende **264 verifiche** distribuite in sei configurazioni.
 - Testo e firme dopo il trascinamento. La prova con due sorgenti verifica che firmare il secondo foglio conservi anche il primo.
 - Compressione, risparmio effettivo, conservazione del testo nel caso automatico, alternativa raster, interruzione e nomi duplicati negli archivi.
 
-I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente i 77 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
+I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente i 79 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
 
 ## Limiti
 

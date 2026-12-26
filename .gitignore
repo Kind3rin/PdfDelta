@@ -6,6 +6,7 @@
 !app-192.png
 !app-512.png
 !docs/workspace.png
+!docs/office-*.png
 *.tmp
 *.log
 dist/

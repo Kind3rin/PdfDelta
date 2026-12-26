@@ -1,12 +1,17 @@
 # Verifica degli output
 
-77/77 strumenti attivi con almeno un caso sintetico riuscito per strumento.
+79/79 strumenti attivi con almeno un caso sintetico riuscito per strumento.
 Generato da verify-local.js e scripts/report-output-verification.mjs.
 
 I PDF sono riaperti con pdf-lib e PDF.js, verificati nel numero di pagine e renderizzati.
 Controlli mirati verificano ordine/estrazione pagine, testo della firma e dei moduli,
 metadati, annotazioni, allegati e suddivisioni ZIP. L'export finale senza modifiche
 alle pagine è verificato anche byte per byte dalla suite workspace.
+
+Per DOCX, XLSX e PPTX la suite controlla il CRC dell’archivio, legge le parti XML
+e verifica che le relazioni puntino a file interni. Il caso Excel usa tutte le righe.
+Word e PowerPoint usano il layout con testo modificabile. L’apertura nelle applicazioni
+Office richiede una verifica separata.
 
 Questa è copertura del caso di successo, non di ogni opzione o documento possibile.
 I controlli su CSV, TXT e HTML coprono le proprietà di base. La suite degli strumenti gira in Chrome desktop. Il workspace dispone
@@ -35,7 +40,9 @@ manuale di ciascuno strumento su telefono e altri browser.
 | Crea PDF vuoto | PDF | 1 pagina riaperta e renderizzata |
 | PDF in testo | TXT | Contenuto testuale non vuoto |
 | PDF in Markdown | MD | Contenuto testuale non vuoto |
-| Word testo | DOCX | Struttura ZIP/XML e testo verificati |
+| PDF in Word | DOCX | Testo modificabile e sfondo decodificato a 600 × 400 |
+| PDF in Excel | XLSX | Testo nella cella A1 verificato, nessuna formula inattesa |
+| PDF in PowerPoint | PPTX | Testo modificabile e sfondo decodificato a 600 × 400 |
 | PDF in PNG | ZIP | 1 file interno riaperto con CRC valido |
 | PDF in JPG | ZIP | 1 file interno riaperto con CRC valido |
 | PDF in WebP | ZIP | 1 file interno riaperto con CRC valido |

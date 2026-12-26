@@ -17,7 +17,22 @@ Apri un esempio senza caricare file. Scegli [organizzazione pagine](https://pdfd
 3. Apri **Compila e firma**, inserisci un testo o disegna una firma, trascinala nella posizione desiderata e applica le modifiche.
 4. Scegli **Scarica PDF**. Puoi riaprire il file per controllare il risultato.
 
-Il catalogo include 77 strumenti. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
+Il catalogo include 79 strumenti. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
+
+## Dal preventivo ai file Office
+
+Apri lo stesso esempio in [Word](https://pdfdelta.vercel.app/?demo=word),
+[Excel](https://pdfdelta.vercel.app/?demo=excel) o
+[PowerPoint](https://pdfdelta.vercel.app/?demo=powerpoint).
+Scarica un foglio di calcolo e prova a sommare gli importi in D2–D6.
+Il totale corrisponde a D7, pari a **4.990 €**.
+
+Per usare un tuo documento, premi la freccia accanto a **Scarica PDF**.
+Word può conservare il layout, ricostruire paragrafi e tabelle o esportare
+le pagine come immagini. In PowerPoint puoi scegliere tra caselle di testo
+e pagina intera. Per le scansioni esegui prima l’OCR. Controlla gli
+importi e il contenuto prima di condividere il risultato. L’estrazione
+di testo può recuperare anche scritte nascoste nel PDF.
 
 ## Dalle scansioni alle automazioni
 
@@ -34,7 +49,7 @@ Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con
 - Il service worker conserva le risorse dell'app per l'uso offline. Attendi il completamento della prima installazione online e riapri la pagina per ricevere gli aggiornamenti. **Scarica il documento prima di ricaricare o chiudere la scheda.**
 - L'accesso Google è facoltativo. La sincronizzazione tramite Supabase riguarda soltanto tema e preferiti. [Dati e privacy](https://pdfdelta.vercel.app/privacy.html)
 
-La sessione accetta fino a 100 MiB per file, 200 MiB complessivi e 1.000 pagine. La memoria disponibile può ridurre questi limiti. Una firma disegnata o digitata è un segno grafico. Ricomporre le pagine può invalidare firme digitali e perdere moduli o allegati. Conserva gli originali. PDF che richiedono una password di apertura e conversione fedele dei layout Office restano fuori dal flusso supportato.
+La sessione accetta fino a 100 MiB per file, 200 MiB complessivi e 1.000 pagine. La memoria disponibile può ridurre questi limiti. Una firma disegnata o digitata è un segno grafico. Ricomporre le pagine può invalidare firme digitali e perdere moduli o allegati. Conserva gli originali. I PDF con password di apertura richiedono un passaggio esterno. I layout Office complessi possono cambiare.
 
 ## Dal codice alle misure
 
@@ -43,10 +58,11 @@ Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due mi
 | Risorsa | Contenuto |
 | --- | --- |
 | [Elaborazione in serie](MARKET_ANALYSIS.md) | Confronto con i piani gratuiti e prova su 30 e 50 documenti |
+| [Esportazione Office](docs/OFFICE.md) | Confronto visivo e prove in Word, Excel e PowerPoint sul PC |
 | [Qualità OCR](docs/OCR-QUALITY.md) | 60 prove abbinate su una lettera sintetica con diversi angoli e livelli di compressione |
 | [Architettura](docs/CODEBASE-MAP.md) | Moduli, responsabilità e percorso dei documenti |
 | [Design](docs/DESIGN.md) | Identità visiva e interazioni |
-| [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno dei 77 strumenti |
+| [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno dei 79 strumenti |
 | [Verifica browser](docs/BROWSER-VERIFICATION.md) | Percorsi coperti e limiti delle prove |
 | [Cronologia](CHANGELOG.md) | Versione, distribuzione e ripristino |
 | [Librerie locali](vendor/THIRD_PARTY.md) | Provenienza e licenze |

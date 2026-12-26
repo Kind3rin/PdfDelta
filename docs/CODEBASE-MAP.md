@@ -1,4 +1,4 @@
-# PdfDelta 2.1 · Mappa del codice
+# PdfDelta 2.2 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -14,12 +14,13 @@ per lasciare disponibili gli strumenti anche senza connessione al servizio.
 | [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
 | [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
 | [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
-| [demo.mjs](../demo.mjs) | Generazione con pdf-lib di una proposta di tre pagine e delle sue tre parti in file separati per la prova delle automazioni |
+| [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF e preventivo con testo, grafica e tabella per le prove Office |
 | [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
 | [workspace.mjs](../workspace.mjs) | Sorgenti e lettori in memoria, selezione, miniature, nome del download ed esportazione completa o parziale |
 | [workspace-model.mjs](../workspace-model.mjs) | Ordine, rotazioni, duplicazione e cronologia dei descrittori di pagina |
 | [workspace-reader.mjs](../workspace-reader.mjs) | Lettore con ricerca nel testo, zoom, navigazione da tastiera e confronto prima/dopo |
 | [app.js](../app.js) | Stato dei file e degli strumenti, opzioni, gestori delle operazioni, editor ed emissione dei risultati |
+| [office-export.mjs](../office-export.mjs) | Analisi delle pagine selezionate e scelta del generatore Word, Excel o PowerPoint |
 | [ocr.mjs](../ocr.mjs) | Scelta di lingua e pagine, revisione delle parole, copia del testo e generazione di un PDF ricercabile |
 | [redaction.mjs](../redaction.mjs) | Disegno delle aree, rasterizzazione, riapertura e verifica della copia oscurata |
 | [workflow.mjs](../workflow.mjs) | Ricette di automazione, coda dei PDF, stato per file e download singoli o ZIP |
@@ -129,6 +130,60 @@ selezione di testi e firme e coordinate PDF con rotazione, ritaglio e scala.
 [editor-history.mjs](../editor-history.mjs) conserva fino a 50 modifiche alle
 aggiunte, separatamente dalla cronologia delle pagine. Il salvataggio copia le
 annotazioni prima delle attese asincrone. La firma digitata o disegnata è grafica.
+
+## Da PDF a Office
+
+`exportOffice` in [app.js](../app.js) prepara un file per sorgente. Se il
+workspace ha modifiche, `materializeFiles()` mantiene separate le sorgenti
+e applica a ciascuna l’ordine e le rotazioni correnti. Per più PDF, lo
+stesso intervallo vale per ogni sorgente e il download è uno ZIP.
+
+[office-export.mjs](../office-export.mjs) carica il generatore richiesto.
+Con PDF.js analizza una pagina per volta e la rilascia dopo la lettura.
+Per ogni conversione i limiti sono 1.000 pagine, 160.000 frammenti di
+testo e 100 MiB di immagini codificate. Anche il file prodotto ha un
+limite di 100 MiB. Le copie di più documenti possono totalizzare 200 MiB.
+
+[office-page.mjs](../office-page.mjs) misura il testo in punti rispetto
+all’angolo superiore sinistro della pagina visibile. Per separare testo
+e grafica confronta i caratteri di PDF.js con le operazioni di disegno,
+controlla la presenza di contenuto sovrapposto e confronta i pixel della
+pagina completa con quelli dello sfondo senza testo. Se non riesce a
+separarli in modo affidabile, conserva la pagina come immagine. Nelle
+modalità basate sull’estrazione del testo, inclusi Excel e il testo continuo
+di Word, possono emergere parole nascoste nel PDF di partenza.
+
+| Formato | Scelta e risultato |
+| --- | --- |
+| [Word](../office-docx.mjs) | Testo posizionato sopra la grafica, pagina come immagine oppure paragrafi e tabelle nel flusso di lettura |
+| [Excel](../office-xlsx.mjs) | Un foglio per tabella riconosciuta oppure un foglio per pagina con testo, anche fuori dalle tabelle |
+| [PowerPoint](../office-pptx.mjs) | Una diapositiva per pagina, con caselle modificabili dove possibile oppure come immagine |
+
+### Tabelle e fogli di calcolo
+
+In [office-tables.mjs](../office-tables.mjs), Word in modalità testo ed
+Excel usano `upright()` per riallineare le coordinate quando tutti i frammenti
+sono ruotati di 90°, 180° o 270°. Le modalità visive conservano l’orientamento
+originale. `detectTables()` raggruppa i frammenti sulla riga, poi cerca
+allineamenti ripetuti e spazi verticali fra colonne. Restituisce
+una matrice di stringhe e i limiti della tabella, utilizzati anche da Word.
+Una cella vuota conserva la posizione delle celle successive. L’analisi
+è geometrica. Celle unite, testo su più righe e colonne molto vicine
+possono richiedere correzioni. In assenza di testo usare prima l’OCR.
+
+Il generatore XLSX scrive celle numeriche per date valide, importi e
+percentuali riconosciuti. Conserva come stringhe i codici identificati,
+i valori con zeri iniziali e i testi simili a formule. L’esportazione
+imposta larghezze e stampa A4 su una pagina in larghezza. Quando il
+generatore individua un’intestazione nella modalità tabelle, la blocca
+e applica un filtro. Il limite complessivo è di 500.000 celle e 1.000 fogli.
+
+[Prove di estrazione](../verify-tables.test.mjs) ·
+[Menu di esportazione](../tests/browser/export-menu.spec.mjs) ·
+[Analisi del PDF](../tests/browser/office-page.spec.mjs) ·
+[Download Word](../tests/browser/office-docx.spec.mjs) ·
+[Download Excel](../tests/browser/office-xlsx.spec.mjs) ·
+[Download PowerPoint](../tests/browser/office-pptx.spec.mjs).
 
 ## Strumenti interattivi
 
@@ -241,7 +296,7 @@ percorsi e li lasciano caricare dalla rete. Per i link con parametri il
 nuovo worker usa la rete, ripiegando sulla pagina senza parametri in cache
 se manca la connessione. La barra degli indirizzi conserva il link originale.
 
-Il service worker installa 254 URL, inclusi il codice dell’interfaccia OCR
+Il service worker installa 260 URL, inclusi i sei moduli Office, l’interfaccia OCR
 e gli stili per ricerca, OCR, oscuramento e automazioni. Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
@@ -297,7 +352,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.1 con **25 componenti, 26 collegamenti, 5 viste guidate
+logici della 2.2 con **30 componenti, 31 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

@@ -1,5 +1,18 @@
 # PdfDelta — piano di prodotto
 
+## 2.2.0 · Dal PDF ai documenti modificabili
+
+L’esportazione [Word, Excel e PowerPoint](docs/OFFICE.md) funziona nel browser.
+Gli otto file di prova superano la validazione Open XML e si aprono nelle
+rispettive applicazioni desktop. Per riprodurli eseguire `npm run samples:office`.
+Il menu accanto a **Scarica PDF** conserva il documento aperto e la cronologia.
+
+I casi verificati riguardano il preventivo di esempio e la proposta con una
+pagina ruotata. Servono ancora prove su impaginazioni multicolonna, tabelle
+con celle unite e caratteri non latini. La conversione inversa da Office a PDF
+rimane da sviluppare. Restano aperte le misure di memoria, i test di accessibilità
+e la prova con persone alle prime armi su telefoni reali.
+
 ## 2.1.1 · Esempi per il portfolio
 
 Cinque collegamenti aprono esempi locali. Il [test dei link](tests/browser/demo-links.spec.mjs)
@@ -88,7 +101,7 @@ Fonti ufficiali consultate il 2026-09-05:
 - https://www.ilovepdf.com/features
 - https://www.ilovepdf.com/business
 
-| Area | PdfDelta attuale | Traguardo |
+| Area | PdfDelta al primo confronto | Traguardo |
 | --- | --- | --- |
 | Organizzazione, immagini, timbri | Numerosi strumenti locali | Anteprima condivisa e verifica output |
 | Semplicità | Carica, scegli, scarica; 74 strumenti attivi | Concatenazione operazioni, undo/redo, opzioni progressive |
@@ -112,14 +125,14 @@ La firma disegnata attuale non equivale a un servizio di firma digitale.
 - [ ] Separare catalogo, motore PDF, stato e UI dall'attuale `app.js` monolitico.
   Catalogo, motore e modello workspace estratti; handler storici ed editor ancora in app.js.
 - [x] Riaprire gli output PDF/ZIP/DOCX nei test e verificarne contenuto e struttura.
-  Tutti i 77 strumenti attivi hanno un caso sintetico. Validazione PDF/ZIP/DOCX/immagini e controlli semantici mirati; varianti, corpus complesso e tutti i report restano da ampliare.
+  Tutti i 79 strumenti attivi hanno un caso sintetico. La validazione copre PDF, ZIP, DOCX, XLSX, PPTX e immagini. Varianti e corpus complesso restano da ampliare.
 - [x] CI riproducibile, timeout dei test e verifiche Chromium, Firefox e WebKit con viewport desktop e mobile.
   Windows e Linux con Node 22. Prove fisiche su smartphone ancora aperte.
 - [ ] Limiti risorse, rilascio canvas/documenti, file malformati/cifrati e concorrenza.
 - [ ] Verificare header in hosting: `_headers` non configura GitHub Pages.
 
 Uscita: regressioni verdi, dipendenze aggiornate e nessun problema critico noto
-aperto nelle aree verificate. I test riaprono i risultati dei 77 strumenti attivi;
+aperto nelle aree verificate. I test riaprono i risultati dei 79 strumenti attivi;
 non certificano ogni opzione, documento complesso o proprietà semantica dei report.
 
 ## Fase 2 — semplicità e identità visiva

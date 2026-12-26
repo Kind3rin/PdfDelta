@@ -1,5 +1,12 @@
 # Cronologia delle versioni
 
+## 2.2.0 · 26 dicembre 2026
+
+- Esportazione locale in Word con layout modificabile, paragrafi e tabelle o pagine come immagini.
+- Nuovi strumenti Excel e PowerPoint. Il menu di esportazione apre le opzioni del formato scelto.
+- Tre esempi [Office](docs/OFFICE.md), conversione per intervallo, annullamento e ZIP separato per formato quando si elaborano più PDF.
+- Recupero guidato quando una scansione richiede l’OCR o Excel non trova tabelle.
+
 ## 2.1.1 · 26 dicembre 2026
 
 - Cinque [esempi accessibili da link](README.md#provalo-in-un-minuto) sul sito pubblico e tre PDF di prova disponibili direttamente in Automazioni.
