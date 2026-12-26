@@ -1,5 +1,13 @@
 # Cronologia delle versioni
 
+## 2.4.0 · 26 dicembre 2026
+
+- **[Nota spese di esempio](https://pdfdelta.vercel.app/?demo=misto)** con due ricevute. L’OCR può includere le immagini nelle pagine con testo già selezionabile.
+- Revisione guidata di numeri e parole incerte su più pagine. Si possono saltare parole, correggerle e annullare le correzioni prima di salvare il TXT o applicare il testo al PDF.
+- **Cerca nelle immagini** ripete la ricerca dopo aver applicato l’OCR. Su telefono i comandi di salvataggio occupano uno spazio separato.
+- Rilascio delle miniature fuori vista anche sotto le 60 pagine, dimensioni limitate per gli scontrini e liberazione dei disegni interrotti.
+- [Accuratezza OCR](docs/OCR-CORPUS.md) misurata su documenti sintetici in italiano e inglese e [prove di memoria](docs/HISTORY-BENCHMARK.md) su 120 cicli.
+
 ## 2.3.0 · 26 dicembre 2026
 
 - **Cronologia** con anteprima, download e ripristino di un passaggio. Fino a 51 versioni nella scheda. Prima di rimuovere le altre viene richiesta una conferma.

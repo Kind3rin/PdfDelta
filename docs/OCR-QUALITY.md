@@ -88,3 +88,32 @@ prospettiva, impaginazioni complesse, altre lingue e telefoni fisici.
 Il [test sul PDF esportato](../tests/browser/ocr-skew.spec.mjs) controlla
 separatamente l’allineamento del testo su un caso sintetico con pagina
 ruotata e ritagliata. I risultati non stimano la precisione generale del prodotto.
+
+## Documenti con testo e immagini
+
+Il [campione bilingue](OCR-CORPUS.md) misura anche date, codici, importi e
+memoria. La [nota spese](https://pdfdelta.vercel.app/?demo=misto) illustra
+un problema diverso. Una pagina con un titolo selezionabile può includere
+informazioni ancora invisibili alla ricerca.
+
+Di norma una pagina con testo resta invariata. Attivando la lettura delle
+immagini, [il motore](../ocr-mixed.mjs) individua le regioni occupate da
+immagini nel disegno finale e copre i blocchi di testo presenti. Accetta
+solo parole con il centro nelle regioni rimaste. La copia aggiunge queste
+parole come testo invisibile. Il TXT le riordina insieme ai blocchi nativi.
+Il criterio geometrico può sbagliare su colonne, sovrapposizioni e tabelle.
+Per il testo verticale, oltre 20.000 frammenti di testo o coordinate non
+utilizzabili, il motore conserva il testo già presente. Oltre 150.000 operazioni
+di disegno con immagini o 4.096 regioni valide suggerisce di disattivare
+l’opzione. Le parole che sfuggono al riconoscimento possono restare assenti.
+
+La [revisione](../ocr-review.mjs) segnala ogni parola con cifre e ogni
+punteggio inferiore a 80. Non può segnalare un numero interamente omesso.
+Il ritaglio viene dalla pagina originale. **Conferma** accetta il testo nel
+campo, **Salta** mantiene la segnalazione per il giro successivo. Il comando
+di annullamento ripristina anche lo stato della parola nella coda.
+
+La [prova di geometria](../tests/browser/ocr-mixed.spec.mjs) riapre il PDF,
+confronta i pixel e ripete il riconoscimento. La [prova di revisione](../tests/browser/ocr-review.spec.mjs)
+verifica l’esportazione del TXT e del PDF, la nuova ricerca e il ritorno
+all’originale. I documenti usati nelle due prove sono sintetici.

@@ -1,4 +1,4 @@
-# PdfDelta 2.3 · Mappa del codice
+# PdfDelta 2.4 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -14,7 +14,7 @@ per lasciare disponibili gli strumenti anche senza connessione al servizio.
 | [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
 | [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
 | [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
-| [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF e due versioni di un preventivo per conversioni Office e confronto |
+| [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF, preventivi per Office e confronto, nota spese con ricevute nelle immagini |
 | [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
 | [workspace.mjs](../workspace.mjs) | Sorgenti e lettori in memoria, selezione, miniature, nome del download ed esportazione completa o parziale |
 | [workspace-model.mjs](../workspace-model.mjs) | Ordine, rotazioni, duplicazione e cronologia dei descrittori di pagina |
@@ -26,7 +26,9 @@ per lasciare disponibili gli strumenti anche senza connessione al servizio.
 | [comparison-report.mjs](../comparison-report.mjs) | Report HTML locale delle pagine diverse e di quelle da verificare |
 | [app.js](../app.js) | Stato dei file e degli strumenti, opzioni, gestori delle operazioni, editor ed emissione dei risultati |
 | [office-export.mjs](../office-export.mjs) | Analisi delle pagine selezionate e scelta del generatore Word, Excel o PowerPoint |
-| [ocr.mjs](../ocr.mjs) | Scelta di lingua e pagine, revisione delle parole, copia del testo e generazione di un PDF ricercabile |
+| [ocr.mjs](../ocr.mjs) | Scelta di lingua e pagine, gestione del riconoscimento e applicazione del risultato |
+| [ocr-mixed.mjs](../ocr-mixed.mjs) | Isolamento delle immagini nelle pagine con testo, filtro delle parole e ordine di lettura |
+| [ocr-review.mjs](../ocr-review.mjs) | Ritagli di verifica, correzioni, passaggio tra le pagine e annullamento |
 | [redaction.mjs](../redaction.mjs) | Disegno delle aree, rasterizzazione, riapertura e verifica della copia oscurata |
 | [workflow.mjs](../workflow.mjs) | Ricette di automazione, coda dei PDF, stato per file e download singoli o ZIP |
 
@@ -125,8 +127,13 @@ Chiudere la ricerca svuota la cache. Lo strato SVG evidenzia sul canvas le
 prime 400 occorrenze della pagina e quella selezionata. I segmenti parziali
 usano una stima delle larghezze dei caratteri. Il PDF rimane invariato.
 
-Se il documento è privo di testo, il lettore propone di avviare l’OCR.
-Una lettura incompleta segnala quante pagine hanno dato errore.
+Se la ricerca non restituisce risultati e almeno una pagina contiene testo,
+**Cerca nelle immagini** passa il termine al coordinatore tramite
+`pdfdelta-search-images`. La finestra OCR si apre con la lettura delle
+immagini attiva. Dopo l’applicazione della copia, il coordinatore riapre
+il lettore e rilancia la ricerca. Se tutte le pagine sono prive di testo
+viene proposto l’OCR standard. Una lettura incompleta segnala quante pagine
+hanno dato errore.
 [Test della ricerca](../tests/browser/reader-search.spec.mjs).
 
 ### Strumenti e salvataggio
@@ -249,24 +256,53 @@ modificare prima del download.
 ### OCR e revisione del testo
 
 1. [ocr-document.mjs](../ocr-document.mjs) convalida gli intervalli e
-   legge le pagine una alla volta. Se trova testo lo riusa, anche quando
-   nella stessa pagina ci sono immagini con altre parole. Per una pagina
-   senza testo prepara un canvas fino a circa 6,2 megapixel e 3.300 pixel
-   per lato.
-2. [scan-geometry.mjs](../scan-geometry.mjs) stima l’inclinazione e può
+   legge le pagine una alla volta. In modalità standard riusa il testo
+   disponibile. Per una scansione prepara un canvas fino a circa 6,2
+   megapixel e 3.300 pixel per lato.
+2. Con `mixed: true`, [ocr-mixed.mjs](../ocr-mixed.mjs) cerca le immagini
+   anche sulle pagine con testo. Con `recordOperations` di PDF.js individua
+   le aree interessate nel rendering della pagina. Su una copia di lavoro
+   copre il testo preesistente e nasconde quello che cade fuori dalle
+   aree delle immagini. I file delle immagini originali restano nel PDF.
+3. [scan-geometry.mjs](../scan-geometry.mjs) stima l’inclinazione e può
    raddrizzare la copia di lavoro fino a 8°. Conserva la trasformazione
    inversa per ricollocare le parole sulla pagina originale.
-3. [ocr-engine.mjs](../ocr-engine.mjs) avvia un worker Tesseract.js 7 solo
-   alla prima pagina che richiede riconoscimento. Il worker riceve il PNG in
-   memoria e restituisce testo, coordinate e confidenza. Richiede WebAssembly
-   SIMD e supporta italiano, inglese e le due lingue insieme. La fase di avvio
-   ha un limite di 120 secondi. Annullamento e fine lettura rilasciano il worker.
-4. [ocr.mjs](../ocr.mjs) permette di correggere le parole riconosciute,
-   copiarle o scaricare un TXT. `addTextLayer` inserisce testo invisibile
-   nella copia PDF usando le coordinate riportate al ritaglio e alla rotazione
-   originali. I caratteri non rappresentabili con Helvetica sono esclusi da
-   questo livello. Un dizionario con `ByteRange` blocca la modifica del PDF.
-   Resta disponibile il testo separato.
+4. [ocr-engine.mjs](../ocr-engine.mjs) avvia un worker Tesseract.js 7 alla
+   prima pagina che richiede riconoscimento. Il worker riceve il PNG
+   in memoria e restituisce testo, coordinate e confidenza. Richiede
+   WebAssembly SIMD e supporta italiano, inglese e le due lingue insieme.
+   La fase di avvio ha un limite di 120 secondi. Annullamento e fine lettura
+   rilasciano il worker.
+5. Sulle pagine miste, `combineText()` verifica il centro di ogni parola
+   su una mappa a un quarto della risoluzione per lato. Conserva le parole
+   nelle aree ammesse che contengono almeno una lettera o una cifra.
+   La visualizzazione e il TXT combinano testo preesistente e nuove parole
+   per riga. L’ordine è una stima geometrica, da verificare sulle colonne.
+6. [ocr-review.mjs](../ocr-review.mjs) propone le parole ancora da verificare
+   che contengono cifre oppure hanno una confidenza inferiore a 80 su 100.
+   Ogni ritaglio mostra la parola sulla scansione. Si può confermare,
+   saltare o correggere la lettura e annullare una correzione anche dopo
+   aver cambiato pagina. Restano modificabili anche le altre parole OCR.
+7. `addTextLayer` aggiunge alla copia PDF solo le parole OCR, in modalità
+   invisibile e nelle coordinate originali. Le correzioni aggiornano il
+   testo ricercabile, lasciando intatta l’immagine. I caratteri che
+   Helvetica non può rappresentare sono esclusi da questo livello.
+   Un dizionario con `ByteRange` blocca la modifica del PDF. Resta
+   disponibile il testo separato.
+
+La modalità mista può lasciare solo il testo preesistente quando mancano
+coordinate utilizzabili, il testo è verticale o ci sono più di 20.000
+elementi di testo. Oltre 150.000 operazioni su una pagina con immagini
+o 4.096 aree immagine valide, il controllo interrompe la lettura.
+Le sovrapposizioni e la qualità della scansione possono causare omissioni.
+Controllare soprattutto numeri, importi e riferimenti.
+
+Con `?demo=misto`, `createMixedDemo()` in [demo.mjs](../demo.mjs) prepara
+due pagine con ricevute e testo preesistente. Il [benchmark del corpus](OCR-CORPUS.md)
+misura accuratezza, tempi e memoria su 72 pagine di scansioni sintetiche
+in italiano e inglese. I [test di pagine miste](../tests/browser/ocr-mixed.spec.mjs)
+e di [revisione e ricerca](../tests/browser/ocr-review.spec.mjs) verificano
+separatamente i flussi con testo preesistente.
 
 [Misure e limiti del raddrizzamento](OCR-QUALITY.md) ·
 [Prove del motore](../tests/browser/ocr-engine.spec.mjs) ·
@@ -351,8 +387,8 @@ completarsi fino a 900 ms dopo l’evento `load`. Se le dipendenze sono pronte
 si parte subito. Il [test di avvio](../tests/browser/startup.spec.mjs)
 ritarda la disponibilità delle risorse e simula anche un CSS irraggiungibile.
 
-Il service worker installa 266 URL, compresi i sei moduli Office, l’interfaccia
-OCR e i cinque moduli per cronologia e confronto. Il worker Tesseract,
+Il service worker installa 268 URL, compresi i sei moduli Office, i moduli per
+le pagine miste e la revisione OCR e i cinque per cronologia e confronto. Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
 ancora in cache il motore e le lingue già usate nella versione attiva.
@@ -412,7 +448,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.3 con **34 componenti, 36 collegamenti, 5 viste guidate
+logici della 2.4 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

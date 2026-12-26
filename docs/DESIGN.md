@@ -24,6 +24,7 @@ Il marchio a triangolo richiama la piega della carta dell'illustrazione. Il ross
 - La [cronologia](COMPARISON.md) permette di esplorare i passaggi senza modificare il documento attivo. **In uso** distingue il passaggio corrente dalla selezione. Il confronto testuale indica **Prima** e **Dopo** anche senza colore.
 - Dopo il primo tocco su una miniatura compaiono le azioni disponibili. Su telefono il riepilogo di un singolo file segue le pagine, così il documento si vede prima.
 - Nell'editor, testo e firme si possono spostare. La cronologia delle aggiunte è separata dalla cronologia delle pagine. Le scorciatoie di annullamento rispettano i campi di testo.
+- Nella [nota spese](https://pdfdelta.vercel.app/?demo=misto) i numeri e le letture incerte entrano in un unico elenco ordinato per pagina. Ogni verifica accosta il ritaglio alla parola. **Salta** la conserva nell’elenco per la prossima verifica. Su telefono i comandi restano fuori dall’area che scorre.
 - Su schermi stretti le azioni si dispongono su più righe. Verificare anche la pagina a zoom elevato, il tema scuro, gli errori di importazione e i nomi lunghi.
 
 [Anteprima del workspace](workspace.png) · [Controlli sui browser](BROWSER-VERIFICATION.md)

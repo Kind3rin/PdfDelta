@@ -44,13 +44,25 @@ e pagina intera. Per le scansioni esegui prima l’OCR. Controlla gli
 importi e il contenuto prima di condividere il risultato. L’estrazione
 di testo può recuperare anche scritte nascoste nel PDF.
 
+## Due ricevute dentro una nota spese
+
+Apri la [nota spese di esempio](https://pdfdelta.vercel.app/?demo=misto). Il titolo si può già selezionare. Le due ricevute sono immagini. Premi **Riconosci testo**, poi **Controlla**. Verifica la prima ricevuta, numero **3817**, confrontando il testo con il ritaglio. Puoi correggere le cifre, saltare una parola e annullare una correzione.
+
+<p>
+  <img src="docs/ocr-setup.png" width="30%" alt="La nota spese con riconoscimento delle immagini attivo">
+  <img src="docs/ocr-words.png" width="30%" alt="Il titolo già presente e i nuovi numeri evidenziati">
+  <img src="docs/ocr-review.png" width="30%" alt="Ritaglio con il numero 3817 e lettura errata 3317 da correggere">
+</p>
+
+Dopo **Applica al PDF**, cerca “Rialto” con la lente. Se inizi da una ricerca senza risultati su un documento con testo, **Cerca nelle immagini** propone lo stesso flusso e ripete la ricerca dopo l’applicazione. Le correzioni cambiano il testo ricercabile e il TXT. L’immagine resta quella originale.
+
 ## Dalle scansioni alle automazioni
 
 - **Riconosci testo** → **Prova con un esempio**. Avvia il riconoscimento, tocca un numero evidenziato e confrontalo con il ritaglio originale. Puoi correggerlo, esportare un TXT o applicare il testo al PDF. La lente cerca anche nelle pagine appena riconosciute.
 - **Oscura dati**. Disegna le aree da eliminare e controlla la copia prima di applicarla. Ogni pagina viene ricostruita come immagine. Si perdono anche testo selezionabile, campi, link, allegati e firme digitali. L'originale resta nella sessione.
 - **Automazioni**. Aggiungi fino a 50 PDF e scegli *Invio via email* per togliere i metadati e comprimere le immagini compatibili. Puoi modificare e riordinare i passaggi, salvare il modello sul dispositivo o esportarlo in JSON. Se un file fallisce puoi riprovare senza perdere le copie riuscite. Scarica i singoli file o lo ZIP.
 
-Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con testo selezionabile vengono saltate anche se contengono immagini. Controlla sempre nomi, date e importi. Il livello di testo usa i caratteri latini supportati da Helvetica. Per l'uso offline carica prima le lingue scelte con la cache attiva.
+Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con testo selezionabile vengono saltate salvo attivazione di **Leggi anche le immagini su pagine con testo**. Controlla sempre nomi, date e importi. Il livello di testo usa i caratteri latini supportati da Helvetica. Per l'uso offline carica prima le lingue scelte con la cache attiva.
 
 ## Cosa succede ai file
 
@@ -70,6 +82,8 @@ Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due mi
 | [Elaborazione in serie](MARKET_ANALYSIS.md) | Confronto con i piani gratuiti e prova su 30 e 50 documenti |
 | [Esportazione Office](docs/OFFICE.md) | Confronto visivo e prove in Word, Excel e PowerPoint sul PC |
 | [Qualità OCR](docs/OCR-QUALITY.md) | 60 prove abbinate su una lettera sintetica con diversi angoli e livelli di compressione |
+| [Testi in italiano e inglese](docs/OCR-CORPUS.md) | 144 letture su 72 pagine sintetiche, con controllo separato di importi, codici e date |
+| [Hosting](docs/HOSTING-HEADERS.md) | Risposte HTTP osservate su Vercel e GitHub Pages |
 | [Architettura](docs/CODEBASE-MAP.md) | Moduli, responsabilità e percorso dei documenti |
 | [Memoria e cronologia](docs/HISTORY-BENCHMARK.md) | Uso di risorse su 120 pagine, rimozione delle versioni e chiusura |
 | [Design](docs/DESIGN.md) | Identità visiva e interazioni |
@@ -98,7 +112,10 @@ npm run benchmark
 npm run benchmark:history
 npm run benchmark:free
 npm run benchmark:ocr
+npm run benchmark:ocr:corpus
 npm run test:upgrade
 ```
+
+Per verificare una versione già pubblicata, esegui `npm run test:published` dal commit corrispondente. Chromium visita Vercel e GitHub Pages con profili temporanei, confronta la versione con quella locale e verifica OCR, ricerca e download senza rete. Usa soltanto la nota spese di esempio. Le schermate di controllo vengono salvate in `dist/published`. Per un solo sito aggiungi `-- vercel` o `-- pages`.
 
 `npm run build` controlla le dipendenze del sito e prepara **dist/site** con i soli file di distribuzione. Vercel e GitHub Pages servono lo stesso pacchetto statico. Per usare gli strumenti PDF non servono chiavi API, un server di elaborazione o un account. Per i test in Linux vedi le [istruzioni Playwright](tests/browser/README.md).

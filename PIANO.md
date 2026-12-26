@@ -1,5 +1,21 @@
 # PdfDelta — piano di prodotto
 
+## 2.4.0 · Cercare dentro un’immagine e controllare le cifre
+
+La [nota spese](https://pdfdelta.vercel.app/?demo=misto) contiene immagini
+di due ricevute e testo già selezionabile. La [revisione guidata](docs/OCR-QUALITY.md)
+segnala cifre e parole incerte, consente correzioni e ripete la ricerca
+dopo l’applicazione. Nel [campione bilingue](docs/OCR-CORPUS.md) restano
+12 importi errati su 144 anche dopo il raddrizzamento automatico.
+
+Il [benchmark della memoria](docs/HISTORY-BENCHMARK.md) estende la prova a
+120 aperture. L’aumento osservato nelle prime dieci chiusure rientra a
+intervalli. Con 60 pagine in uso, il rilascio delle miniature fuori vista
+ha ridotto da 63,20 a 13,01 MiB i pixel conservati a fine scorrimento.
+Il dato riguarda lo specifico test su PC. Restano aperti i controlli su
+telefoni fisici e le prove comparative con persone alle prime armi.
+Il controllo automatico di accessibilità ora copre 42 viste a tre larghezze.
+
 ## 2.3.0 · Ritrovare una modifica e verificarne l'effetto
 
 La [demo del preventivo](https://pdfdelta.vercel.app/?demo=confronto) mostra
@@ -170,7 +186,7 @@ La firma disegnata attuale non equivale a un servizio di firma digitale.
 - [x] CI riproducibile, timeout dei test e verifiche Chromium, Firefox e WebKit con viewport desktop e mobile.
   Windows e Linux con Node 22. Prove fisiche su smartphone ancora aperte.
 - [ ] Limiti risorse, rilascio canvas/documenti, file malformati/cifrati e concorrenza.
-- [ ] Verificare header in hosting: `_headers` non configura GitHub Pages.
+- [x] [Verifica degli header in hosting](docs/HOSTING-HEADERS.md) sui due siti. GitHub Pages ignora `_headers` e ha una propria durata della cache.
 
 Uscita: regressioni verdi, dipendenze aggiornate e nessun problema critico noto
 aperto nelle aree verificate. I test riaprono i risultati dei 79 strumenti attivi;
@@ -197,14 +213,13 @@ almeno 90% completamento e 20% tempo in meno sui flussi scelti.
 
 - [x] Pipeline e preset locali riutilizzabili, esportabili senza documenti.
 - [x] Batch con esito per file e recupero dagli errori.
-- [ ] Prova OCR locale: accuratezza italiano/inglese, memoria, dimensione e offline.
+- [x] Prova OCR locale su PC con [accuratezza italiano e inglese, memoria, dimensione](docs/OCR-CORPUS.md) e uso offline.
 - [x] Censura reale verificata su testo, immagini e contenuti nascosti.
 - [ ] Password e compressione: valutazione motore e licenza prima dell'integrazione.
 - [ ] Corpus sintetico di PDF complessi e benchmark qualità/tempo/memoria.
 
-L'OCR locale è disponibile. L'italiano è stato misurato su una lettera sintetica.
-Per l'inglese sono disponibili prove funzionali. Occorre ampliare il campione
-per entrambe le lingue e misurare il picco di memoria su più dispositivi.
+Il campione di 72 pagine è sintetico e usa modelli ripetuti. Occorre
+ampliarlo con scansioni reali e misurare il picco su più dispositivi.
 La fedeltà dei layout Office rimane un problema tecnico aperto.
 
 ## Fase 4 — portfolio e distribuzione

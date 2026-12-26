@@ -1,21 +1,23 @@
 # Verifica dei flussi nel browser
 
-La versione 2.3.0 comprende **468 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.4.0 comprende **498 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 78 casi | 78 casi |
-| Firefox | 78 casi | 78 casi |
-| WebKit | 78 casi | 78 casi |
+| Chromium | 83 casi | 83 casi |
+| Firefox | 83 casi | 83 casi |
+| WebKit | 83 casi | 83 casi |
 
 ## Cosa viene controllato
 
 - [Avvio con risorse ritardate](../tests/browser/startup.spec.mjs) e ripresa dopo un errore di rete sui CSS con lo stesso indirizzo.
-- Nove esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
+- Dieci esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - [Cronologia](../tests/browser/history.spec.mjs), confronto di versioni e di [due PDF](../tests/browser/comparison-files.spec.mjs), download di una copia precedente, gestione di pagine assenti e controllo di un importo cambiato di una cifra nei due report.
-- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 11 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
+- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 14 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
 - Esportazione dal menu accanto a **Scarica PDF** con mouse e tastiera. I test riaprono documenti Word, Excel e PowerPoint, controllano testo coperto, dati, caratteri caricati in ritardo, rotazioni e interruzioni. [Prova con applicazioni native](OFFICE.md).
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
+- [Pagine miste](../tests/browser/ocr-mixed.spec.mjs) e [revisione guidata](../tests/browser/ocr-review.spec.mjs). Due correzioni su pagine diverse, salto, annullamento, ripresa della ricerca e controllo del testo del PDF riaperto.
+- [Rilascio delle miniature](../tests/browser/retention.spec.mjs) durante lo scorrimento e l’interruzione del disegno. La miniatura di uno scontrino lungo ha dimensioni limitate. Il PDF conserva il formato originale.
 - Ricerca di parole e frasi con accenti, anche dopo aver riordinato le pagine. Il percorso completo dalla scansione al PDF riaperto e ricercabile viene controllato in Chromium desktop.
 - Oscuramento e controllo della copia, dati nascosti, pixel e ripristino in caso di errore.
 - Modelli JSON e automazioni su più sorgenti, errori parziali, interruzione, ripresa, separazione delle modifiche e verifica degli ZIP.
