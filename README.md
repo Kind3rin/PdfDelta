@@ -4,7 +4,19 @@
 
 [Apri PdfDelta](https://pdfdelta.vercel.app/) · [GitHub Pages](https://kind3rin.github.io/PdfDelta/) · [Caso di studio](docs/CASE-STUDY.md) · [Verifiche automatiche](https://github.com/Kind3rin/PdfDelta/actions/workflows/verify.yml)
 
-![Il documento di esempio aperto in PdfDelta, con la seconda pagina selezionata e i comandi di modifica](docs/workspace.png)
+[![Schermata iniziale di PdfDelta con gli strumenti principali e la ricerca](docs/studio.jpg)](https://pdfdelta.vercel.app/)
+
+## Dal file al risultato
+
+- **Hai già il file?** Aprilo o trascinalo nella pagina. Tocca una miniatura per spostare, ruotare o estrarre le pagine. Su telefono i comandi principali restano in basso.
+- **Hai un limite per l’allegato?** Premi `/`, scrivi **200 KB** e premi Invio. Scegli il PDF e controlla il risultato. La ricerca funziona anche con frasi come “PDF troppo pesante” o “da Word a PDF”.
+- **Vuoi esplorare?** Puoi scegliere tra griglia ed elenco. Il browser ricorda la vista. Le stelle salvano i preferiti anche senza account.
+
+<p>
+  <a href="https://pdfdelta.vercel.app/"><img src="docs/studio-mobile.jpg" width="32%" alt="Ricerca, scanner e strumenti su schermo stretto"></a>
+  <a href="https://pdfdelta.vercel.app/?demo=proposta"><img src="docs/workspace-mobile.jpg" width="32%" alt="Le tre miniature e la barra dei comandi della proposta di progetto"></a>
+  <a href="https://pdfdelta.vercel.app/?demo=compressione"><img src="docs/compression-mobile.jpg" width="32%" alt="Confronto fra guida originale e copia compressa"></a>
+</p>
 
 ## Provalo in un minuto
 

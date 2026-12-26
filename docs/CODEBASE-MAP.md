@@ -1,18 +1,23 @@
-# PdfDelta 2.11.0 · Mappa del codice
+# PdfDelta 2.12.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
 ## Percorso di un documento
 
 [index.html](../index.html) carica `bootstrap.mjs` come modulo nel
-`<head>` e precarica il font Manrope WOFF2 e l’immagine di apertura.
+`<head>` e precarica il font Manrope WOFF2 e [l’immagine di apertura](../studio-paper.svg).
 Il modulo importa `startup.mjs` in parallelo alla verifica di `styles.css`.
 `startCatalog()` mostra la home. Si possono già cercare gli strumenti,
 cambiare tema, scegliere preferiti e aprire il selettore di file mentre
 si carica il motore PDF.
 
-Il catalogo conserva in memoria una sola azione in attesa. Se dopo 200 ms
-gli strumenti sono ancora in preparazione, una finestra permette di annullare.
+Il catalogo conserva in memoria una sola azione in attesa. A documento
+chiuso, scegliere **Unisci PDF** può aprire subito il selettore di file,
+anche prima che sia pronto il motore. `startup.mjs` usa il gesto della
+persona ancora attivo nel browser. Se il selettore viene annullato,
+resta disponibile la schermata dello strumento. I file eventualmente
+scelti restano associati all’azione in attesa. Se dopo 200 ms gli strumenti
+sono ancora in preparazione, una finestra permette di annullare.
 Avviando esplicitamente l’esempio si può preparare in anticipo il worker
 di lettura. Il workspace riceve lo stesso worker, oppure l’annullamento lo
 chiude. Quando `initFlow()` restituisce i gestori, `catalog.connect()`
@@ -22,7 +27,23 @@ worker partono dopo questo passaggio.
 
 La home propone **82 strumenti**. Il catalogo ne indica 80 come attivi e due
 con supporto parziale, Office in PDF e Accessibilità di base. Le altre cinque
-voci hanno stato `bloccato` e rimangono escluse dalla home.
+voci hanno stato `bloccato` e rimangono escluse dalla home. La scelta tra
+griglia ed elenco resta nel browser con la chiave `pdfdelta-catalog-view`.
+L’account facoltativo sincronizza solo tema e preferiti.
+
+Digitando un termine, la home estende la ricerca all’intero catalogo
+disponibile. `findTools()` dà priorità ai titoli e riconosce richieste
+come «togli una pagina» e «mettere la firma». Distingue la direzione
+delle conversioni e, se non trova risultati, prova a correggere un refuso
+nei comandi conosciuti. La ricerca avviene sul dispositivo.
+
+**Invio** attiva il primo risultato, **Freccia giù** sposta il focus sulla
+prima scheda ed **Esc** cancella la ricerca. Se c’è un solo risultato,
+`needsFile()` determina se proporre la selezione di un file o l’apertura
+dello strumento. Con «riduci a 200 KB» la home aggiunge quantità e unità
+all’azione. Quando il documento è pronto, `applyTool()` apre il confronto
+di compressione con il limite già impostato. Una richiesta come «dividi
+in 2 MB» porta invece allo strumento di divisione.
 
 | Punto di ingresso | Responsabilità |
 | --- | --- |
@@ -30,6 +51,8 @@ voci hanno stato `bloccato` e rimangono escluse dalla home.
 | [startup.mjs](../startup.mjs) | Apertura del catalogo, esempi da link, selezione o trascinamento dei file e attesa annullabile |
 | [preferences.mjs](../preferences.mjs) | Tema e preferiti condivisi tra catalogo, strumenti e account, disponibili anche se lo storage è bloccato |
 | [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
+| [tool-search.mjs](../tool-search.mjs) | Ordinamento dei risultati, frasi italiane, formati di partenza e arrivo e correzione di refusi |
+| [stationery.mjs](../stationery.mjs) | Illustrazioni SVG dei quattro strumenti in evidenza, riutilizzate nella schermata di apertura |
 | [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
 | [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
 | [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF, preventivi per Office e confronto, nota spese e dossier con segnalibri |
@@ -126,6 +149,12 @@ dal workspace propone una nuova protezione o il download senza password.
 
 ### Miniature e cronologia
 
+- Con un documento aperto, `placeActions()` in `workspace-flow.mjs`
+  sposta la barra degli strumenti rapidi in basso fino a 767 pixel di
+  larghezza. Quando si configura uno strumento, in basso compaiono
+  i comandi per eseguirlo o chiuderlo. Il download nell’intestazione
+  salva il PDF nello stato già applicato. La selezione delle miniature
+  rende disponibili le azioni sulle pagine, compresa l’estrazione.
 - La griglia mostra gruppi di 60 pagine. `IntersectionObserver` avvia il disegno
   delle miniature vicine all'area visibile. I canvas riutilizzabili seguono
   la pagina quando cambia posizione. Nei documenti oltre 60 pagine, i canvas
@@ -604,7 +633,7 @@ risorse del workspace, **Riprova** mantiene il catalogo e l’azione in
 attesa. Per un import di modulo fallito occorre ricaricare la pagina e,
 se necessario, scegliere di nuovo i file. Il link conserva i parametri.
 
-Nella build il service worker installa **142 URL**. Per i percorsi con
+Nella build il service worker installa **144 URL**. Per i percorsi con
 l’hash della versione può riusare i byte già presenti nella cache HTTP.
 Una nuova versione prepara la propria cache prima dell’attivazione.
 Un errore temporaneo consente un solo tentativo aggiuntivo per URL,
@@ -615,7 +644,7 @@ Il file `cmaps.bin`
 raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
 dei singoli file `.bcmap` estraendo gli intervalli indicati dal manifesto
 delle dimensioni. I file individuali rimangono disponibili nella build
-e vengono installati separatamente in sviluppo, per un totale di 309 URL.
+e vengono installati separatamente in sviluppo, per un totale di 311 URL.
 Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
@@ -647,17 +676,23 @@ sul sito pubblicato restano distinti dai test locali.
   con `node scripts/benchmark-compression-target.mjs`. Tre ripetizioni per
   browser con limiti di 500 e 200 KB. Controlla il peso effettivo, la ricerca
   nel lettore e la presenza di testo e illustrazioni su ogni pagina scaricata.
-- La [suite Node](../package.json) comprende 79 test. La
-  [suite Playwright](../tests/browser/) elenca 179 casi per ciascuna delle sei
-  configurazioni, per un totale di 1.074 test in 47 file.
+- I [test della ricerca](../verify-search.test.mjs) controllano nomi,
+  frasi, direzioni delle conversioni, refusi e rispetto della categoria.
+  I [test di catalogo e workspace](../tests/browser/studio.spec.mjs)
+  verificano anche l’ordine dei PDF uniti dopo la scelta anticipata
+  dei file e il peso della copia scaricata cercando «riduci a 200 KB».
+- La [suite Node](../package.json) comprende 85 test. La
+  [suite Playwright](../tests/browser/) elenca 183 casi per ciascuna delle sei
+  configurazioni, per un totale di 1.098 test in 48 file.
   Copre caricamento, download, riapertura, editor, strumenti multifile,
   compressione e anteprime. Le viewport mobili
   simulano le dimensioni dello schermo. Restano da verificare i dispositivi
   reali, i documenti complessi e l'usabilità con persone non tecniche.
 - [Audit axe-core](../scripts/check-accessibility.mjs) con `npm run test:accessibility`
-  in Chromium a 1.440, 390 e 320 pixel. Le 37 schermate per larghezza
-  includono il confronto delle copie e il superamento del limite, per
-  un totale di 111 verifiche. Distingue violazioni automatiche e
+  in Chromium a 1.440, 390 e 320 pixel. Le 40 schermate per larghezza
+  includono il catalogo in elenco, la ricerca con un limite di peso
+  e la selezione di una pagina, per un totale di 120 verifiche.
+  Distingue violazioni automatiche e
   verifiche manuali. [I test da tastiera](../tests/browser/accessibility.spec.mjs)
   controllano ricerca, preferiti, scelta degli strumenti e focus nell’editor.
   Restano da verificare le interazioni con lettori di schermo reali.
@@ -694,7 +729,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.11 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.12 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

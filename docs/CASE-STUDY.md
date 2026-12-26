@@ -11,6 +11,23 @@ in **648 ms** contro i **2.374 ms** della versione iniziale, in mediana su quest
 | 3 | `f49519c` | 487 ms | 223 ms | 523 ms |
 | 3 | Nuovo workspace | 379 ms | 152 ms | 398 ms |
 
+## Dove inizia la prima pagina
+
+Aprendo la [proposta di progetto](https://pdfdelta.vercel.app/?demo=proposta) su uno schermo stretto, i comandi occupavano quasi tutta la prima schermata. I comandi principali ora restano in basso, accanto a una barra scorrevole per gli strumenti. Al primo tocco su una miniatura diventano disponibili le operazioni sulla selezione.
+
+| Viewport in pixel CSS | 2.10.1 | 2.12.0 | Spazio recuperato |
+|---|---:|---:|---:|
+| 320 × 640 | 615 px | 204 px | 411 px |
+| 390 × 844 | 555 px | 204 px | 351 px |
+| 393 × 751 | 555 px | 204 px | 351 px |
+
+<p>
+  <img src="workspace-2.10.1.png" width="36%" alt="2.10.1 a 390 pixel con nove strumenti sopra le pagine">
+  <img src="workspace-mobile.jpg" width="36%" alt="2.12.0 alla stessa larghezza con la barra dei comandi in basso">
+</p>
+
+Per ripetere la prova, confronta il commit `e258b09` con la 2.12.0. In Chrome con emulazione touch, apri la home in una scheda nuova e scegli **Prova con un esempio**. Attendi che le miniature siano pronte e **Scarica PDF** sia attivo. Senza scorrere, misura la coordinata superiore del primo `[data-page] canvas` con `getBoundingClientRect().top`. I valori sono arrotondati al pixel CSS. Questa misura descrive lo spazio visibile. Per capire se le persone trovano prima i comandi serve ancora una prova d’uso.
+
 ## Come preparare un allegato da 500 KB
 
 Un modulo accetta un solo PDF e rifiuta i file oltre 500 KB. Il primo problema è scoprire se la copia rientra nel limite. Il secondo è capire se si leggono ancora i dettagli importanti. Il [confronto interattivo](https://pdfdelta.vercel.app/?demo=compressione) mostra la stessa zona delle due pagine. Si può ingrandire una didascalia o un grafico e spostare il divisore per confrontare le copie.

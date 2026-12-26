@@ -1,5 +1,11 @@
 # PdfDelta — piano di prodotto
 
+## 2.12.0 · Il documento su schermo stretto
+
+Il [nuovo catalogo](docs/DESIGN.md) distingue i quattro strumenti più comuni, offre una vista compatta e accetta ricerche in italiano. Puoi indicare il peso massimo dell’allegato direttamente nella ricerca. La scelta dei file è disponibile anche mentre si prepara il motore.
+
+Nella [prova a parità di schermo](docs/CASE-STUDY.md#dove-inizia-la-prima-pagina) la prima pagina della proposta inizia a 204 pixel dal bordo superiore. Prima ne servivano 555 su uno schermo da 390 × 844. La barra inferiore cambia azione quando si configura uno strumento. I [controlli](tests/browser/studio.spec.mjs) verificano visibilità, ordine dei file e peso del download. Rimangono da misurare gli errori di scelta e i tempi di riuscita con persone alla prima esperienza, su telefoni fisici e con tecnologie assistive. Restano aperti i confronti della fase 2.
+
 ## 2.11.0 · Compressione con un limite per gli allegati
 
 La [guida illustrata](https://pdfdelta.vercel.app/?demo=compressione) apre direttamente il confronto con un limite di 500 KB. Si possono ingrandire le pagine e spostare il divisore, cambiare il limite o interrompere il calcolo. Ogni tentativo usa l’originale. Le prove controllano i byte scaricati e verificano che il testo resti ricercabile, anche nel caso in cui nessun profilo raggiunga il peso richiesto.

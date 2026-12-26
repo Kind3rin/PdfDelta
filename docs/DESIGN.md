@@ -2,6 +2,21 @@
 
 Chi arriva può partire dal file o dal risultato che vuole ottenere. Le due strade convergono nella stessa sessione. **Prova con un esempio** genera un documento modificabile, così si può esplorare il prodotto senza un PDF a portata di mano.
 
+## Cercare per risultato
+
+La [pagina iniziale](../home.mjs) usa la carta come riferimento visivo. Le quattro illustrazioni distinguono l’unione, la divisione, la compressione e la firma. I colori sono accompagnati da nomi e descrizioni. La vista a elenco riduce lo spazio occupato da ogni strumento. Il browser conserva la scelta solo in locale.
+
+La [ricerca](../tool-search.mjs) distingue “da Word a PDF” da “PDF in Word”. Alcune frasi quotidiane come “mettere insieme” indicano direttamente un’azione. Cercando “200 KB” compare **Comprimi PDF** con un solo comando per scegliere il documento. Il limite viene trasferito alla finestra di confronto senza salvare il testo digitato. La ricerca funziona senza rete dopo l’installazione delle risorse.
+
+<p>
+  <img src="studio-mobile.jpg" width="36%" alt="Scelta degli strumenti nella nuova schermata iniziale">
+  <img src="workspace-mobile.jpg" width="36%" alt="Proposta di tre pagine e comandi di modifica in basso">
+</p>
+
+## Lavorare con una mano
+
+Sotto 768 pixel gli strumenti rapidi sono in una barra scorrevole. **Tutti** rimane al suo posto. Quando un’operazione richiede impostazioni, in basso appaiono **Chiudi** e il comando per applicarla. In testata si può ancora scaricare la copia corrente. Chiudendo lo strumento, **Aggiungi file** e **Scarica PDF** tornano in basso. Il [confronto su tre schermi](CASE-STUDY.md#dove-inizia-la-prima-pagina) misura lo spazio recuperato per le pagine.
+
 ## Se la rete è lenta
 
 La prima schermata espone ricerca, preferiti e scelta del documento appena sono utilizzabili. Un tocco su **Apri un documento** richiama subito il selettore del dispositivo. Se serve aspettare, la finestra mostra il nome del file o dello strumento scelto. L’indicatore rimane indeterminato perché il browser non conosce il tempo di download. **Annulla** scarta la richiesta e lascia intatta la ricerca.
@@ -33,17 +48,17 @@ Il marchio a triangolo richiama la piega della carta dell'illustrazione. Il ross
 
 | Ruolo | Tema chiaro |
 | --- | --- |
-| Fondo e superficie | `#fafafb` · `#ffffff` |
-| Tavolo delle pagine | `#eff0f3` |
-| Testo e istruzioni | `#1d1d24` · `#646570` |
-| Azione e testo accentato | `#de2e32` · `#cd222b` |
+| Fondo e superficie | `#f7f6f2` · `#ffffff` |
+| Tavolo delle pagine | Fondo avorio con il 3% di colore del testo |
+| Testo e istruzioni | `#1c1c22` · `#646570` |
+| Azione e testo accentato | `#d33622` · `#c12e1d` |
 | Conferma | `#157452` |
 
 [styles.css](../styles.css) definisce le variabili dei due temi e carica Manrope in locale. [workspace.css](../workspace.css) governa griglia, lettore ed editor. Le icone sono SVG con etichette testuali o nomi accessibili sui pulsanti.
 
 ## Interazioni da conservare
 
-- La ricerca si apre con `/`. Freccia giù raggiunge il primo risultato ed Esc azzera la ricerca. Si può aggiungere uno strumento ai preferiti anche come ospite.
+- La ricerca si apre con `/`. Invio apre il primo risultato, Freccia giù lo seleziona ed Esc azzera la ricerca. Si può aggiungere uno strumento ai preferiti anche come ospite.
 - Sulla griglia, Maiusc estende la selezione. I pulsanti di spostamento offrono un'alternativa al trascinamento. Scaricare la selezione mantiene la sessione.
 - L'anteprima ha zoom e navigazione con le frecce. Alla chiusura il focus torna al comando di apertura.
 - La [cronologia](COMPARISON.md) permette di esplorare i passaggi senza modificare il documento attivo. **In uso** distingue il passaggio corrente dalla selezione. Il confronto testuale indica **Prima** e **Dopo** anche senza colore.

@@ -1,12 +1,12 @@
-# PdfDelta 2.11.0 · Dipendenze del browser
+# PdfDelta 2.12.0 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.11.0.
-Dai **72 moduli applicativi** elencati in [sw.js](../sw.js) risultano
-**142 coppie di moduli collegate**. Il conteggio per tipo comprende 109
+Verifica locale del 26 dicembre 2026 sui sorgenti della 2.12.0.
+Dai **74 moduli applicativi** elencati in [sw.js](../sw.js) risultano
+**145 coppie di moduli collegate**. Il conteggio per tipo comprende 112
 dipendenze statiche, 33 chiamate a `import()` e due avvii di worker qpdf.
 Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
 senza cicli. La raggiungibilità comprende percorsi opzionali come l’account
@@ -38,7 +38,7 @@ e gli strumenti interattivi.
 | `workspace-history` | `pdf-engine`, `icons` | — |
 | `workspace-comparison` | `comparison-pixels`, `pdf-engine`, `icons`, `comparison-text` | — |
 | `comparison-report` | `pdf-engine`, `comparison-pixels`, `comparison-text` | — |
-| `workspace-flow` | `home`, `workspace-merge`, `icons`, `tool-catalog` | `pdf-protect-worker`, `compression-dialog`, `protect-export` in due punti, `scanner`, `office-dialog`, `workflow`, `split`, `redaction`, `ocr` |
+| `workspace-flow` | `stationery`, `home`, `workspace-merge`, `icons`, `tool-catalog` | `pdf-protect-worker`, `compression-dialog`, `protect-export` in due punti, `scanner`, `office-dialog`, `workflow`, `split`, `redaction`, `ocr` |
 | `workspace-merge` | `icons` | — |
 | `scanner` | `icons`, `scanner-crop`, `scanner-engine`, `scanner-files` | `scanner-demo` |
 | `scanner-crop` | `scanner-engine` | — |
@@ -46,7 +46,7 @@ e gli strumenti interattivi.
 | `split` | `pdf-engine`, `icons`, `workspace-model`, `split-engine`, `split-preview`, `tool-progress` | — |
 | `split-engine` | `pdf-engine` | — |
 | `split-preview` | `pdf-engine`, `icons` | — |
-| `home` | `tool-catalog`, `icons` | — |
+| `home` | `tool-search`, `stationery`, `tool-catalog`, `icons` | — |
 | `pdf-engine` | — | `pdf-unlock` |
 | `pdf-unlock` | — | `pdf-unlock-worker` tramite `new Worker` |
 | `password-dialog` | `icons` | — |
@@ -66,21 +66,33 @@ I nomi senza estensione indicano file `.mjs`. La tabella mostra solo le
 sorgenti con collegamenti interni. Node legge gli import statici con
 `vm.SourceTextModule`. Il controllo aggiunge gli `import()` con percorso
 letterale e gli avvii dei worker, verifica le destinazioni nella cache e
-percorre il grafo a partire da `bootstrap.mjs`. Le 144 occorrenze includono
+percorre il grafo a partire da `bootstrap.mjs`. Le 147 occorrenze includono
 due coppie ripetute. Il coordinatore carica `protect-export` in due flussi
 e `pdf-protect` usa lo stesso modulo per il controllo delle firme e il worker.
 
 Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
 
 - **Catalogo.** [startup.mjs](../startup.mjs) chiama `createHome()` prima
-  che inizi il caricamento degli strumenti PDF. Il catalogo richiede solo
-  `home`, `preferences`, `icons` e `tool-catalog` come dipendenze statiche
-  dirette o indirette. Il pulsante di esempio può avviare in anticipo
-  il worker di lettura tramite `pdf-engine`. `catalog.connect()` passa la
-  richiesta in attesa ai gestori restituiti da `initFlow()`. Annullare la
-  richiesta elimina anche l’eventuale worker preparato per l’esempio.
+  di caricare il motore PDF. I sei moduli statici raggiungibili da `startup`
+  sono `home`, `preferences`, `icons`, `tool-catalog`, `tool-search` e
+  `stationery`. Quest’ultimo fornisce le illustrazioni sia alla home sia
+  alla schermata di apertura dello strumento.
+- **Ricerca degli strumenti.** [home.mjs](../home.mjs) passa a
+  [findTools()](../tool-search.mjs) gli strumenti disponibili, la ricerca e
+  le etichette visibili. Il modulo distingue «da Word a PDF» da «PDF in Word».
+  Per «riduci a 200 KB» è la home a leggere quantità e unità con
+  `requestedSize()`. Il coordinatore le riceve in `tool.target` e le passa
+  da `applyTool()` a `openTarget()`.
+- **Apertura anticipata.** Se la persona sceglie i file mentre il motore
+  si carica, `startup` può conservarli in `pending.files` insieme allo
+  strumento richiesto. `catalog.connect()` chiama prima il gestore dello
+  strumento e poi `receiveFiles()`. Per un esempio può invece passare il
+  worker di lettura già preparato da `pdf-engine`. Annullare la richiesta
+  elimina i riferimenti in attesa e chiude l’eventuale worker.
 - **Preferenze.** [preferences.mjs](../preferences.mjs) condivide tema e
-  preferiti tra il catalogo e `app.js`. L’account facoltativo riceve
+  preferiti tra il catalogo e `app.js`. `setTheme()` aggiorna sia il tema
+  della pagina sia il metadato `theme-color` per il browser.
+  L’account facoltativo riceve
   `workspaceBridge` dopo l’avvio. Il ripristino emette `pdfdelta-favorites`
   per aggiornare le viste senza inviare di nuovo l’evento di modifica
   `pdfdelta-preferences`.
@@ -192,16 +204,17 @@ e verificato l’esistenza dei percorsi nel progetto.
 | --- | ---: | --- |
 | `PAGES` | 3 | Radice, `index.html` e `privacy.html` |
 | `STATIC` | 3 | Manifesto e due icone di installazione |
-| `BUNDLE` | 303 | 203 risorse PDF.js e 100 voci esplicite, inclusi i 72 moduli, 16 CSS, qpdf e il client account |
-| `ASSETS` | **309** | URL distinti dell’app, installati singolarmente in sviluppo |
-| `INSTALL_ASSETS` nella build | **142** | 141 URL comuni e un file contenente le 168 CMap di PDF.js |
-| `ASSET_URLS` | **314** | I 309 URL dell’app più cinque risorse OCR recuperabili su richiesta |
+| `BUNDLE` | 305 | 203 risorse PDF.js e 102 voci esplicite, inclusi i 74 moduli, 16 CSS, qpdf e il client account |
+| `ASSETS` | **311** | URL distinti dell’app, installati singolarmente in sviluppo |
+| `INSTALL_ASSETS` nella build | **144** | 143 URL comuni e un file contenente le 168 CMap di PDF.js |
+| `ASSET_URLS` | **316** | I 311 URL dell’app più cinque risorse OCR recuperabili su richiesta |
 
-Il controllo della build `assets-28443c9e6b6fcfd0` ha trovato tutti i 142
+Il controllo della build `assets-0cb73e3b56209e73` ha trovato tutti i 144
 percorsi. I quattro moduli `compression-*.mjs` e i due CSS sono disponibili
 offline dopo l’installazione anche senza aver ancora aperto la finestra.
-L’installazione comprende `startup.mjs`, `preferences.mjs`, Manrope
-WOFF2 e la licenza del font. Il TTF resta nella distribuzione per le prove
+L’installazione comprende `startup.mjs`, `preferences.mjs`, `tool-search.mjs`,
+`stationery.mjs`, `studio-paper.svg`, Manrope WOFF2 e la licenza del font.
+Il TTF resta nella distribuzione per le prove
 OCR. Solo gli URL con l’hash della release corrente possono riusare la
 cache HTTP durante l’installazione. Per gli altri URL si usa `reload`.
 [Intestazioni, tentativi e prove locali](HOSTING-HEADERS.md).
@@ -229,28 +242,29 @@ le richieste di una specifica sessione.
 ## Graphify
 
 Estrazione locale con `graphifyy==0.9.18` in modalità `--code-only` e
-raggruppamento `--no-label`. Il corpus include i 72 moduli della tabella,
+raggruppamento `--no-label`. Il corpus include i 74 moduli della tabella,
 comprese le destinazioni, e `sw.js`. Restano esclusi librerie distribuite,
 test, script di build, CSS, pagine HTML e documentazione.
 
 | Misura | Valore |
 | --- | ---: |
-| File di codice | 73 |
-| Nodi | 817 |
-| Relazioni | 2.391 |
-| Relazioni estratte | 2.149 |
-| Relazioni inferite | 242 |
-| Comunità nell’ultima esecuzione | 32 |
+| File di codice | 75 |
+| Nodi | 842 |
+| Relazioni | 2.428 |
+| Relazioni estratte | 2.185 |
+| Relazioni inferite | 243 |
+| Comunità nell’ultima esecuzione | 37 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
 (68), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).
 Per valutare una modifica ai download conviene verificare sia i gestori
 storici di `app.js` sia i salvataggi diretti in `workflow.mjs` e `ocr.mjs`.
 
-Le inferenze hanno confidenza media 0,66. Alcune associano identificatori
-generici come `key` o `label` a funzioni omonime in altri moduli. Per una
-dipendenza tra file fa fede la tabella degli import. Per eventi e callback
-serve la lettura del sorgente. Il vecchio grafo del commit `c6911c9a`
+Le inferenze hanno confidenza media 0,67. Tra le ipotesi da verificare
+compare un collegamento tra `parseRanges()` di `app.js` e `start()` di
+`bootstrap.mjs`. Per una dipendenza tra file fa fede la tabella degli
+import. Per eventi e callback serve la lettura del sorgente.
+Il vecchio grafo del commit `c6911c9a`
 comprendeva anche strumenti di sviluppo e configurazione, quindi i conteggi
 dei due corpus non sono confrontabili.
 

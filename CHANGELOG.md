@@ -1,5 +1,13 @@
 # Cronologia delle versioni
 
+## 2.12.0 · 26 dicembre 2026
+
+- Nuova schermata iniziale con illustrazioni di carta, quattro azioni in evidenza e un’icona per ciascuno degli 82 strumenti. La vista a elenco resta memorizzata nel browser.
+- Ricerca in italiano con correzione di refusi comuni. Invio apre il primo risultato. Cercando “200 KB” il limite passa direttamente a **Comprimi PDF**.
+- Con il documento chiuso, il tocco su **Unisci PDF** apre subito la scelta dei file anche su rete lenta. Annullando la scelta si resta nella schermata dello strumento.
+- Su telefono le pagine seguono il nome del file. La barra inferiore raccoglie gli strumenti e il comando principale. Durante una modifica, il download della versione corrente rimane disponibile accanto al titolo.
+- Controlli di accessibilità estesi alla ricerca, alla vista a elenco e alla selezione di una pagina. [Prima e dopo](docs/CASE-STUDY.md#dove-inizia-la-prima-pagina).
+
 ## 2.11.0 · 26 dicembre 2026
 
 - In **Comprimi PDF** puoi indicare un peso massimo in KB o MB. Il risultato mostra il risparmio e segnala quanto manca se la copia supera ancora il limite.

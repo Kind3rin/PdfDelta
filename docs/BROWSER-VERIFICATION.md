@@ -1,14 +1,16 @@
 # Verifica dei flussi nel browser
 
-La versione 2.11.0 comprende **1.074 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.12.0 comprende **1.098 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 179 casi | 179 casi |
-| Firefox | 179 casi | 179 casi |
-| WebKit | 179 casi | 179 casi |
+| Chromium | 183 casi | 183 casi |
+| Firefox | 183 casi | 183 casi |
+| WebKit | 183 casi | 183 casi |
 
 ## Cosa viene controllato
+
+- [Catalogo e barra mobile](../tests/browser/studio.spec.mjs). Due PDF selezionati prima dell’avvio del motore e riaperti dopo l’unione, ricerca di “200 KB” fino al download, conversioni nelle due direzioni, preferenza per l’elenco, cambio di larghezza e visibilità dei comandi contestuali.
 
 - [Scanner](../tests/browser/scanner.spec.mjs) con [ritaglio a mano e da tastiera](../tests/browser/scanner-crop.spec.mjs), [rilevamento e rettifica](../tests/browser/scanner-engine.spec.mjs), [due foto sintetiche](../tests/browser/scanner-demo.spec.mjs), orientamento EXIF, annullamento, recupero, rotazione, salvataggio, OCR e cronologia. Un [controllo separato](../scripts/check-offline-scanner.mjs) riapre il PDF salvato offline.
 - [Apertura con password](../tests/browser/password-open.spec.mjs), [protezione di dieci PDF](../tests/browser/protect-export.spec.mjs), annullamento, riprotezione di una selezione ruotata e riapertura. Il controllo di [aggiornamento offline](../scripts/check-offline-protection.mjs) comprende l’intero ciclo di protezione e il confronto delle 168 mappe di caratteri con i file di origine.
@@ -19,7 +21,7 @@ La versione 2.11.0 comprende **1.074 verifiche** distribuite in sei configurazio
 - [Compressione a un peso massimo](../tests/browser/compression-target.spec.mjs). Confronto delle due pagine, recupero degli stili dopo due errori HTTP 503, conferma prima di un download in chiaro, rifiuto di firme digitali, interruzione, rotazione e annullamento. La prova [senza rete](../scripts/check-offline-compression.mjs) riapre il PDF scaricato e misura i byte.
 - Esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - [Cronologia](../tests/browser/history.spec.mjs), confronto di versioni e di [due PDF](../tests/browser/comparison-files.spec.mjs), download di una copia precedente, gestione di pagine assenti e controllo di un importo cambiato di una cifra nei due report.
-- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 37 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
+- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 40 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
 - Esportazione dal menu accanto a **Scarica PDF** con mouse e tastiera. I test riaprono documenti Word, Excel e PowerPoint, controllano testo coperto, dati, caratteri caricati in ritardo, rotazioni e interruzioni. [Prova con applicazioni native](OFFICE.md).
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
 - [Pagine miste](../tests/browser/ocr-mixed.spec.mjs) e [revisione guidata](../tests/browser/ocr-review.spec.mjs). Due correzioni su pagine diverse, salto, annullamento, ripresa della ricerca e controllo del testo del PDF riaperto.

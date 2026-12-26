@@ -20,8 +20,9 @@ The suite runs Chromium, Firefox and WebKit at desktop (1440×1050) and mobile
 because Playwright does not support Firefox's mobile emulation option. This is not
 physical-device testing and the WebKit runtime is not the Safari application.
 
-The 179 cases run in six configurations for a total of 1,074 checks. Covered journeys include
+The 183 cases run in six configurations for a total of 1,098 checks. Covered journeys include
 
+- Direct PDF selection during startup, search with a file size, conversion direction, list preference and contextual actions above the fold.
 - Search and highlighting for OCR amounts, including decimal separators split by spaces.
 - Scanning, automatic corners, touch and keyboard crop adjustments, EXIF orientation, preview, export, recovery and OCR hand-off.
 - Password entry, permission checks, rollback on cancellation and guarded export.
@@ -33,7 +34,7 @@ The 179 cases run in six configurations for a total of 1,074 checks. Covered jou
 - Shared demo links with tracking parameters and standalone batch examples.
 - History navigation, downloads of older revisions, branching and discarding history.
 - Visual and textual comparison of two PDFs and printable HTML reports.
-- Keyboard navigation and editor focus. The separate Chromium accessibility audit checks 111 views using axe-core.
+- Keyboard navigation and editor focus. The separate Chromium accessibility audit checks 120 views using axe-core.
 - Word, Excel and PowerPoint imports and exports, headers and page fields, print areas, charts, reordered files, excluded pages and merged PDF contents.
 - Mixed pages with existing text, multi-page corrections, undo, TXT, PDF and resumed search.
 - Thumbnail recycling on short documents, cancellation and very tall receipt pages.
