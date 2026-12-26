@@ -1,5 +1,10 @@
 # Cronologia delle versioni
 
+## 2.2.1 · 26 dicembre 2026
+
+- Attesa delle librerie e degli stili che diventano disponibili in ritardo. Se il caricamento fallisce, **Riprova** mantiene il link di partenza.
+- Aggiornamento dell’HTML anche per un link già visitato. Il sito può aprire la versione installata offline o in caso di errore temporaneo del server.
+
 ## 2.2.0 · 26 dicembre 2026
 
 - Esportazione locale in Word con layout modificabile, paragrafi e tabelle o pagine come immagini.

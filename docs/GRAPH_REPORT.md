@@ -99,11 +99,11 @@ test, script di build, CSS, pagine HTML e documentazione.
 | Misura | Valore |
 | --- | ---: |
 | File di codice | 35 |
-| Nodi | 444 |
-| Relazioni | 1.304 |
-| Relazioni estratte | 1.138 |
-| Relazioni inferite | 166 |
-| Comunità nell’ultima esecuzione | 23 |
+| Nodi | 447 |
+| Relazioni | 1.315 |
+| Relazioni estratte | 1.146 |
+| Relazioni inferite | 169 |
+| Comunità nell’ultima esecuzione | 20 |
 
 I simboli con più collegamenti sono `downloadBlob()` (73), `getPdfFiles()`
 (69), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).

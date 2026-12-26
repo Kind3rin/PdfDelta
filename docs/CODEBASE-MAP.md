@@ -292,9 +292,16 @@ dal registro locale per utente, quando lo storage è disponibile.
 in `dist/site`. Pagine, manifest, icone di installazione e `sw.js` restano
 alla radice. Il percorso `assets-<hash>/` raccoglie stili, moduli, immagini
 e librerie della stessa build. I vecchi service worker non conoscono quei
-percorsi e li lasciano caricare dalla rete. Per i link con parametri il
-nuovo worker usa la rete, ripiegando sulla pagina senza parametri in cache
-se manca la connessione. La barra degli indirizzi conserva il link originale.
+percorsi e li lasciano caricare dalla rete. Il worker cerca in rete il documento HTML aggiornato a ogni navigazione
+interna al sito, anche se il browser ha già aperto lo stesso link con parametri.
+Se la rete manca o l’hosting risponde con un errore 5xx, recupera la pagina
+senza parametri dalla cache dell’app. L’indirizzo originale resta nella barra.
+
+Il modulo di avvio verifica le tre librerie globali e le regole dei sei fogli
+di stile locali. Una risorsa ancora in arrivo al momento del controllo può
+completarsi fino a 900 ms dopo l’evento `load`. Se le dipendenze sono pronte
+si parte subito. Il [test di avvio](../tests/browser/startup.spec.mjs)
+ritarda la disponibilità delle risorse e simula anche un CSS irraggiungibile.
 
 Il service worker installa 260 URL, inclusi i sei moduli Office, l’interfaccia OCR
 e gli stili per ricerca, OCR, oscuramento e automazioni. Il worker Tesseract,

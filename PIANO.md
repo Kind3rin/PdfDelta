@@ -1,5 +1,17 @@
 # PdfDelta — piano di prodotto
 
+## 2.2.1 · Affidabilità del primo accesso
+
+Su Vercel una prova con WebKit mobile ha mostrato il messaggio di errore
+anche con risposte HTTP 200. La traccia non identifica con certezza quale
+risorsa fosse in ritardo. Su GitHub Pages la riapertura dello stesso URL
+con parametri poteva restituire la versione precedente dalla cache HTTP.
+
+La [prova di regressione](tests/browser/startup.spec.mjs) copre risorse
+ancora in arrivo e fogli di stile mancanti. Prima della correzione entrambi
+i casi fallivano su WebKit. Il service worker richiede l’HTML alla rete
+senza riusare la cache HTTP e conserva il recupero offline.
+
 ## 2.2.0 · Dal PDF ai documenti modificabili
 
 L’esportazione [Word, Excel e PowerPoint](docs/OFFICE.md) funziona nel browser.

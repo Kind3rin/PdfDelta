@@ -1,15 +1,16 @@
 # Verifica dei flussi nel browser
 
-La versione 2.2.0 comprende **360 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.2.1 comprende **372 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 60 casi | 60 casi |
-| Firefox | 60 casi | 60 casi |
-| WebKit | 60 casi | 60 casi |
+| Chromium | 62 casi | 62 casi |
+| Firefox | 62 casi | 62 casi |
+| WebKit | 62 casi | 62 casi |
 
 ## Cosa viene controllato
 
+- [Avvio con risorse ritardate](../tests/browser/startup.spec.mjs) e ripresa dopo un errore di rete sui CSS con lo stesso indirizzo.
 - Otto esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - Esportazione dal menu accanto a **Scarica PDF** con mouse e tastiera. I test riaprono documenti Word, Excel e PowerPoint, controllano testo coperto, dati, rotazioni e interruzioni. [Prova con applicazioni native](OFFICE.md).
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
