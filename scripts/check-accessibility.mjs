@@ -1,0 +1,111 @@
+// Automated checks on the local site. Gradient contrast, reading order and
+// actual assistive technology interactions still need manual verification.
+import { fileURLToPath } from 'node:url';
+import verification from '../verify-local.js';
+
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= fileURLToPath(new URL('../dist/playwright-browsers', import.meta.url));
+const { chromium } = await import('@playwright/test');
+const axe = fileURLToPath(import.meta.resolve('axe-core/axe.min.js'));
+const { server, origin } = await verification.startStaticServer();
+const review = new Set();
+let failures = 0, checks = 0;
+
+async function inspect(page, screen) {
+  const label = `${page.viewportSize().width}px · ${screen}`;
+  const { violations, incomplete, overflow } = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const report = await window.axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
+      resultTypes: ['violations', 'incomplete'],
+    });
+    const summarize = rule => ({
+      id: rule.id,
+      targets: rule.nodes.map(node => node.target.join(' ')),
+      message: rule.nodes[0]?.failureSummary,
+    });
+    return {
+      violations: report.violations.map(summarize),
+      incomplete: report.incomplete.map(summarize),
+      overflow: Math.max(document.documentElement.scrollWidth - window.innerWidth,
+        ...[...document.querySelectorAll('dialog[open]')].map(dialog => dialog.scrollWidth - dialog.clientWidth)),
+    };
+  });
+  checks++;
+  console.log(`${label} · violazioni ${violations.length} · verifiche manuali ${incomplete.length}`);
+  for (const { id, targets, message } of violations) {
+    failures++;
+    console.error(`  ${id} (${targets.length}) · ${targets.slice(0, 5).join(', ')}\n  ${message}`);
+  }
+  for (const { id, targets } of incomplete) {
+    const sample = targets.slice(0, 5).join(', ') + (targets.length > 5 ? '…' : '');
+    review.add(`${screen} · ${id} (${targets.length}) · ${sample}`);
+  }
+  if (overflow > 0) {
+    failures++;
+    console.error(`  La pagina o una finestra di dialogo presenta uno scorrimento orizzontale di ${overflow}px`);
+  }
+}
+
+async function checkViewport(browser, width, height) {
+  const page = await browser.newPage({
+    viewport: { width, height }, hasTouch: width < 800, isMobile: width < 800,
+    locale: 'it-IT', reducedMotion: 'reduce', serviceWorkers: 'block',
+  });
+  page.on('pageerror', error => { failures++; console.error(error); });
+  await page.addInitScript({ path: axe });
+  async function load(path) {
+    await page.goto(origin + path);
+    await page.locator('#visualWorkspace[data-flow="ready"]').waitFor({ state: 'attached' });
+    await page.locator('.account-open').waitFor();
+  }
+  await load('/');
+  await inspect(page, 'Home chiara');
+  await page.locator('#themeToggle').click();
+  await page.locator('html[data-theme="dark"]').waitFor();
+  await page.locator('#seeAll').click();
+  await inspect(page, 'Catalogo scuro');
+  await page.locator('[data-home-tool="merge"]').click();
+  await page.locator('#flowOpen').waitFor();
+  await inspect(page, 'Documento vuoto');
+  await load('/?demo=proposta');
+  await page.locator('#wsExport:enabled').waitFor();
+  await inspect(page, 'Documento di esempio');
+  await page.locator('#flowAllTools').click();
+  await page.locator('#toolSearch').waitFor();
+  await inspect(page, 'Scelta strumento');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-flow-tool="compress-scan"]').click();
+  await page.locator('#runTool:enabled').waitFor();
+  await inspect(page, 'Compressione');
+  await load('/?demo=firma');
+  await page.locator('#editorPageInfo', { hasText: '1 / 3' }).waitFor();
+  await inspect(page, 'Editor');
+  await load('/?demo=confronto');
+  await page.locator('#wsPreview #wsCompareSlider').waitFor();
+  await inspect(page, 'Confronto');
+  await page.locator('[data-compare="text"]').click();
+  await page.locator('#wsTextChanges').waitFor();
+  await inspect(page, 'Confronto del testo');
+  await page.keyboard.press('Escape');
+  await page.locator('#wsHistory').click();
+  await page.locator('#versionPaper canvas').waitFor();
+  await inspect(page, 'Cronologia');
+  await page.locator('#versionsClear').click();
+  await page.locator('#versionsConfirm').waitFor();
+  await inspect(page, 'Conferma rimozione versioni');
+  await page.close();
+}
+
+let browser;
+try {
+  browser = await chromium.launch();
+  for (const [width, height] of [[1440, 940], [390, 844], [320, 640]]) {
+    await checkViewport(browser, width, height);
+  }
+  for (const item of review) console.log('Verifica manuale · ' + item);
+  console.log(`${checks} schermate analizzate in Chromium · ${failures} errori`);
+  if (failures) process.exitCode = 1;
+} finally {
+  await browser?.close();
+  server.close();
+}
