@@ -17,6 +17,7 @@ export async function checkOfflineProtection(page, base) {
   await page.locator('#wsFiles').setInputFiles({ name: 'Copia.pdf', mimeType: 'application/pdf', buffer });
   await page.fill('#passwordInput', password);
   await page.tap('#passwordConfirm');
+  await page.tap('#studioPages');
   await page.waitForSelector('#wsExport:enabled');
   assert.equal(await page.locator('[data-page]').count(), 3);
   await page.tap('#wsExport');

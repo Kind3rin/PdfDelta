@@ -103,6 +103,7 @@ async function check(browser) {
   }
 
   await page.locator('#homeDemo').tap();
+  await page.locator('#studioPages').tap();
   await expect(page.locator('[data-page]')).toHaveCount(3);
   await expect(page.locator('#wsExport')).toBeEnabled();
   const downloading = page.waitForEvent('download');

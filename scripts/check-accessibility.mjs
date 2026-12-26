@@ -78,6 +78,7 @@ async function checkViewport(browser, width, height) {
     await page.locator('#demoWait').waitFor();
     await inspect(page, 'Apertura dell’esempio');
     releaseReader();
+    await page.locator('#studioPages').click();
     await page.locator('#wsExport:enabled').waitFor();
   } finally { release(); releaseReader(); }
   await page.unrouteAll({ behavior: 'wait' });
@@ -169,6 +170,9 @@ async function checkViewport(browser, width, height) {
   await page.locator('#wsMerge li').first().waitFor();
   await inspect(page, 'Ordine dei PDF');
   await load('/?demo=proposta');
+  await page.locator('#studioSheet[aria-busy="false"]').waitFor();
+  await inspect(page, 'Pagina aperta nello studio');
+  await page.locator('#studioPages').click();
   await page.locator('#wsExport:enabled').waitFor();
   await inspect(page, 'Documento di esempio');
   const firstPage = page.locator('[data-page]').first();

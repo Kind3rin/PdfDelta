@@ -59,6 +59,8 @@ async function main() {
       document.querySelector('.home-nav').click();
       $('homeSearch').value = ''; $('homeSearch').dispatchEvent(new Event('input'));
       $('homeDemo').click();
+      await until(() => $('studioPages')?.getClientRects().length && !$('studioPages').disabled);
+      $('studioPages').click();
       await until(() => document.querySelectorAll('[data-page]').length === 3 && !$('wsExport').disabled);
       document.querySelector('[data-page]').click();
       document.querySelector('[data-edit="rotate"]').click();
@@ -172,6 +174,8 @@ async function main() {
       };
       const files = new DataTransfer(); files.items.add(new File([initialRichBytes], 'rich.pdf', { type: 'application/pdf' }));
       $('wsFiles').files = files.files; $('wsFiles').dispatchEvent(new Event('change'));
+      await until(() => $('studioPages')?.getClientRects().length && !$('studioPages').disabled);
+      $('studioPages').click();
       await until(() => document.querySelectorAll('[data-page]').length === 1 && !$('wsExport').disabled);
       $('flowAllTools').click(); document.querySelector('[data-tool="set-metadata"]').click();
       document.querySelector('[data-option="title"]').value = 'Titolo conservato';
@@ -532,7 +536,11 @@ async function main() {
       const { theme, favorites } = preferences.getPreferences();
       if (theme !== 'light' || favorites.length || localStorage.length || sessionStorage.length) throw new Error('Unexpected preferences on offline reload');
       document.getElementById('wsDemo').click();
+      const pages = document.getElementById('studioPages');
+      while (!pages.getClientRects().length || pages.disabled) { if (Date.now() > end) throw new Error('Offline studio failed'); await new Promise(r => setTimeout(r, 50)); }
+      pages.click();
       while (document.querySelectorAll('[data-page]').length !== 3 || document.getElementById('wsExport').disabled) { if (Date.now() > end) throw new Error('Offline PDF failed'); await new Promise(r => setTimeout(r, 50)); }
+      if (!document.querySelector('[data-page]')?.getClientRects().length) throw new Error('Offline PDF grid unavailable');
     })()`);
     if (errors.length || external.length) throw new Error(JSON.stringify({ errors, external }));
     console.log(JSON.stringify({ ok: true, ...result, offline: true, external, errors }));
