@@ -6,14 +6,14 @@
 
 [![Studio di PdfDelta con la pagina aperta, le miniature e i comandi di modifica](docs/studio-desktop-v3.jpg)](https://pdfdelta.vercel.app/?demo=proposta)
 
-## Dal file al risultato con Studio 3.0
+## Dal file al risultato con Studio 3.1
 
 - **Vuoi compilare o firmare?** Apri un PDF o trascinalo nella pagina. Nello Studio puoi inserire un testo, evidenziare un passaggio, disegnare o firmare direttamente sul foglio.
 - **Devi riordinare il documento?** Scegli **Pagine** e seleziona le miniature da spostare o estrarre. **Modifica pagina** riporta allo Studio senza riaprire il file.
 - **Hai un limite per l’allegato?** Premi `/`, scrivi **200 KB** e premi Invio. Scegli il PDF e controlla il risultato. La ricerca funziona anche con frasi come “PDF troppo pesante” o “da Word a PDF”.
 - **Vuoi esplorare?** Apri gli strumenti o cerca dal catalogo. Le stelle raccolgono i preferiti nella scheda corrente. Ricaricando la pagina si azzerano preferiti, tema e scelta tra griglia ed elenco.
 
-Questa guida descrive i sorgenti della 3.0. I link pubblici aprono la versione disponibile sul sito.
+Questa guida descrive i sorgenti della 3.1. I link pubblici aprono la versione disponibile sul sito.
 
 <p>
   <a href="https://pdfdelta.vercel.app/"><img src="docs/studio-mobile.jpg" width="32%" alt="Ricerca, scanner e strumenti su schermo stretto"></a>
@@ -22,6 +22,14 @@ Questa guida descrive i sorgenti della 3.0. I link pubblici aprono la versione d
 </p>
 
 ## Provalo in un minuto
+
+**[Crea un modulo compilabile](https://pdfdelta.vercel.app/?demo=modulo)**. La [demo locale](http://127.0.0.1:4173/?demo=modulo) prepara una scheda di iscrizione con quattro campi.
+
+1. Scegli **Compila**, inserisci un nome e un’email di fantasia, scegli una sessione e spunta la casella del programma. **Applica valori** aggiorna il foglio. **Annulla** ripristina le risposte precedenti in un solo passaggio.
+2. Per aggiungere una domanda scegli **Campi**, oppure tocca il punto sul foglio e scegli **Campo**. Puoi creare una riga di testo, una casella o un elenco. Trascina il campo per posizionarlo. Sullo schermo tattile puoi ingrandire la zona con due dita o un doppio tocco.
+3. Scarica la scheda, anche vuota, e aprila in un lettore PDF compatibile con i moduli AcroForm. Chi la riceve può cambiare le risposte. La scheda non invia dati.
+
+**Compila** gestisce i campi aggiunti nello Studio durante la sessione, inclusi quelli della demo. Per modificare i valori di un modulo già presente nel PDF di partenza usa un lettore compatibile. Le risposte salvate rimangono nel file che condividi.
 
 **[Firma una proposta di progetto](https://pdfdelta.vercel.app/?demo=proposta)**. Per provare lo Studio dai sorgenti usa [lo stesso esempio sul server locale](http://127.0.0.1:4173/?demo=proposta) dopo [l’avvio](#sviluppo-locale). La proposta di tre pagine viene creata nel browser.
 

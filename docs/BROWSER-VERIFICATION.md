@@ -1,6 +1,6 @@
 # Verifica dei flussi nel browser
 
-## Percorso di verifica dello Studio 3.0
+## Percorso di verifica dello Studio 3.1
 
 Per ripetere la prova usare una proposta sintetica con `?demo=proposta`.
 Controllare separatamente il risultato visibile, i byte del download e la
@@ -15,6 +15,21 @@ riapertura del PDF. I passaggi seguenti definiscono la verifica da eseguire.
 | Strumenti | Aprire il catalogo dallo Studio. Applicare uno strumento e verificare che riutilizzi le pagine modificate. |
 | Esportazione | Riaprire il file, confrontare numero, ordine e rotazione delle pagine, testo estraibile, segni grafici e riferimenti visivi. |
 
+Con `?demo=modulo` provare **Compila** senza nome e verificare che il
+focus torni al campo obbligatorio. Compilare i quattro campi, applicare i
+valori e annullare in un solo passaggio. Duplicare la pagina, cambiare una
+sola risposta e controllare in un lettore AcroForm che le due copie si
+possano compilare separatamente. La demo crea i campi nella scheda corrente.
+Un PDF riaperto dal disco può contenere campi preesistenti, esclusi da
+**Compila**. La [prova automatica](../tests/browser/studio-fields.spec.mjs)
+modifica la copia con pdf-lib e ricontrolla i valori con PDF.js.
+
+Le [prove di zoom](../tests/browser/studio-touch.spec.mjs) controllano
+il punto di riferimento dopo l’ingrandimento e il ritorno alla pagina
+intera. Il gesto a due dita usa eventi inviati tramite il protocollo di
+debug di Chromium nel profilo mobile. Sui telefoni fisici restano da
+verificare la precisione del tocco e i conflitti con i gesti del browser.
+
 Per separare le cause di un problema, i [controlli del modello](../verify-model.test.mjs)
 esaminano trasformazioni e cronologia. Le [prove dello Studio](../tests/browser/studio-sheet.spec.mjs)
 coprono l’inserimento della firma sulla proposta, l’esportazione di un PDF
@@ -25,7 +40,9 @@ distinguono la pagina nello Studio dalla selezione nella griglia.
 
 ## Configurazioni
 
-Come riferimento storico la versione 2.12.1 comprendeva **1.104 casi** nelle sei configurazioni indicate. Per elencare i casi presenti nel checkout corrente usare `npm run test:browsers -- --list`. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+Per la **3.0.0** la CI ha superato 191 casi in ciascuno dei sei profili, **1.146 esecuzioni**. Sono riuscite anche le prove di separazione tra schede e aggiornamento dalla cache 2.12.1. Il controllo dei siti pubblicati ha verificato 82 risultati per ciascun host, Vercel e GitHub Pages.
+
+Per elencare i casi presenti nel checkout corrente usare `npm run test:browsers -- --list`. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |

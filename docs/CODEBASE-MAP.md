@@ -1,4 +1,4 @@
-# PdfDelta 3.0.0 · Mappa del codice
+# PdfDelta 3.1.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -59,6 +59,10 @@ in 2 MB» porta invece allo strumento di divisione.
 | [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
 | [studio.mjs](../studio.mjs) | Apertura della pagina singola, navigazione, comandi condivisi e passaggio alla griglia |
 | [studio-sheet.mjs](../studio-sheet.mjs) | Rendering della pagina attiva, zoom, selezione, testo, disegno, evidenziatore e inserimento firme |
+| [studio-touch.mjs](../studio-touch.mjs) | Zoom con pulsanti, doppio tocco o due dita e mantenimento del punto di riferimento |
+| [studio-fields.mjs](../studio-fields.mjs) | Impostazioni dei campi nuovi e compilazione delle risposte della sessione |
+| [studio-form-writer.mjs](../studio-form-writer.mjs) | Validazione, anteprima e creazione dei campi AcroForm durante il salvataggio |
+| [studio-demo.mjs](../studio-demo.mjs) | Pagina di iscrizione e quattro campi di esempio per `?demo=modulo` |
 | [studio-signature.mjs](../studio-signature.mjs) | Firma disegnata o digitata, colore, ritaglio PNG e destinazione |
 | [studio-marks.mjs](../studio-marks.mjs) | Validazione, coordinate, anteprima, testo per la ricerca e scrittura delle aggiunte nel PDF |
 | [studio-icons.mjs](../studio-icons.mjs) | Simboli locali dello Studio e accesso alle icone comuni |
@@ -166,6 +170,8 @@ di ogni controllo e `leave()` lo rimette al suo posto.
 | **Pagine** · `#studioPages` | Termina la modifica corrente e porta il focus alla miniatura della pagina nella griglia. |
 | **Modifica pagina** · `#studioOpen` | Torna alla pagina singola. Se la griglia contiene una selezione viene usata la prima pagina selezionata. |
 | **Strumenti** · `#studioTools` | Richiama il selettore già collegato a `#flowAllTools`. |
+| **Campi** · `#studioFields` | Apre `configureField()`. `freeRow()` cerca spazio tra gli altri campi. Con **Campo** nel menu sulla pagina si sceglie direttamente il punto di inserimento. |
+| **Compila** · `#studioFill` | Apre `fillFields()` se ci sono nuovi campi della sessione. `studioValues()` registra tutte le risposte modificate in un unico stato della cronologia. |
 
 `createSheet()` disegna la pagina e le aggiunte su livelli separati.
 `studioMark()` convalida gli elementi prima di passarli a `PageHistory.mark()`.
@@ -173,6 +179,19 @@ Ogni versione può condividere con le altre gli elementi immutabili delle
 pagine rimaste uguali. Modificare una pagina duplicata sostituisce l’elenco
 delle aggiunte sulla sola copia. Le miniature controllano anche questo
 elenco per decidere quando aggiornare il disegno.
+
+Il modulo di esempio separa il PDF di base dalle definizioni dei campi.
+Lo Studio può modificare i campi creati nella sessione. I campi già
+presenti nella sorgente restano fuori da **Compila**. Al salvataggio
+`createFormWriter()` evita nomi in conflitto con le sorgenti e assegna
+un campo indipendente a ogni copia. Il testo su una riga ammette fino a
+500 caratteri latini compatibili. Gli elenchi prevedono da 2 a 100 voci.
+Il generatore rifiuta l’aggiunta di campi a un modulo XFA.
+
+Con due dita `initStudioTouch()` interrompe il tratto in corso e conserva
+il punto del PDF sotto il centro del gesto. Il ridimensionamento durante
+il movimento usa il CSS. Il rilascio richiede un nuovo rendering, senza
+creare uno stato nella cronologia.
 
 ### Miniature e cronologia
 
@@ -408,8 +427,8 @@ immagini locali, annullamento, avvisi e un limite di 500 pagine per PDF.
 
 | Sorgente | Come viene ricostruita la pagina |
 | --- | --- |
-| [DOCX](../import-docx.mjs) | Paragrafi, elenchi, tabelle e immagini compatibili. [Intestazioni e piè di pagina](../import-docx-headers.mjs) seguono le sezioni, con varianti per prima pagina e pagine pari. I campi di numerazione usano le pagine risultanti. [Prove e limiti](IMPORT-DOCX.md). |
-| [XLSX](../import-xlsx.mjs) | Fogli visibili in A4. Il lettore rispetta le [aree di stampa](../import-xlsx-print.mjs) o, su richiesta, tutte le celle visibili. Le formule usano solo i risultati memorizzati. [Prove e limiti](IMPORT-XLSX.md). |
+| [DOCX](../import-docx.mjs) | Paragrafi, elenchi e immagini. Le tabelle mantengono le altezze minime e ripetono le righe iniziali marcate come intestazione. [Intestazioni e piè di pagina](../import-docx-headers.mjs) seguono le sezioni e la paginazione. [Prove e limiti](IMPORT-DOCX.md). |
+| [XLSX](../import-xlsx.mjs) | Fogli visibili nel formato di carta supportato, A4 in assenza di indicazioni. Il lettore applica le interruzioni manuali alle [aree di stampa](../import-xlsx-print.mjs) o a tutte le celle visibili. Le formule usano solo i risultati memorizzati. [Prove e limiti](OFFICE.md#tabelle-su-più-pagine). |
 | [PPTX](../import-pptx.mjs) | Diapositive visibili con testo, forme, immagini e tabelle. [Grafici vettoriali](../import-pptx-chart.mjs) a colonne, barre, linee o torta dai dati salvati nel grafico. Restano esclusi animazioni, SmartArt e grafici complessi. [Prove e limiti](IMPORT-PPTX.md). |
 
 [Interfaccia di importazione](../tests/browser/office-import.spec.mjs) ·
@@ -661,7 +680,7 @@ senza parametri dalla cache dell’app. L’indirizzo originale resta nella barr
 
 Dopo la comparsa del catalogo, `prepare()` avvia in parallelo il caricamento
 del workspace, del coordinatore e delle risorse di `#engineResources`.
-Il modello HTML elenca 15 CSS e tre librerie locali, pdf-lib, JSZip e
+Il modello HTML elenca 17 CSS e tre librerie locali, pdf-lib, JSZip e
 qrcode. Il workspace importa PDF.js tramite `pdf-engine.mjs`. L’importazione
 di `app.js` attende la disponibilità delle tre librerie perché il modulo
 usa subito i costruttori di pdf-lib. L’avvio evita `modulepreload` perché
@@ -680,7 +699,7 @@ risorse del workspace, **Riprova** mantiene il catalogo e l’azione in
 attesa. Per un import di modulo fallito occorre ricaricare la pagina e,
 se necessario, scegliere di nuovo i file. Il link conserva i parametri.
 
-Il manifesto del service worker prevede **150 URL** per l’installazione della build. Per i file sotto
+Il manifesto del service worker prevede **156 URL** per l’installazione della build. Per i file sotto
 `assets-<hash>/`, [Vercel](../vercel.json) e [Cloudflare Pages](../_headers)
 specificano `Cache-Control: no-cache`. Il browser deve convalidare la
 risposta prima di riutilizzarla dalla cache HTTP. Così, se il primo
@@ -698,7 +717,7 @@ Il file `cmaps.bin`
 raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
 dei singoli file `.bcmap` estraendo gli intervalli indicati dal manifesto
 delle dimensioni. I file individuali rimangono disponibili nella build
-e vengono installati separatamente in sviluppo, per un totale di 317 URL.
+e vengono installati separatamente in sviluppo, per un totale di 323 URL.
 Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
@@ -739,6 +758,9 @@ sul sito pubblicato restano distinti dai test locali.
   frasi, direzioni delle conversioni, refusi e rispetto della categoria.
   Le [prove dello Studio](../tests/browser/studio-sheet.spec.mjs) seguono
   il documento dalla modifica sulla pagina al PDF scaricato.
+  I [casi sui moduli](../tests/browser/studio-fields.spec.mjs) riaprono
+  i campi con pdf-lib e PDF.js. Le [prove dei gesti](../tests/browser/studio-touch.spec.mjs)
+  distinguono il doppio tocco dal gesto a due dita simulato in Chromium.
   I [test di catalogo e workspace](../tests/browser/studio.spec.mjs)
   verificano anche l’ordine dei PDF uniti dopo la scelta anticipata
   dei file e il peso della copia scaricata cercando «riduci a 200 KB».
@@ -788,7 +810,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 3.0 con **36 componenti, 38 collegamenti, 5 viste guidate
+logici della 3.1 con **36 componenti, 38 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.
@@ -805,7 +827,7 @@ contenuti aggiornati dal JSON e font di sistema. Generare eventuali prove
 di rendering in un file separato. La CLI segnala che l’interfaccia del
 visualizzatore ha una traduzione italiana parziale.
 
-La vista guidata **Firma e pagine** segue il percorso dal catalogo
+La vista guidata **Moduli e firma** segue il percorso dalla compilazione
 alla copia scaricata. Il visualizzatore usa i caratteri del sistema e
 mantiene la scelta del tema e del movimento nella pagina corrente.
 La validazione della struttura del diagramma è separata dai controlli

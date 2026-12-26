@@ -1,13 +1,13 @@
-# PdfDelta 3.0.0 · Dipendenze del browser
+# PdfDelta 3.1.0 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Analisi del 26 dicembre 2026 sui sorgenti della 3.0.0.
-Dai **76 moduli applicativi** elencati in [sw.js](../sw.js) risultano
-**154 coppie di moduli collegate**. Il conteggio per tipo comprende 121
-dipendenze statiche, 33 chiamate a `import()` e due avvii di worker qpdf.
+Analisi del 26 dicembre 2026 sui sorgenti della 3.1.0.
+Dai **80 moduli applicativi** elencati in [sw.js](../sw.js) risultano
+**161 coppie di moduli collegate**. Il conteggio per tipo comprende 127
+dipendenze statiche, 34 chiamate a `import()` e due avvii di worker qpdf.
 Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
 senza cicli. La raggiungibilità comprende anche gli strumenti caricati
 su richiesta.
@@ -34,15 +34,17 @@ su richiesta.
 | `office-xlsx` | `office-tables`, `tool-progress` | — |
 | `office-pptx` | `tool-progress` | — |
 | `studio` | `studio-icons`, `studio-sheet` | — |
-| `studio-sheet` | `pdf-engine`, `studio-marks`, `studio-signature`, `studio-icons` | — |
+| `studio-sheet` | `pdf-engine`, `studio-marks`, `studio-signature`, `studio-icons`, `studio-fields`, `studio-touch` | — |
+| `studio-fields` | `studio-icons`, `studio-marks` | — |
+| `studio-marks` | `studio-form-writer` | — |
 | `studio-icons` | `icons` | — |
 | `studio-signature` | `icons` | — |
-| `workspace` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo`, `workspace-history`, `studio-marks` | `password-dialog`, `pdf-protect-worker`, `compression-demo`, `ocr-document` |
+| `workspace` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo`, `workspace-history`, `studio-marks` | `password-dialog`, `pdf-protect-worker`, `studio-demo`, `compression-demo`, `ocr-document` |
 | `workspace-reader` | `pdf-engine`, `icons`, `studio-marks`, `workspace-comparison` | — |
 | `workspace-history` | `pdf-engine`, `icons`, `studio-marks` | — |
 | `workspace-comparison` | `comparison-pixels`, `pdf-engine`, `icons`, `comparison-text`, `studio-marks` | — |
 | `comparison-report` | `pdf-engine`, `comparison-pixels`, `comparison-text` | — |
-| `workspace-flow` | `studio`, `stationery`, `home`, `workspace-merge`, `icons`, `tool-catalog` | `pdf-protect-worker`, `compression-dialog`, `protect-export` in due punti, `scanner`, `office-dialog`, `workflow`, `split`, `redaction`, `ocr` |
+| `workspace-flow` | `studio-demo`, `studio`, `stationery`, `home`, `workspace-merge`, `icons`, `tool-catalog` | `pdf-protect-worker`, `compression-dialog`, `protect-export` in due punti, `scanner`, `office-dialog`, `workflow`, `split`, `redaction`, `ocr` |
 | `workspace-merge` | `icons` | — |
 | `scanner` | `icons`, `scanner-crop`, `scanner-engine`, `scanner-files` | `scanner-demo` |
 | `scanner-crop` | `scanner-engine` | — |
@@ -69,7 +71,7 @@ I nomi senza estensione indicano file `.mjs`. La tabella mostra solo le
 sorgenti con collegamenti interni. Node legge gli import statici con
 `vm.SourceTextModule`. Il controllo aggiunge gli `import()` con percorso
 letterale e gli avvii dei worker, verifica le destinazioni nella cache e
-percorre il grafo a partire da `bootstrap.mjs`. Le 156 occorrenze includono
+percorre il grafo a partire da `bootstrap.mjs`. Le 163 occorrenze includono
 due coppie ripetute. Il coordinatore carica `protect-export` in due flussi
 e `pdf-protect` usa lo stesso modulo per il controllo delle firme e il worker.
 
@@ -110,6 +112,15 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
   per la copia finale. Lettore, confronto e cronologia importano lo stesso modulo.
   La firma di [studio-signature.mjs](../studio-signature.mjs) è un PNG
   generato sul dispositivo.
+- **Moduli.** [studio-demo.mjs](../studio-demo.mjs) fornisce il PDF e le
+  definizioni iniziali dell’esempio. [studio-fields.mjs](../studio-fields.mjs)
+  prepara i valori dei campi della sessione. `workspace.studioValues()`
+  applica tutte le risposte in una singola voce della cronologia.
+  [studio-form-writer.mjs](../studio-form-writer.mjs) condivide validazione,
+  disegno in anteprima e creazione dei campi AcroForm con `studio-marks`.
+- **Zoom.** [studio-touch.mjs](../studio-touch.mjs) riceve da `studio-sheet`
+  le funzioni per interrompere il tratto e ridisegnare la pagina. La variazione
+  di scala non modifica le coordinate delle aggiunte.
 - **Documento intero.** Se tutte le pagine di una sola sorgente sono
   ancora nell’ordine iniziale, `compose()` può riutilizzare il file
   invariato. In presenza di modifiche importa `assertUnsigned()` da
@@ -225,12 +236,12 @@ codice, da confrontare con l’installazione effettiva di ogni rilascio.
 | --- | ---: | --- |
 | `PAGES` | 3 | Radice, `index.html` e `privacy.html` |
 | `STATIC` | 3 | Manifesto e due icone di installazione |
-| `BUNDLE` | 311 | 203 risorse PDF.js e 108 voci esplicite, inclusi i 76 moduli, 18 CSS e qpdf |
-| `ASSETS` | **317** | URL distinti dell’app, installati singolarmente in sviluppo |
-| `INSTALL_ASSETS` nella build | **150** | 149 URL comuni e un file contenente le 168 CMap di PDF.js |
-| `ASSET_URLS` | **322** | I 317 URL dell’app più cinque risorse OCR recuperabili su richiesta |
+| `BUNDLE` | 317 | 203 risorse PDF.js e 114 voci esplicite, inclusi gli 80 moduli, 20 CSS e qpdf |
+| `ASSETS` | **323** | URL distinti dell’app, installati singolarmente in sviluppo |
+| `INSTALL_ASSETS` nella build | **156** | 155 URL comuni e un file contenente le 168 CMap di PDF.js |
+| `ASSET_URLS` | **328** | I 323 URL dell’app più cinque risorse OCR recuperabili su richiesta |
 
-Il manifesto comprende i cinque moduli dello Studio, i due fogli
+Il manifesto comprende i nove moduli dello Studio, i quattro fogli
 di stile, il carattere Caveat per le firme digitate e le licenze di
 [Caveat](../vendor/fonts/OFL-Caveat.txt) e [Phosphor](../vendor/PHOSPHOR-LICENSE.txt).
 Comprende anche i moduli e i fogli di stile della compressione,
@@ -273,28 +284,29 @@ le richieste di una specifica sessione.
 ## Graphify
 
 Estrazione locale con `graphifyy==0.9.18` in modalità `--code-only` e
-raggruppamento `--no-label`. Il corpus include i 76 moduli della tabella,
+raggruppamento `--no-label`. Il corpus include gli 80 moduli della tabella,
 comprese le destinazioni, e `sw.js`. Restano esclusi librerie distribuite,
 test, script di build, CSS, pagine HTML e documentazione.
 
 | Misura | Valore |
 | --- | ---: |
-| File di codice | 77 |
-| Nodi | 865 |
-| Relazioni | 2.496 |
-| Relazioni estratte | 2.241 |
-| Relazioni inferite | 255 |
-| Comunità nell’ultima esecuzione | 39 |
+| File di codice | 81 |
+| Nodi | 895 |
+| Relazioni | 2.578 |
+| Relazioni estratte | 2.314 |
+| Relazioni inferite | 264 |
+| Comunità nell’ultima esecuzione | 38 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
 (68), `sanitizeFileName()` (57), `savePdfBytes()` (56), `zipOutputs()` e `icon()` (52 ciascuno).
 Per valutare una modifica ai download conviene verificare sia i gestori
 storici di `app.js` sia i salvataggi diretti in `workflow.mjs` e `ocr.mjs`.
 
-Le inferenze hanno confidenza media 0,67. Tra le ipotesi da verificare
-compare un collegamento tra `parseRanges()` di `app.js` e `start()` di
-`bootstrap.mjs`. Per una dipendenza tra file fa fede la tabella degli
-import. Per eventi e callback serve la lettura del sorgente.
+Le inferenze hanno confidenza media 0,67. Per esempio Graphify associa
+`createFormDemo()` a `color()` del lettore Word. Nella demo `color` è un
+parametro locale e il lettore Word rimane escluso dal percorso. Per una
+dipendenza tra file fa fede la tabella degli import. Per eventi e callback
+serve la lettura del sorgente.
 Il vecchio grafo del commit `c6911c9a`
 comprendeva anche strumenti di sviluppo e configurazione, quindi i conteggi
 dei due corpus non sono confrontabili.

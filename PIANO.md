@@ -1,5 +1,16 @@
 # PdfDelta — piano di prodotto
 
+## 3.1.0 · Moduli compilabili, zoom e tabelle Office
+
+Lo Studio crea campi di testo, caselle di spunta ed elenchi. La [scheda di iscrizione](README.md#provalo-in-un-minuto) usa lo stesso percorso di un documento aperto localmente. **Compila** raccoglie i nuovi campi della sessione e applica le risposte in un passaggio annullabile. Il PDF esportato contiene campi AcroForm modificabili dai lettori compatibili. Rimane fuori da questo flusso la modifica generica dei campi già presenti nel PDF sorgente.
+
+- [x] Verificare [tabelle Word e interruzioni Excel](docs/OFFICE.md#tabelle-su-più-pagine) sui PDF riaperti. Superati 19 casi in Chromium desktop e i quattro nuovi scenari nei sei profili Playwright, con documenti sintetici.
+- [x] Verificare il modello di pagina, comprese le rotazioni. Superati 82 test Node, di cui 27 sul [modello](verify-model.test.mjs).
+- [x] Verificare creazione, compilazione, duplicazione e annullamento dei campi. I [test dell’interfaccia](tests/browser/studio-fields.spec.mjs) hanno superato i sei profili Playwright e controllato i valori dei campi nel PDF scaricato.
+- [x] Controllare lo [zoom dello Studio](tests/browser/studio-touch.spec.mjs). Superate 18 esecuzioni su 18 in sei profili simulati. Il gesto a due dita è stato simulato solo in Chromium mobile.
+- [ ] Ripetere zoom, posizionamento e compilazione su telefoni fisici e con persone alla prima esperienza.
+- [ ] Confermare per la 3.1 accessibilità, integrazione continua, passaggio dalla cache precedente, funzionamento offline e risultati su entrambi i siti pubblicati.
+
 ## 3.0.0 · Modificare un PDF direttamente sulla pagina
 
 L’apertura di un PDF e l’esempio della [proposta di progetto](README.md#provalo-in-un-minuto) portano allo Studio. La pagina è il punto di partenza per aggiungere testo, evidenziare, disegnare e firmare. La griglia rimane disponibile per organizzare il documento e lavorare su una selezione. Dallo stesso documento si può aprire il catalogo degli 82 strumenti.
@@ -10,8 +21,10 @@ Su richiesta dell’utente, il prodotto non prevede più la registrazione o la s
 
 - [x] Aprire un PDF e l’esempio, inserire e spostare testo e firma, ruotare e duplicare la pagina. Confrontare anteprima, cronologia e file scaricato, anche su pagine ruotate o ritagliate.
 - [x] Passare più volte tra Studio, griglia e strumenti. Verificare che selezione, ordine e modifiche rimangano coerenti dopo annullamento, ripristino ed esportazione.
-- [ ] Controllare i flussi senza rete, la separazione fra schede e il ripristino dei valori iniziali alla ricarica. Riaprire un modello da JSON e verificare che non contenga dati del PDF.
-- [ ] Verificare tastiera e focus, schermi stretti, accessibilità, integrazione continua, aggiornamento della cache e versione effettivamente servita da entrambi gli host.
+- [x] Controllare i flussi senza rete, la separazione fra schede e il ripristino dei valori iniziali alla ricarica. Riaprire un modello da JSON e verificare che non contenga dati del PDF.
+- [x] Eseguire i controlli automatici su tastiera e focus, schermi stretti e accessibilità. Verificare integrazione continua, aggiornamento della cache e versione effettivamente servita da entrambi gli host.
+
+La [verifica del rilascio 3.0.0](docs/BROWSER-VERIFICATION.md#configurazioni) ha superato 191 casi per ciascuno dei sei profili browser e il passaggio dalla cache 2.12.1 alla 3.0.0. La prova in due schede ha confermato la separazione delle preferenze. I controlli pubblici hanno verificato 82 risultati su Vercel e 82 su GitHub Pages.
 
 Prove locali della 3.0.0 con documenti sintetici. `npm run verify` ha superato i 77 test Node e le verifiche di esportazione e funzionamento offline. Le prove in [studio-sheet](tests/browser/studio-sheet.spec.mjs) e [studio-preservation](tests/browser/studio-preservation.spec.mjs) coprono testo, firma grafica, catalogo, passaggio alla filigrana, nomi, allegati, campi, segnalibri e ripristino. La conservazione del catalogo del PDF riguarda un documento singolo e completo, con le pagine nell’ordine originale. Il controllo automatico con axe ha esaminato 126 schermate in Chromium, con zero violazioni rilevate e alcune verifiche manuali da svolgere.
 
