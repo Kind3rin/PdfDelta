@@ -6,8 +6,8 @@
 
 Analisi del 26 dicembre 2026 sui sorgenti della 3.0.0.
 Dai **76 moduli applicativi** elencati in [sw.js](../sw.js) risultano
-**153 coppie di moduli collegate**. Il conteggio per tipo comprende 121
-dipendenze statiche, 32 chiamate a `import()` e due avvii di worker qpdf.
+**154 coppie di moduli collegate**. Il conteggio per tipo comprende 121
+dipendenze statiche, 33 chiamate a `import()` e due avvii di worker qpdf.
 Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
 senza cicli. La raggiungibilità comprende anche gli strumenti caricati
 su richiesta.
@@ -37,7 +37,7 @@ su richiesta.
 | `studio-sheet` | `pdf-engine`, `studio-marks`, `studio-signature`, `studio-icons` | — |
 | `studio-icons` | `icons` | — |
 | `studio-signature` | `icons` | — |
-| `workspace` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo`, `workspace-history`, `studio-marks` | `password-dialog`, `compression-demo`, `ocr-document` |
+| `workspace` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo`, `workspace-history`, `studio-marks` | `password-dialog`, `pdf-protect-worker`, `compression-demo`, `ocr-document` |
 | `workspace-reader` | `pdf-engine`, `icons`, `studio-marks`, `workspace-comparison` | — |
 | `workspace-history` | `pdf-engine`, `icons`, `studio-marks` | — |
 | `workspace-comparison` | `comparison-pixels`, `pdf-engine`, `icons`, `comparison-text`, `studio-marks` | — |
@@ -69,7 +69,7 @@ I nomi senza estensione indicano file `.mjs`. La tabella mostra solo le
 sorgenti con collegamenti interni. Node legge gli import statici con
 `vm.SourceTextModule`. Il controllo aggiunge gli `import()` con percorso
 letterale e gli avvii dei worker, verifica le destinazioni nella cache e
-percorre il grafo a partire da `bootstrap.mjs`. Le 155 occorrenze includono
+percorre il grafo a partire da `bootstrap.mjs`. Le 156 occorrenze includono
 due coppie ripetute. Il coordinatore carica `protect-export` in due flussi
 e `pdf-protect` usa lo stesso modulo per il controllo delle firme e il worker.
 
@@ -110,6 +110,12 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
   per la copia finale. Lettore, confronto e cronologia importano lo stesso modulo.
   La firma di [studio-signature.mjs](../studio-signature.mjs) è un PNG
   generato sul dispositivo.
+- **Documento intero.** Se tutte le pagine di una sola sorgente sono
+  ancora nell’ordine iniziale, `compose()` può riutilizzare il file
+  invariato. In presenza di modifiche importa `assertUnsigned()` da
+  `pdf-protect-worker.mjs` per controllare le firme digitali prima di
+  riaprire una copia della sorgente. In questo percorso il controllo
+  avviene senza avviare un worker aggiuntivo.
 - **Limite di peso.** `openTarget()` verifica le firme delle sorgenti e
   chiama `workspace.prepareDocument()`. Il coordinatore riceve dal modulo
   di avvio la funzione per caricare i due CSS di `#compressionResources`.
@@ -275,9 +281,9 @@ test, script di build, CSS, pagine HTML e documentazione.
 | --- | ---: |
 | File di codice | 77 |
 | Nodi | 865 |
-| Relazioni | 2.495 |
+| Relazioni | 2.496 |
 | Relazioni estratte | 2.241 |
-| Relazioni inferite | 254 |
+| Relazioni inferite | 255 |
 | Comunità nell’ultima esecuzione | 39 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
