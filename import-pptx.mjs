@@ -252,7 +252,11 @@ function geometry(env, props, style, w, h, line = false) {
   }
   const opts = { ...face, borderColor: edge?.color, borderWidth: Math.max(0, thickness), borderOpacity: edge?.opacity };
   if (shape === 'ellipse') {
-    env.page.drawEllipse({ x: w / 2, y: h / 2, xScale: w / 2, yScale: h / 2, ...opts });
+    // Keep the path and fill under the same transform. Without an explicit
+    // rotation pdf-lib restores graphics state in between, and WebKitGTK can
+    // paint a grouped ellipse at the top of the slide instead of its centre.
+    env.page.drawEllipse({ x: w / 2, y: h / 2, xScale: w / 2, yScale: h / 2,
+      rotate: window.PDFLib.degrees(0), ...opts });
     return;
   }
   const r = Math.min(w, h) / 6;

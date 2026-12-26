@@ -148,6 +148,7 @@ test('slide order, theme, master, layout, nested shapes, tables, hidden slides a
   expect(first.background).toEqual([240, 247, 253]);
   expect(first.inside).toEqual([17, 186, 85]);
   expect(first.outside).toEqual(first.background);
+  expect(first.strip).toEqual(first.background);
   expect(warnings.join(' ')).toMatch(/nascoste/i);
   expect(warnings.join(' ')).toMatch(/esterne/i);
   expect(warnings.join(' ')).toMatch(/animazioni/i);

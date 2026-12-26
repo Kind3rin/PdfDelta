@@ -138,7 +138,7 @@ test, script di build, CSS, pagine HTML e documentazione.
 | Relazioni | 1.919 |
 | Relazioni estratte | 1.712 |
 | Relazioni inferite | 207 |
-| Comunità nell’ultima esecuzione | 25 |
+| Comunità nell’ultima esecuzione | 26 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
 (68), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).

@@ -6,6 +6,8 @@ e le dimensioni originali. Esclude note del relatore, diapositive nascoste
 e segnaposto di esempio dello schema. Non apre PowerPoint, non esegue
 azioni o macro e non scarica immagini collegate.
 
+La prova dei gruppi controlla anche le coordinate di un’ellisse verde. Nella prima build WebKit su Linux aveva mostrato verde a (174, 4) invece che a (160, 210). Il convertitore mantiene il tracciato e il riempimento sotto la stessa trasformazione. Il test misura entrambi i punti e un angolo esterno all’ellisse.
+
 ## Cosa controllare prima di condividere il PDF
 
 - Il testo delle caselle e delle celle resta selezionabile. Una slide che
