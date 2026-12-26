@@ -6,6 +6,7 @@ const policy = readFileSync(new URL('../../_headers', import.meta.url), 'utf8')
   .match(/Content-Security-Policy: (.+)/)[1];
 const italian = ['Fattura numero 2845', 'La città è aperta ogni lunedì.', 'Costo totale 125 euro.'];
 const english = ['Invoice number 2845', 'Payment is due on Monday.', 'Total amount 125 euros.'];
+const fontPath = './vendor/fonts/manrope-variable.woff2';
 let site;
 test.beforeAll(async () => {
   site = await verification.startStaticServer();
@@ -19,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function scan(page, lines, language) {
-  const { result, blank, progress } = await page.evaluate(async ({ lines, language }) => {
+  const { result, blank, progress } = await page.evaluate(async ({ lines, language, fontPath }) => {
     const { createOcr } = await import('./ocr-engine.mjs');
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
@@ -28,7 +29,7 @@ async function scan(page, lines, language) {
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = 'black';
-    const font = await new FontFace('OCR', 'url(./vendor/fonts/manrope-variable.ttf)').load();
+    const font = await new FontFace('OCR', `url(${fontPath}) format("woff2")`).load();
     document.fonts.add(font);
     ctx.font = '48px OCR';
     lines.forEach((line, i) => ctx.fillText(line, 54, 95 + i * 95));
@@ -42,7 +43,7 @@ async function scan(page, lines, language) {
       const blank = await engine.recognize(canvas);
       return { result, blank, progress: firstProgress };
     } finally { engine.terminate(); }
-  }, { lines, language });
+  }, { lines, language, fontPath });
   expect(result.text.replace(/\s+/g, ' ')).toBe(lines.join(' '));
   expect(result.words.map(word => word.text).join(' ')).toBe(lines.join(' '));
   expect(result.confidence).toBeGreaterThan(70);
@@ -63,11 +64,14 @@ test('OCR keeps text and word positions in memory and loads only local assets', 
   const unexpected = [];
   context.on('request', request => {
     const url = new URL(request.url());
-    if (url.origin !== site.origin || request.method() !== 'GET' || url.search) unexpected.push(request.url());
+    if (url.origin !== site.origin || request.method() !== 'GET' || url.search || url.pathname.endsWith('/manrope-variable.ttf')) {
+      unexpected.push(request.url());
+    }
   });
   if (browserName === 'chromium') {
     await page.evaluate(async () => { await navigator.serviceWorker.register('./sw.js'); });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    expect(await page.evaluate(async path => (await caches.match(path))?.ok, fontPath)).toBe(true);
     expect(await page.evaluate(async () => !!await caches.match('./vendor/ocr/worker.min.js'))).toBe(false);
   }
   await scan(page, italian);
