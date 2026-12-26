@@ -76,8 +76,10 @@ test('moving an interleaved run joins adjacent pages without losing the third fi
 
 test('starting with one PDF asks for the second before presenting a merge action', async ({ page }) => {
   await page.goto(process.env.PDFDELTA_TEST_URL || local.origin);
-  await page.locator('[data-home-tool="merge"]').click();
-  await page.locator('#wsFiles').setInputFiles(await input('Uno.pdf', [250]));
+  const [firstPicker] = await Promise.all([
+    page.waitForEvent('filechooser'), page.locator('[data-home-tool="merge"]').click(),
+  ]);
+  await firstPicker.setFiles(await input('Uno.pdf', [250]));
   await expect(page.locator('#wsStatus')).toContainText('Aggiungi il secondo PDF');
   await expect(page.locator('#runTool')).toBeHidden();
   const [dialog] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#wsImport').click()]);

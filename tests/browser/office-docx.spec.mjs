@@ -37,9 +37,8 @@ async function input(name, value) {
 async function open(page, files) {
   await page.goto(link());
   await page.locator('#homeSearch').fill('Word');
-  await page.locator('[data-home-tool="pdf-to-word"]').click();
   const pick = page.waitForEvent('filechooser');
-  await page.locator('#flowOpen').click();
+  await page.locator('[data-home-tool="pdf-to-word"]').click();
   await (await pick).setFiles(files);
   await expect(page.locator('#runTool')).toBeEnabled();
 }

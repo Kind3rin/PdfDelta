@@ -42,9 +42,8 @@ async function loadPdf(page) {
   await page.goto(process.env.PDFDELTA_TEST_URL || site.origin);
   await expect(page.locator('#visualWorkspace')).toHaveAttribute('data-flow', 'ready');
   await page.locator('#homeSearch').fill('Excel');
-  await page.locator('[data-home-tool="pdf-to-excel"]').click();
   const pick = page.waitForEvent('filechooser');
-  await page.locator('#flowOpen').click();
+  await page.locator('[data-home-tool="pdf-to-excel"]').click();
   await (await pick).setFiles({ name: 'ordine.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) });
   await expect(page.locator('[data-option="mode"]')).toHaveValue('tables');
   await expect(page.locator('#runTool')).toBeEnabled();

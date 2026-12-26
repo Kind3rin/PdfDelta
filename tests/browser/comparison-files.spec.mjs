@@ -36,8 +36,10 @@ async function report(page, filename) {
 test('two local PDFs opened one at a time detect a single digit in the visual report', async ({page}) => {
   await page.goto(start());
   await page.locator('#homeSearch').fill('confronta');
-  await page.locator('[data-home-tool="compare-visual"]').click();
-  await page.locator('#wsFiles').setInputFiles(await pdf('Primo.pdf', '950'));
+  const [firstPicker] = await Promise.all([
+    page.waitForEvent('filechooser'), page.locator('[data-home-tool="compare-visual"]').click(),
+  ]);
+  await firstPicker.setFiles(await pdf('Primo.pdf', '950'));
   const preview = page.locator('#wsCompareFiles');
   await expect(preview).toContainText('Aggiungi secondo PDF');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), preview.click()]);

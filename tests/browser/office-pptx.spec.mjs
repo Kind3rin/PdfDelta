@@ -41,9 +41,8 @@ async function convert(page, mode) {
     if (/^https?:/.test(url.protocol) && url.origin !== new URL(page.url()).origin) external.push(url.origin);
   });
   await page.locator('#homeSearch').fill('powerpoint');
-  await page.locator('[data-home-tool="pdf-to-powerpoint"]').click();
   const choosing = page.waitForEvent('filechooser');
-  await page.locator('#flowOpen').click();
+  await page.locator('[data-home-tool="pdf-to-powerpoint"]').click();
   await (await choosing).setFiles(await source());
   const select = page.locator('[data-option="mode"]');
   await expect(select).toHaveValue('editable');

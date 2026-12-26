@@ -50,6 +50,10 @@ node verify-local.js pages
 
 Il primo comando serve la build locale. I due successivi aprono i siti pubblici in profili temporanei, identificano la versione dal percorso del worker e usano i file sintetici degli stessi controlli. I rapporti separati in `dist/verification/` elencano gli output validati. Una richiesta HTTP osservata fuori dal sito o con metodo diverso da GET fa fallire la prova. Per provare aggiornamento e riapertura senza rete sono disponibili `npm run test:upgrade` e `npm run test:published`.
 
+## Scelta dei file al primo tocco
+
+Su Firefox per Linux le prove precedenti attendevano una seconda finestra di scelta mentre era già aperta la prima. Le prove di esportazione Office ora selezionano il PDF al tocco sullo strumento. Per unione e confronto si usa il primo selettore per il documento iniziale e si attende un secondo evento solo dopo **Aggiungi file** o **Aggiungi secondo PDF**. I controlli sul contenuto dei risultati rimangono invariati.
+
 ## Nome del PDF su WebKit per Linux
 
 Nel [controllo mobile su Linux](https://github.com/Kind3rin/PdfDelta/actions/runs/51926622758/job/160545962791), WebKitGTK ha suggerito `Atlante_alpino-compresso.pdf` al posto di `Atlante alpino-compresso.pdf`. La prova di compressione ora legge il nome originale dall’evento `pdfdelta-output`, controlla il nome suggerito dal browser e riapre il file. Solo nel controllo del nome suggerito da WebKit su Linux si sostituiscono gli spazi con trattini bassi, come nella prova di divisione.
