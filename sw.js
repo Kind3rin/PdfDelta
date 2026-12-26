@@ -98,12 +98,17 @@ self.addEventListener("fetch", (event) => {
   assetUrl.hash = '';
   // Only top-level app pages may reuse the clean offline HTML. The browser
   // keeps the full URL for OAuth. Never persist search parameters in Cache Storage.
-  if (event.request.mode === 'navigate' && assetUrl.search) {
+  if (event.request.mode === 'navigate') {
     assetUrl.search = '';
     if (!PAGE_URLS.has(assetUrl.href)) return;
     event.respondWith((async () => {
       try {
-        return await fetch(event.request);
+        // A shared link can be fresh in the HTTP cache for minutes after a
+        // deploy. Always request the current HTML. Assets remain cache-first.
+        const response = await fetch(event.request, { cache: 'no-store' });
+        if (response.status < 500) return response;
+        const cache = await caches.open(CACHE_NAME);
+        return await cache.match(assetUrl.href) || response;
       } catch {
         const cache = await caches.open(CACHE_NAME);
         return await cache.match(assetUrl.href) || Response.error();

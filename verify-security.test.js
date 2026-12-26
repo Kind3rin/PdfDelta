@@ -19,6 +19,7 @@ function worker({ cached, response, offline = false, quota = false } = {}) {
   const writes = [];
   const installed = [];
   const reads = [];
+  const cacheModes = [];
   let networkCalls = 0;
   const cache = {
     match: async key => { reads.push(key); return cached; },
@@ -39,10 +40,10 @@ function worker({ cached, response, offline = false, quota = false } = {}) {
       delete: async (key) => deleted.push(key),
       open: async () => cache,
     },
-    fetch: async () => { networkCalls++; if (offline) throw new Error('Offline'); return response; },
+    fetch: async (_, options) => { networkCalls++; cacheModes.push(options?.cache); if (offline) throw new Error('Offline'); return response; },
   });
   return {
-    deleted, writes, installed, reads, networkCalls: () => networkCalls,
+    deleted, writes, installed, reads, cacheModes, networkCalls: () => networkCalls,
     install: () => { let result; handlers.install({ waitUntil: p => { result = p; } }); return result; },
     activate: () => { let result; handlers.activate({ waitUntil: p => { result = p; } }); return result; },
     request: (url = 'https://example.com/PdfDelta/app.js', method = 'GET', mode = 'cors') => {
@@ -79,7 +80,17 @@ test('query links load the latest page online and never persist query values', a
   const response = new Response('fresh page');
   const sw = worker({ response, cached: new Response('offline page') });
   assert.equal(await sw.request('https://example.com/PdfDelta/?code=test', 'GET', 'navigate'), response);
+  assert.equal(await sw.request('https://example.com/PdfDelta/', 'GET', 'navigate'), response);
+  assert.deepEqual(sw.cacheModes, ['no-store', 'no-store']);
   assert.deepEqual(sw.reads, []);
+  assert.deepEqual(sw.writes, []);
+});
+
+test('a temporary hosting failure falls back to the last installed application', async () => {
+  const cached = new Response('installed');
+  const sw = worker({ response: new Response('Unavailable', { status: 503 }), cached });
+  assert.equal(await sw.request('https://example.com/PdfDelta/?fbclid=demo', 'GET', 'navigate'), cached);
+  assert.deepEqual(sw.reads, ['https://example.com/PdfDelta/']);
   assert.deepEqual(sw.writes, []);
 });
 
