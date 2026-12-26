@@ -1,4 +1,5 @@
 import { createHome } from './home.mjs';
+import { createMergePanel } from './workspace-merge.mjs';
 import { icon, toolIcon } from './icons.mjs';
 import { tools } from './tool-catalog.mjs';
 
@@ -34,7 +35,7 @@ export function initFlow(bridge, workspace) {
     <button data-flow-tool="edit-pdf">${icon('edit')}Compila e firma</button>
     <button data-flow-tool="compress-scan">${icon('compress')}Comprimi PDF</button>
     <button data-flow-tool="pdf-to-jpg">${icon('image')}Converti in JPG</button>
-    <button data-flow-tool="split">${icon('files')}Dividi PDF</button>
+    <button data-flow-tool="split">${icon('scissors')}Dividi PDF</button>
     <button id="quickOcr" data-flow-tool="ocr">${icon('ocr')}Riconosci testo</button>
     <button id="quickRedact" data-flow-tool="redact">${icon('redact')}Oscura dati</button>
     <button id="quickWorkflow" data-flow-tool="workflow">${icon('workflow')}Automazioni</button>
@@ -46,6 +47,8 @@ export function initFlow(bridge, workspace) {
   fileDetails.innerHTML = '<summary>File aperti</summary>';
   fileDetails.append($('fileList'), $('clearQueue'), sidebar.querySelector(':scope > details'));
   sidebar.append(fileDetails);
+  const merge = createMergePanel(workspace);
+  quick.before(merge.panel);
   const restoreQuick = () => {
     actionPanel.hidden = true;
     quick.querySelectorAll('[data-flow-tool]').forEach(button => button.removeAttribute('aria-pressed'));
@@ -102,7 +105,7 @@ export function initFlow(bridge, workspace) {
     $('toolSearch').select();
   };
   function choose(id) {
-    bridge.selectTool(id);
+    bridge.selectTool(id, { preview: true });
     if (id === 'edit-pdf') void bridge.run();
   }
   const isComparison = id => id === 'compare-visual' || id === 'compare-text';
@@ -169,6 +172,17 @@ export function initFlow(bridge, workspace) {
     const { tool } = event.detail;
     if (tool.id !== 'edit-pdf') showPages();
     picker.close();
+    if (tool.id === 'merge' && lastFiles.length === 1 && isPdf(lastFiles[0])) {
+      restoreQuick();
+      workspace.status('Aggiungi il secondo PDF per unirli. Potrai scegliere l’ordine prima di scaricare.');
+      $('wsImport').focus();
+      return;
+    }
+    if (tool.id === 'merge' && lastFiles.length > 1 && lastFiles.every(isPdf)) {
+      restoreQuick();
+      merge.panel.open = true;
+      return;
+    }
     actionPanel.hidden = false;
     actionPanel.dataset.activeTool = tool.id;
     const pair = lastFiles.length === 2 && lastFiles.every(isPdf);
@@ -231,6 +245,7 @@ export function initFlow(bridge, workspace) {
       } else {
         intent = tool;
         $('wsDemo').dataset.scan = String(tool.id === 'ocr');
+        $('wsDemo').dataset.split = String(tool.id === 'split');
         $('wsDemo').dataset.office = String(['pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'].includes(tool.id));
         const accepts = tool.accepts || [];
         $('wsFiles').accept = accepts.map(type => '.' + type).join(',') || formats;
@@ -265,6 +280,7 @@ export function initFlow(bridge, workspace) {
     showPages();
     intent = null;
     $('wsDemo').dataset.scan = 'false';
+    $('wsDemo').dataset.split = 'false';
     $('wsDemo').dataset.office = 'false';
     if (!lastFiles.length) update([]);
     host.classList.remove('creating');
@@ -340,6 +356,10 @@ export function initFlow(bridge, workspace) {
     outcome.textContent = '';
     const loaded = files.length > 0;
     const hasPages = workspace.getFiles().length > 0;
+    const multiple = hasPages && files.length > 1 && files.every(isPdf);
+    host.classList.toggle('flow-multiple', multiple);
+    label($('wsExport'), 'download', multiple ? 'Unisci e scarica' : 'Scarica PDF');
+    merge.update(multiple);
     home.hidden = loaded || Boolean(intent);
     host.hidden = !home.hidden;
     $('homeResume').hidden = !loaded;
@@ -354,7 +374,7 @@ export function initFlow(bridge, workspace) {
     fileDetails.querySelector('summary').textContent = 'File aperti (' + files.length + ')';
     if (fileDetails.dataset.count !== String(files.length)) {
       fileDetails.dataset.count = String(files.length);
-      fileDetails.open = (files.length > 1 && files.length <= 3) || (loaded && !hasPages);
+      fileDetails.open = !multiple && ((files.length > 1 && files.length <= 3) || (loaded && !hasPages));
     }
     const primary = quick.querySelector('[data-flow-tool]');
     const mixed = hasPages && files.some(file => !isPdf(file));
@@ -534,7 +554,12 @@ export function initFlow(bridge, workspace) {
       }
       const file = await workspace.prepareDocument();
       if (!file) return;
-      if (tool === 'redact') {
+      if (tool === 'split') {
+        const { openSplit } = await import('./split.mjs');
+        restoreQuick();
+        await openSplit(file, { download: bridge.download });
+        quick.querySelector('[data-flow-tool="split"]').focus({ preventScroll: true });
+      } else if (tool === 'redact') {
         const { openRedaction } = await import('./redaction.mjs');
         await openRedaction(file, { onApply });
       } else if (tool === 'ocr') {
@@ -563,7 +588,7 @@ export function initFlow(bridge, workspace) {
     const locked = busy();
     if (locked && formatPicker.open) formatPicker.close();
     host.setAttribute('aria-busy', String(locked));
-    for (const panel of [home, quick, actionPanel, fileDetails, picker, $('editor')]) panel.inert = locked;
+    for (const panel of [home, quick, actionPanel, merge.panel, fileDetails, picker, $('editor')]) panel.inert = locked;
     // The editor becomes visible before rendering ends, while it is still inert.
     if (!locked && !$('editor').hidden && document.activeElement === document.body) back.focus({ preventScroll: true });
   };
@@ -586,7 +611,7 @@ export function initFlow(bridge, workspace) {
   } else {
     const id = new Map([
       ['ocr', 'ocr'], ['misto', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf'],
-      ['word', 'pdf-to-word'], ['excel', 'pdf-to-excel'], ['powerpoint', 'pdf-to-powerpoint'],
+      ['dividi', 'split'], ['word', 'pdf-to-word'], ['excel', 'pdf-to-excel'], ['powerpoint', 'pdf-to-powerpoint'],
     ]).get(demo);
     if (id) {
       home.querySelector('[data-home-tool="' + id + '"]').click();

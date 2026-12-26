@@ -53,7 +53,7 @@ export const tools = [
     icon: "D",
     status: "attivo",
     accepts: ["pdf"],
-    description: "Crea uno ZIP con un PDF per ogni pagina.",
+    description: "Separa pagine, capitoli o allegati per dimensione. Scegli i tagli sulle anteprime.",
   },
   {
     id: "split-ranges",

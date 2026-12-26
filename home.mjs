@@ -8,7 +8,7 @@ const popular = [
 ].map(id => active.find(tool => tool.id === id));
 const labels = {
   merge: ['Unisci PDF', 'Combina più file in un unico PDF.'],
-  split: ['Dividi PDF', 'Separa un PDF in singole pagine.'],
+  split: ['Dividi PDF', 'Scegli i tagli o il peso massimo.'],
   'compress-scan': ['Comprimi PDF', 'Riduci le dimensioni del tuo PDF.'],
   'edit-pdf': ['Compila e firma', 'Aggiungi testo, disegni e firme.'],
   'pdf-to-jpg': ['PDF in JPG', 'Trasforma le pagine in immagini JPG.'],

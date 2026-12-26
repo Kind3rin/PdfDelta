@@ -1,7 +1,7 @@
 import { PageHistory, needsComposition, pdfFilename } from './workspace-model.mjs';
 import { limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
 import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
-import { createDemo, createDemoBatch, createOfficeDemo, createMixedDemo } from './demo.mjs';
+import { createDemo, createDemoBatch, createOfficeDemo, createMixedDemo, createSplitDemo } from './demo.mjs';
 import { createHistory } from './workspace-history.mjs';
 
 export function initWorkspace(bridge) {
@@ -48,7 +48,7 @@ export function initWorkspace(bridge) {
     $('wsError').focus({ preventScroll: true });
     $('wsError').scrollIntoView({ block: 'nearest', behavior: 'instant' });
   };
-  const title = () => outputName || sources.get(history.pages[0]?.source)?.file.name || 'Il tuo documento';
+  const title = () => outputName || (getFiles().length > 1 ? 'Documenti-uniti.pdf' : sources.get(history.pages[0]?.source)?.file.name) || 'Il tuo documento';
   const nameRow = document.createElement('div');
   nameRow.className = 'ws-name';
   $('wsTitle').before(nameRow);
@@ -135,7 +135,8 @@ export function initWorkspace(bridge) {
     for (const id of ['wsImport', 'wsDemo', 'wsReset']) $(id).disabled = locked;
     $('wsFiles').disabled = locked;
     $('wsCancel').hidden = !busy;
-    const pages = history.pages.length === 1 ? '1 pagina' : `${history.pages.length} pagine`;
+    const count = getFiles().length;
+    const pages = (count > 1 ? count + ' PDF · ' : '') + (history.pages.length === 1 ? '1 pagina' : `${history.pages.length} pagine`);
     const summary = selected.size ? `${pages} · ${selected.size === 1 ? '1 selezionata' : selected.size + ' selezionate'}` : pages;
     if ($('wsSummary').textContent !== summary) $('wsSummary').textContent = summary;
     window.dispatchEvent(new CustomEvent('pdfdelta-workspace-busy', { detail: busy }));
@@ -241,6 +242,7 @@ export function initWorkspace(bridge) {
     }
     grid.replaceChildren();
     $('wsEmpty').hidden = history.pages.length > 0;
+    window.dispatchEvent(new Event('pdfdelta-pages'));
     $('wsTitle').textContent = title();
     const more = Math.min(history.pages.length - limit, 60);
     $('wsMore').hidden = more <= 0;
@@ -352,14 +354,28 @@ export function initWorkspace(bridge) {
       const source = sources.get(activeSources[0]);
       if (pages.length === source.doc.getPageCount() && pages.every((page, index) => page.index === index && page.rotation === source.doc.getPage(index).getRotation().angle)) return source.file;
     }
-    const result = await window.PDFLib.PDFDocument.create();
+    const { PDFDocument, PDFObjectCopier, PDFPage, degrees } = window.PDFLib;
+    const result = await PDFDocument.create();
+    // copyPages() creates a fresh reference map on every call. Keep its copier
+    // per source for this export so interleaved pages share fonts and images.
+    // Each copy of a page still has its own dictionary and rotation.
+    const copiers = new Map();
     for (const [i, item] of pages.entries()) {
       checkCancelled();
-      const [page] = await result.copyPages(sources.get(item.source).doc, [item.index]);
-      page.setRotation(window.PDFLib.degrees(item.rotation)); result.addPage(page);
+      const { doc } = sources.get(item.source);
+      if (!copiers.has(doc)) {
+        await doc.flush();
+        checkCancelled();
+        copiers.set(doc, PDFObjectCopier.for(doc.context, result.context));
+      }
+      const node = copiers.get(doc).copy(doc.getPage(item.index).node);
+      const page = PDFPage.of(node, result.context.register(node), result);
+      page.setRotation(degrees(item.rotation));
+      result.addPage(page);
       status(`Preparazione pagina ${i + 1} di ${pages.length}`);
       if (i % 10 === 0) await new Promise(resolve => setTimeout(resolve, 0));
     }
+    copiers.clear();
     checkCancelled();
     const bytes = await result.save();
     checkCancelled();
@@ -418,6 +434,31 @@ export function initWorkspace(bridge) {
     }
     updateSelection();
   };
+  // Keep contiguous runs distinct. Grouping by filename would silently undo
+  // a manual interleave, or merge two different files with the same name.
+  function blocks() {
+    const runs = [];
+    for (const [index, page] of history.pages.entries()) {
+      if (runs.at(-1)?.source !== page.source) {
+        runs.push({ source: page.source, name: sources.get(page.source).file.name, index, length: 0 });
+      }
+      runs.at(-1).length++;
+    }
+    return runs;
+  }
+  function moveBlock(position, direction) {
+    if (busy || bridge.isBusy()) return;
+    const runs = blocks();
+    const run = runs[position], target = runs[position + direction];
+    if (!run || !target || Math.abs(direction) !== 1) return;
+    const previousFiles = getFiles();
+    const pages = [...history.pages];
+    const moved = pages.splice(run.index, run.length);
+    pages.splice(run.index + direction * target.length, 0, ...moved);
+    history.commit(pages, 'Ordine dei PDF');
+    afterEdit(previousFiles, 'Ordine aggiornato. Puoi annullare la modifica.');
+    return blocks().findIndex(block => block.index + block.length > pages.indexOf(moved[0]));
+  }
   function afterEdit(previousFiles, message) {
     const files = getFiles();
     if (files.length !== previousFiles.length || files.some((file, i) => file !== previousFiles[i])) publishFiles();
@@ -517,10 +558,10 @@ export function initWorkspace(bridge) {
     const mixed = example.mixed === 'true';
     delete example.mixed;
     const success = await job(async () => {
-      file = mixed ? await createMixedDemo() : example.scan === 'true'
+      file = example.split === 'true' ? await createSplitDemo() : mixed ? await createMixedDemo() : example.scan === 'true'
         ? await (await import('./ocr-document.mjs')).createScanDemo()
         : compareQuotes || example.office === 'true' ? await createOfficeDemo() : await createDemo();
-      example.office = 'false';
+      example.office = example.split = 'false';
       example.scan = 'false';
       await importFiles([file], true);
       if (compareQuotes) {
@@ -561,6 +602,7 @@ export function initWorkspace(bridge) {
     clear,
     retainFiles,
     getFiles,
+    blocks, moveBlock,
     compareFiles(trigger, initialMode) {
       if (busy || bridge.isBusy()) return;
       const groups = new Map();

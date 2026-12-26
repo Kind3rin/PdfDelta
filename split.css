@@ -1,0 +1,106 @@
+/* Every view shares the same controls and download action. */
+#splitDialog {
+  width: min(1110px,96vw); height: min(838px,94dvh); max-width: none; max-height: none;
+  padding: 0; overflow: hidden; overscroll-behavior: contain;
+}
+#splitDialog[open] { display: grid; grid-template-rows: auto auto minmax(0,1fr) auto }
+#splitDialog>* { min-width: 0 }
+#splitDialog :is(header,footer),.split-options,.split-options label,.split-modes { display: flex; align-items: center; gap: 12px }
+#splitDialog header { padding: 20px 24px 16px; border-bottom: 1px solid var(--line) }
+#splitDialog header>div { min-width: 0 }
+#splitDialog .tool-art { width: 48px; height: 48px; flex: none }
+#splitDialog p { margin: 0; font-size: 13px }
+#splitInfo { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; padding-top: 3px }
+#splitClose { width: 44px; height: 44px; margin-left: auto; flex: none }
+.split-options { padding: 14px 24px; flex-wrap: wrap; justify-content: space-between; font-size: 14px }
+.split-modes { padding: 4px; background: var(--soft); border-radius: 12px; gap: 3px }
+.split-modes button,#splitClear,#splitSwitch { min-height: 38px; padding: 6px 14px; color: var(--muted) }
+.split-modes button:is(:hover,[aria-pressed=true]) { background: var(--surface); color: var(--ink); box-shadow: var(--shadow) }
+.split-options label { gap: 8px; font-weight: 650 }
+.split-options input { width: 82px; height: 42px; font-size: 16px; padding: 7px; text-align: center; font-weight: 750 }
+#splitClear,#splitSwitch { background: var(--tint); color: var(--accent-ink) }
+#splitChapters { color: var(--muted); font-weight: 650 }
+.split-body { display: grid; grid-template-columns: minmax(0,1fr) clamp(284px,29%,330px); min-height: 0; border-block: 1px solid var(--line) }
+.split-body section { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain }
+#splitPages { padding: 20px 28px 32px; background: var(--paper) }
+#splitHint { text-align: center; color: var(--ink); padding-bottom: 20px }
+#splitGrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(168px,1fr)); gap: 24px 0 }
+.split-page { position: relative; display: flex; align-items: center; flex-direction: column }
+.split-page span { margin-top: 10px; font-size: 13px; font-weight: 750 }
+.split-page b {
+  position: absolute; top: -5px; left: 10%; transform: translateX(-6px); background: var(--ink); color: var(--surface);
+  border-radius: 5px; font-size: 11px; padding: 3px 7px; pointer-events: none; box-shadow: 0 2px 6px #0001;
+}
+.split-sheet {
+  display: grid; place-items: center; width: min(78%,calc(100% - 48px)); max-width: 175px; aspect-ratio: 1/1.36; border-radius: 0;
+  cursor: zoom-in; min-height: 0;
+}
+.split-sheet canvas { object-fit: contain; display: block; max-width: 100%; max-height: 100%; box-shadow: 0 3px 10px #18141c20; background: #fff }
+.split-sheet:not(:has(canvas)) { background: var(--surface); box-shadow: var(--shadow) }
+.split-sheet[data-error]::after { content: 'Anteprima non disponibile'; font-size: 12px }
+.split-sheet:hover canvas { outline: 2px solid var(--accent); outline-offset: 2px }
+.split-page [data-cut] {
+  position: absolute; inset: 0 -21px 24px auto; width: 42px; z-index: 1;
+  background: linear-gradient(var(--subtle) 0 50%,transparent 50%) center top / 1px 9px repeat-y;
+  display: grid; place-items: center;
+}
+.split-page [data-cut] svg {
+  background: var(--surface); border-radius: 50%; width: 35px; height: 35px;
+  padding: 7px; border: 1px solid var(--edge); color: var(--muted); box-shadow: var(--shadow);
+}
+.split-page [data-cut][aria-pressed=true] {
+  background-image: linear-gradient(var(--accent) 0 56%,transparent 56%); background-size: 2px 9px;
+}
+.split-page [data-cut][aria-pressed=true] svg { background: var(--accent); border-color: var(--accent); color: white }
+.split-page [data-cut]:enabled:hover svg { box-shadow: 0 0 0 4px #de2e3229 }
+.split-page [data-cut]:disabled { visibility: hidden }
+#splitResults { padding: 0 20px 20px; font-size: 14px; border-left: 1px solid var(--line) }
+#splitTotal { font-size: 19px; padding: 18px 0 14px; position: sticky; top: 0; background: var(--surface); z-index: 1 }
+.split-result { display: grid; align-items: center; grid-template-columns: 1fr auto 40px; gap: 7px 5px; border-top: 1px solid var(--line); padding-block: 13px }
+.split-result label { font-size: 13px; font-weight: 700; grid-column: 1/-1 }
+.split-result input { grid-area: 2/1/3/3; padding-right: 36px; width: 100%; min-height: 40px }
+.split-result small { grid-area: 2/2; pointer-events: none; padding-right: 9px; z-index: 0 }
+.split-result button { display: grid; place-items: center; height: 40px; color: var(--accent-ink) }
+.split-result button:hover { background: var(--tint) }
+#splitDialog footer { padding: 14px 24px; flex-wrap: wrap }
+#splitSwitch { display: none }
+.split-feedback { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; color: var(--green); font-weight: 700 }
+.split-error { color: var(--accent-ink) }
+#splitProgress { width: 100%; display: block; height: 7px; accent-color: var(--accent) }
+#splitSave { min-width: 205px }
+@media (max-width: 820px) {
+  #splitDialog { width: 100%; height: 100dvh; border: none; border-radius: 0 }
+  #splitDialog header { padding: 10px 12px; gap: 8px }
+  #splitDialog .tool-art { width: 38px; height: 38px }
+  #splitTitle { font-size: 20px }
+  #splitDialog p { font-size: 12px }
+  .split-options { padding: 10px 12px; justify-content: center; row-gap: 9px; min-height: 111px }
+  .split-modes { width: 100%; gap: 1px }
+  .split-modes button { flex: auto; padding: 4px 2px; font-size: clamp(12px,3.55vw,14px) }
+  #splitClear,#splitChapters { min-height: 42px; display: flex; align-items: center }
+  .split-body { grid-template-columns: 100% }
+  #splitDialog:not(.split-show-files) #splitResults,.split-show-files #splitPages { display: none }
+  #splitPages { padding: 15px 28px 24px 8px }
+  #splitHint { padding: 0 0 16px 10px }
+  #splitGrid { grid-template-columns: repeat(auto-fill,minmax(min(142px,50%),1fr)); row-gap: 18px }
+  .split-sheet { max-width: 158px; width: calc(100% - 46px) }
+  .split-page b { left: 15%; font-size: 10px }
+  .split-result input { font-size: 16px }
+  #splitDialog footer { padding: 10px 12px max(10px,env(safe-area-inset-bottom)); gap: 8px }
+  #splitSwitch { display: block; flex: 1; min-height: 44px; padding-inline: 5px; font-size: 13px }
+  #splitSave { min-width: 0; flex: 1.65; padding-inline: 6px; font-size: 13px }
+  .split-feedback:not(:has(progress:not([hidden]),#splitStatus:not(:empty))) { display: none }
+  .split-feedback:has(progress[hidden]) { flex-basis: 100% }
+  .split-feedback { max-height: 12dvh; overflow: auto }
+}
+@media (max-width: 355px) {
+  #splitSave .icon { display: none }
+}
+@media (max-height: 510px) {
+  #splitDialog { height: 100dvh; border-radius: 0 }
+  #splitDialog header,#splitDialog footer { padding-block: 4px }
+  #splitInfo { display: none }
+  .split-options { min-height: 0; padding-block: 4px; row-gap: 4px }
+  .split-modes { width: auto; flex: auto }
+  .split-modes button { padding-inline: 5px }
+}

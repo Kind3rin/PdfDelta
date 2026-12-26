@@ -194,3 +194,27 @@ export async function createMixedDemo() {
   } finally { canvas.width = canvas.height = 0; }
   return new File([await doc.save()], 'Nota-spese.pdf', { type: 'application/pdf' });
 }
+
+// A real outline lets the example follow the exact path of an imported dossier.
+export async function createSplitDemo() {
+  const { PDFDocument, PDFName, PDFHexString } = window.PDFLib;
+  const doc = await PDFDocument.create();
+  const chapters = [];
+  for (const [title, create] of [['Proposta', createDemo], ['Preventivo', createOfficeDemo], ['Nota spese', createMixedDemo]]) {
+    const source = await PDFDocument.load(await (await create()).arrayBuffer());
+    const pages = await doc.copyPages(source, source.getPageIndices());
+    pages.forEach(page => doc.addPage(page));
+    chapters.push({ title, page: pages[0].ref, ref: doc.context.nextRef() });
+  }
+  const outlines = doc.context.register(doc.context.obj({
+    Type: 'Outlines', Count: chapters.length, First: chapters[0].ref, Last: chapters.at(-1).ref,
+  }));
+  chapters.forEach(({ title, page, ref }, index) => {
+    doc.context.assign(ref, doc.context.obj({
+      Title: PDFHexString.fromText(title), Parent: outlines, Dest: [page, 'Fit'],
+      Prev: chapters[index - 1]?.ref, Next: chapters[index + 1]?.ref,
+    }));
+  });
+  doc.catalog.set(PDFName.of('Outlines'), outlines);
+  return new File([await doc.save()], 'Dossier-Forma.pdf', { type: 'application/pdf' });
+}

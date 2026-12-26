@@ -27,7 +27,7 @@
 .ws-format-list .icon-right { margin-left: auto; color: var(--muted) }
 .ws-body { display: grid; grid-template-columns: minmax(210px, 22%) minmax(0, 1fr); align-items: start; gap: 24px }
 .ws-sidebar { display: grid; gap: 16px }
-.flow-actions,.flow-files,.run-card,.ws-canvas-area {
+.flow-actions,.merge-order,.flow-files,.run-card,.ws-canvas-area {
   background: var(--surface); border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 1px 3px #201e2a04;
 }
 .flow-actions { padding: 18px 12px 12px }
@@ -40,7 +40,7 @@
 #flowAllTools .icon-right { margin-left: auto }
 .flow-actions button[aria-pressed=true],.flow-actions button[aria-pressed=true] svg { background: var(--tint); color: var(--accent-ink) }
 .flow-files { padding: 0 18px; font-size: 13px }
-.flow-files summary { font-size: 14px; cursor: pointer; font-weight: 700; padding-block: 15px }
+:is(.flow-files,.merge-order) summary { font-size: 14px; cursor: pointer; font-weight: 700; padding-block: 15px }
 .flow-files details { border-top: 1px solid var(--line) }
 .flow-files p { margin-bottom: 10px }
 .file-list { list-style: none; padding: 0; margin: 0; max-height: min(45vh, 360px); overflow-y: auto }
@@ -220,8 +220,8 @@
   .flow-actions button:only-child,#flowAllTools { background: var(--soft) }
   .flow-actions:not(:has(#quickOcr:not([hidden]))) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   #flowAllTools .icon-right { display: none }
-  .flow-files summary { padding: 10px 0 }
-  .flow-files { border-radius: 11px }
+  :is(.flow-files,.merge-order) summary { padding: 10px 0 }
+  :is(.flow-files,.merge-order) { border-radius: 11px }
   .ws-pages { padding: 10px; gap: 6px }
   .ws-toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
   .ws-toolbar button { min-height: 44px; flex-direction: column; justify-content: center; line-height: 1.15; font-size: 11px; padding: 3px; gap: 4px }
@@ -399,4 +399,33 @@
   #versionHint { font-size: 11px }
   .version-actions { min-width: 270px }
   .versions-body { grid-template-columns: 50% 50% }
+}
+
+/* Keep whole documents in view when the user only needs a quick merge. */
+.merge-order { font-size: 13px; min-width: 0; padding: 0 12px }
+.merge-order summary { padding-inline: 5px }
+.merge-order ol { padding: 0; max-height: 34dvh; overflow: auto; overscroll-behavior: contain }
+.merge-order li { display: flex; align-items: center; padding: 6px 0; border-top: 1px solid var(--line) }
+.merge-order b { min-width: 24px; padding: 3px; border-radius: 6px; background: var(--soft); text-align: center; margin-right: 7px }
+.merge-order li>div { flex: 1; min-width: 0 }
+.merge-order span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 750 }
+.merge-order small { font-size: 12px }
+.merge-order button { display: inline-flex; align-items: center; justify-content: center; width: 36px; min-height: 40px }
+.merge-order button:enabled:hover { background: var(--soft) }
+.merge-order button:focus-visible { outline-offset: -3px }
+.merge-order button[data-move="-1"] svg { transform: rotate(180deg) }
+#mergeCompare { width: 100%; gap: 7px; color: var(--accent-ink); margin-block: 4px 8px; font-size: 13px }
+.flow-loaded.flow-multiple .flow-files { order: 2 }
+@media (min-width: 768px) {
+  .flow-multiple .ws-body { grid-template-columns: minmax(255px, 24%) minmax(0, 1fr) }
+}
+@media (max-width: 767px) {
+  .flow-multiple .ws-export { flex: 1.65 }
+  .flow-multiple .flow-actions { order: 1 }
+  .merge-order button { width: 44px; min-height: 44px }
+  .merge-order li { padding-block: 2px }
+  #mergeCompare { margin: 0 }
+}
+@media (max-width: 360px) {
+  .flow-multiple #wsImport .icon { display: none }
 }

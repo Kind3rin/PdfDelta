@@ -404,18 +404,17 @@ async function main() {
       mergeInput.files = dt.files;
       mergeInput.dispatchEvent(new Event('change', { bubbles: true }));
       await until(() => !document.querySelector('#wsExport').disabled &&
-        !document.querySelector('.run-card').hidden, 'Lo strumento di unione non è apparso');
+        !document.querySelector('#wsMerge').hidden, 'Lo strumento di unione non è apparso');
       const guidedUx = {
-        selected: document.querySelector('#run-title').textContent.trim(),
-        compatibility: document.querySelector('#compatibilityNote').textContent.trim(),
-        runText: document.querySelector('#runTool').textContent.trim(),
-        files: [...document.querySelectorAll('#fileList li .file-name')].map(name => name.firstChild.textContent),
+        selected: document.querySelector('#wsTitle').textContent.trim(),
+        singleAction: document.querySelector('.run-card').hidden,
+        runText: document.querySelector('#wsExport').textContent.trim(),
+        files: [...document.querySelectorAll('#wsMerge li span')].map(name => name.textContent),
         pages: document.querySelectorAll('[data-page]').length
       };
-      document.querySelector('[data-tool="merge"]').click();
-      document.querySelector('#runTool').click();
+      document.querySelector('#wsExport').click();
       await outputReady(0);
-      const merge = document.querySelector('#resultPanel').textContent.trim();
+      const merge = emitted[0].filename;
       await checkOutput('merge', 0);
 
       localStorage.removeItem('pdfdelta-favorites');
@@ -641,9 +640,9 @@ async function main() {
     if (value.worker !== `${staticSite.origin}/vendor/pdfjs/build/pdf.worker.min.mjs`) failures.push("worker PDF.js non locale");
     const popular = ['merge', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'];
     if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !popular.every(id => value.initialUx.popularTools.includes(id)) || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("79 strumenti")) failures.push("UX iniziale non riuscita");
-    if (!value.merge.includes("pdfdelta-unito.pdf")) failures.push("merge non riuscito");
-    if (value.guidedUx.selected !== "Unisci PDF" || value.guidedUx.runText !== "Unisci PDF" ||
-      !value.guidedUx.compatibility.includes("un solo documento") || value.guidedUx.pages !== 2 ||
+    if (value.merge !== "Documenti-uniti.pdf") failures.push("merge non riuscito");
+    if (value.guidedUx.selected !== value.merge || value.guidedUx.runText !== "Unisci e scarica" ||
+      !value.guidedUx.singleAction || value.guidedUx.pages !== 2 ||
       value.guidedUx.files.join() !== "a.pdf,b.pdf") failures.push("UX guidata non riuscita");
     if (!value.favorites.stored || !value.favorites.filtered) failures.push("preferiti locali non riusciti");
     if (!value.mixedMerge.includes("pdfdelta-unito-misto.pdf")) failures.push("merge PDF+immagini non riuscito");

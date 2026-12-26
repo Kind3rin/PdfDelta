@@ -118,7 +118,7 @@ test('range, source removal and undo keep document and tool inputs in sync', asy
   expect(await download(page, '#wsExport', 'uno.pdf')).toEqual([[250, 90], [300, 0]]);
   await page.locator('#wsUndo').click();
   await expect(tiles).toHaveCount(3);
-  expect(await download(page, '#wsExport', 'uno.pdf')).toEqual([[250, 90], [300, 0], [350, 0]]);
+  expect(await download(page, '#wsExport', 'Documenti-uniti.pdf')).toEqual([[250, 90], [300, 0], [350, 0]]);
 });
 
 test('before and after show two different drawings after applying a watermark', async ({ page }) => {

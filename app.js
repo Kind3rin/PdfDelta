@@ -359,11 +359,11 @@ function getOptions() {
   );
 }
 
-function selectTool(toolId) {
+function selectTool(toolId, { preview = false } = {}) {
   if (state.busy || workspaceBusy()) return;
   const tool = tools.find((item) => item.id === toolId);
   if (!tool || tool.status === "bloccato") return;
-  if (tool.interactive) {
+  if (tool.interactive || (preview && tool.id === 'split')) {
     window.dispatchEvent(new CustomEvent('pdfdelta-interactive', { detail: tool.id }));
     return;
   }
@@ -3292,7 +3292,7 @@ grid.addEventListener("click", (event) => {
   const card = event.target.closest("[data-tool]");
   if (card) {
     const fromPicker = document.getElementById('flowToolPicker').open;
-    selectTool(card.dataset.tool);
+    selectTool(card.dataset.tool, { preview: fromPicker });
     if (fromPicker && card.dataset.tool === 'edit-pdf') void runSelectedTool();
   }
 });
