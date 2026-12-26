@@ -45,7 +45,8 @@ export async function openOcr(file, { onApply, mixed = false }) {
             <button type="button" id="ocrReview"><span id="ocrPending"></span>${icon('right')}</button>
             <button type="button" class="icon-button" id="ocrUndo" title="Annulla correzione" aria-label="Annulla correzione">${icon('undo')}</button>
           </div>
-          <div id="ocrWords" tabindex="0"></div>
+          <div id="ocrWords" role="group" aria-labelledby="ocrHeading" aria-describedby="ocrKeys" tabindex="0"></div>
+          <span id="ocrKeys" hidden>Usa le frecce destra e sinistra per spostarti tra le parole riconosciute. Premi Invio per correggere.</span>
           <div class="ocr-tools">
             <button id="ocrCopy" class="button">${icon('copy')}Copia testo</button>
             <button id="ocrTxt" class="button">${icon('download')}Scarica TXT</button>

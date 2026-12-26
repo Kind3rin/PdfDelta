@@ -19,6 +19,28 @@ export function createReview(panel, { getEntries, getIndex, showPage }) {
   const buttons = new Map();
   let current, queue, pending, turn = 0;
 
+  // A long scan should take one Tab stop, even with hundreds of words.
+  wordBox.addEventListener('focusin', event => {
+    if (event.target === wordBox) return;
+    const active = wordBox.querySelector('button[tabindex="0"]');
+    if (active) active.tabIndex = -1;
+    event.target.tabIndex = 0;
+  });
+  wordBox.onkeydown = event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = event.target;
+    const next = {
+      ArrowRight: target === wordBox ? wordBox.firstElementChild : target.nextElementSibling,
+      ArrowLeft: target === wordBox ? wordBox.lastElementChild : target.previousElementSibling,
+      Home: wordBox.firstElementChild,
+      End: wordBox.lastElementChild,
+    }[event.key];
+    if (next instanceof HTMLButtonElement) {
+      event.preventDefault();
+      next.focus();
+    }
+  };
+
   function crop(entry, word) {
     const source = panel.querySelector('.ocr-view canvas');
     const box = word.bbox, { width, height } = entry.viewport;
@@ -61,6 +83,7 @@ export function createReview(panel, { getEntries, getIndex, showPage }) {
     heading.textContent = 'Testo della pagina ' + entry.number;
     if (entry.angle) heading.textContent += ' · ' + Math.abs(entry.angle).toLocaleString('it-IT') + '° corretti';
     wordBox.replaceChildren();
+    wordBox.tabIndex = entry.words.length ? -1 : 0;
     buttons.clear();
     pending ??= getEntries().reduce((n, page) => n + page.words.filter(uncertain).length, 0);
     refresh();
@@ -85,6 +108,7 @@ export function createReview(panel, { getEntries, getIndex, showPage }) {
       }
       const button = document.createElement('button');
       button.type = 'button';
+      button.tabIndex = previous ? -1 : 0;
       update(button, word);
       button.onclick = () => {
         if (wordBox.inert) return;
