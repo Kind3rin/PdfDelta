@@ -92,6 +92,11 @@ async function convert(page, variant) {
       for (let i = 1; i <= pdf.numPages; i++) {
         const sheet = await pdf.getPage(i);
         const viewport = sheet.getViewport({ scale: 1 });
+        // Use the same clean per-page drawing surface as the Office preview.
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext('2d');
         await sheet.render({ canvasContext: ctx, viewport }).promise;
         // Compare all probes against one consistent read of the rendered sheet.
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);

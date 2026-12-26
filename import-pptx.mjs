@@ -223,8 +223,8 @@ function textBox(env, w, h, bodies, { kind = 'otherStyle', fontRef, cell, cellSt
         const { font, size, color, opacity, spacing, underline, strike, stretch } = style;
         const x = originX + left + line.x + offset;
         if (spacing) env.page.pushOperators(pdf.pushGraphicsState(), pdf.setCharacterSpacing(spacing));
-        else if (stretch !== 1) env.page.pushOperators(pdf.pushGraphicsState(), pdf.scale(stretch, 1));
-        env.page.drawText(text, { x: x / stretch, y: baseline + style.baseline, font, size, color, opacity });
+        else if (stretch !== 1) env.page.pushOperators(pdf.pushGraphicsState(), pdf.setCharacterSqueeze(100 * stretch));
+        env.page.drawText(text, { x, y: baseline + style.baseline, font, size, color, opacity });
         if (spacing || stretch !== 1) env.page.pushOperators(pdf.popGraphicsState());
         if (underline || strike) {
           const y = baseline + style.baseline + size * (strike ? .3 : -.12);
@@ -421,7 +421,16 @@ async function drawTree(env, tree, links, height, inheritedLayer, depth = 0) {
       const type = placeholder(shape) && phType(placeholder(chain[1]) || placeholder(shape));
       const kind = ['title', 'ctrTitle'].includes(type) ? 'titleStyle'
         : ['body', 'obj', 'subTitle'].includes(type) ? 'bodyStyle' : 'otherStyle';
-      textBox(env, w, h, chain.map(n => child(n, 'txBody')), { kind, fontRef: child(style, 'fontRef') });
+      const bodies = chain.map(n => child(n, 'txBody'));
+      const fontRef = child(style, 'fontRef');
+      // Keep plain text in page coordinates. This isolates glyph metrics
+      // from the transformation used for the shape or its background.
+      if (!rot && !flipH && !flipV) {
+        env.page.pushOperators(pdf.popGraphicsState());
+        textBox(env, w, h, bodies, { kind, fontRef, originX: x, originY: height - y - h });
+        continue;
+      }
+      textBox(env, w, h, bodies, { kind, fontRef });
     }
     env.page.pushOperators(pdf.popGraphicsState());
   }
