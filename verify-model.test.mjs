@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PageHistory, needsComposition } from './workspace-model.mjs';
+import { inflateSync } from 'node:zlib';
+import PDFLib from './vendor/pdf-lib.min.js';
+import { createMarkWriter, markBox, markTextItems, paintMarks, textWidth, validateMarks } from './studio-marks.mjs';
 const make = () => { const h = new PageHistory(); h.commit(['a', 'b', 'c', 'd'].map(id => ({ id, rotation: 0 }))); return h; };
 test('initial import is the history base and cannot undo to an empty document', () => {
   const h = make(); assert.equal(h.canUndo, false); h.undo(); assert.equal(h.pages.length, 4);
@@ -172,6 +175,138 @@ test('composition follows edits across imports, jumps, undo, redo and history cl
   h.redo();
   h.discardOthers();
   assert.equal(needs(), true);
+});
+
+const highlighter = { id: 'm', kind: 'highlight', x: 10, y: 30, w: 40, h: 12, color: '#ffc000' };
+
+test('studio marks create local, immutable versions and survive rotation, duplication and undo', () => {
+  const h = new PageHistory();
+  h.commit(documentPages('a'));
+  const marks = [{ ...highlighter }];
+  assert.equal(h.mark('missing', marks), false);
+  assert.equal(h.mark('a1', []), false);
+  assert.equal(h.mark('a1', marks, 'Evidenziazione aggiunta'), true);
+  assert.deepEqual(h.steps.at(-1), { label: 'Evidenziazione aggiunta', pages: 3, position: 1 });
+  assert.equal(h.mark('a1', [{ ...highlighter }]), false);
+  marks[0].x = 900;
+  marks.length = 0;
+  const snapshot = h.pages[1].marks;
+  assert.deepEqual(snapshot, [{ ...highlighter, rotation: 90 }]);
+  assert.equal(needsComposition(h.pages, sources), true);
+  h.rotate(new Set(['a1']));
+  assert.equal(h.pages[1].rotation, 180);
+  assert.equal(h.pages[1].marks, snapshot);
+  const [copy] = h.duplicate(new Set(['a1']));
+  h.mark(copy, [{ ...snapshot[0], x: 47 }, { ...highlighter, id: 'b' }]);
+  assert.equal(h.pages[1].marks, snapshot);
+  assert.equal(h.pages[2].marks[0].x, 47);
+  assert.deepEqual(h.pages[2].marks.map(m => m.rotation), [90, 180]);
+  assert.equal(h.steps.at(-1).position, 2);
+  h.undo();
+  assert.equal(h.pages[2].marks, snapshot);
+  h.redo();
+  assert.equal(h.pages[2].marks[0].x, 47);
+  h.goTo(1);
+  assert.equal(h.mark('a1', snapshot), false);
+  assert.equal(h.canRedo, true);
+  assert.equal(h.mark('a1', []), true);
+  assert.equal(h.canRedo, false);
+  assert.equal(needsComposition(h.pages, sources), false);
+  h.undo();
+  h.discardOthers();
+  assert.equal(needsComposition(h.pages, sources), true);
+  assert.deepEqual(h.pages[1].marks, snapshot);
+});
+
+test('studio bounds and overlay follow all relative page turns at different raster scales', async () => {
+  const mark = { ...highlighter, rotation: 90 };
+  for (const [rotation, x, y, w, h, angle] of [
+    [90, 10, 30, 40, 12, 0],
+    [180, 158, 10, 12, 40, 90],
+    [270, 50, 158, 40, 12, 180],
+    [0, 30, 50, 12, 40, 270],
+  ]) {
+    const item = { rotation, marks: [mark] };
+    for (const scale of [1, 2.5]) {
+      const width = (angle % 180 ? 200 : 100) * scale, height = (angle % 180 ? 100 : 200) * scale;
+      const viewport = { width, height, scale };
+      assert.deepEqual(markBox(mark, item, viewport), { x, y, w, h, angle });
+      const events = [];
+      const ctx = {
+        save() {}, restore() {},
+        setTransform(s) { events.push(s); },
+        translate(a, b) { events.push(a, b); },
+        rotate(a) { events.push(a); },
+        fillRect(a, b, w, h) { events.push(this.fillStyle, this.globalAlpha, a, b, w, h); },
+      };
+      const canvas = { width, height, getContext: () => ctx };
+      await paintMarks(canvas, item, viewport, () => true);
+      assert.deepEqual(events, []);
+      await paintMarks(canvas, item, viewport);
+      assert.deepEqual(events, [scale, x+w/2, y+h/2, angle*Math.PI/180, -20, -6, mark.color, .37, 0, 0, 40, 12]);
+    }
+  }
+});
+
+test('studio accepts local PNG ink and single-line Latin text only', () => {
+  const text = { ...highlighter, kind: 'text', text: 'Caffè', size: 18 };
+  validateMarks([text, highlighter], PDFLib);
+  for (const bad of [{ rotation: 33 }, { x: Infinity }, { h: 0 }, { kind: 'unknown' }, { color: 'red' },
+    { kind: 'drawing', src: 'file:///image.png' }, { kind: 'signature', src: 'https://example.invalid/a.png' },
+    { text: 'A\nB' }, { text: '🔵' }, { size: 0 }]) {
+    assert.throws(() => validateMarks([{ ...text, ...bad }], PDFLib));
+  }
+});
+
+test('stamping a cropped, rotated page isolates streams and resources from every other occurrence', async () => {
+  const { PDFDocument, PDFPage, PDFObjectCopier, PDFName, PDFNumber, degrees } = PDFLib;
+  const doc = await PDFDocument.create();
+  const original = doc.addPage([600, 800]);
+  original.setCropBox(30, 40, 520, 720);
+  original.node.set(PDFName.of('UserUnit'), PDFNumber.of(2));
+  original.setRotation(degrees(90));
+  original.drawText('Prova', { x: 80, y: 190 });
+  const input = await PDFDocument.load(await doc.save());
+  const output = await PDFDocument.create();
+  const copier = PDFObjectCopier.for(input.context, output.context);
+  const stamp = createMarkWriter(output, PDFLib);
+  const text = { kind: 'text', text: 'Studio', x: 58, y: 85, w: textWidth('Studio', 17, PDFLib), h: 22, size: 17, rotation: 90 };
+  const image = { kind: 'signature', x: 32, y: 99, w: 144, h: 49, rotation: 90,
+    src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' };
+  // PDF.js viewport of the original 90-degree crop at scale 1, UserUnit 2.
+  const source = { getViewport({ scale, rotation }) {
+    assert.equal(scale, 1);
+    assert.equal(rotation, 90);
+    return { userUnit: 2, convertToPdfPoint: (x, y) => [30 + y / 2, 40 + x / 2] };
+  } };
+  const marked = { rotation: 180, marks: [text, { ...highlighter, rotation: 90 }, image] };
+  const [run] = markTextItems(marked, source);
+  assert.deepEqual(run.transform, [0, 8.5, -8.5, 0, 81, 69]);
+  assert.equal(run.width, text.w / 2);
+  for (const item of [{ rotation: 90 }, marked, { rotation: 270, marks: [{ ...text, text: 'Altro' }] }, { rotation: 90 }]) {
+    const node = copier.copy(input.getPage(0).node);
+    const page = PDFPage.of(node, output.context.register(node), output);
+    page.setRotation(degrees(item.rotation));
+    output.addPage(page);
+    await stamp(page, item, source);
+  }
+  const loaded = await PDFDocument.load(await output.save());
+  const commands = loaded.getPages().map(page => {
+    const streams = page.node.Contents();
+    return Array.from({ length: streams.size() }, (_, i) => inflateSync(streams.lookup(i).contents).toString('latin1')).join('\n');
+  });
+  assert.deepEqual(loaded.getPages().map(p => p.getRotation().angle), [90,180,270,90]);
+  assert.deepEqual(loaded.getPages().map(p => p.node.Resources().lookup(PDFName.XObject).keys().length), [0,1,0,0]);
+  assert.deepEqual(loaded.getPage(1).getCropBox(), { x: 30, y: 40, width: 520, height: 720 });
+  for (const stream of commands) assert.match(stream, /<50726F7661> Tj/); // original selectable text
+  assert.equal(commands[0], commands[3]);
+  assert.doesNotMatch(commands[0], /53747564696F|416C74726F/);
+  assert.match(commands[1], /81 69 Tm\s+<53747564696F> Tj/);
+  assert.match(commands[1], /51 45 cm/);
+  assert.match(commands[1], /104 56 cm/);
+  assert.doesNotMatch(commands[1], /416C74726F/);
+  assert.match(commands[2], /<416C74726F> Tj/);
+  assert.doesNotMatch(commands[2], /53747564696F/);
 });
 
 import { createPageRenderer } from './editor-renderer.mjs';

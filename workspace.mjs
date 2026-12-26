@@ -3,6 +3,7 @@ import { createReaderWorker, waitForReader, limits, readEditableSource, readByte
 import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
 import { createDemo, createDemoBatch, createOfficeDemo, createMixedDemo, createSplitDemo } from './demo.mjs';
 import { createHistory } from './workspace-history.mjs';
+import { createMarkWriter, paintMarks, validateMarks } from './studio-marks.mjs';
 
 async function requestPassword(options) {
   const { askForPassword } = await import('./password-dialog.mjs');
@@ -45,6 +46,7 @@ export function initWorkspace(bridge) {
   let serial = 0, busy = false, cancel = false, generation = 0, limit = 60;
   let selectedAnchor, outputName = '';
   const renderTasks = new Map();
+  const thumbnailMarks = new WeakMap();
   let jobAbort;
   const pageHint = 'Seleziona o trascina le pagine per riordinarle.';
   const selectionHint = 'Estrai la selezione o modifica le pagine.';
@@ -264,6 +266,12 @@ export function initWorkspace(bridge) {
     grid.replaceChildren();
     $('wsEmpty').hidden = history.pages.length > 0;
     window.dispatchEvent(new Event('pdfdelta-pages'));
+    // A listener can reveal a later page synchronously via studioShow().
+    // Only the innermost pass should attach a grid and a thumbnail observer.
+    if (epoch !== generation) {
+      cache.forEach(releaseThumbnail);
+      return;
+    }
     $('wsTitle').textContent = title();
     const more = Math.min(history.pages.length - limit, 60);
     $('wsMore').hidden = more <= 0;
@@ -300,7 +308,9 @@ export function initWorkspace(bridge) {
             renderTasks.delete(canvas);
             page.cleanup();
           }
-          if (epoch === generation && nearby.has(card)) delete card.dataset.loading;
+          const stale = () => epoch !== generation || !nearby.has(card);
+          if (item.marks?.length) await paintMarks(canvas, item, viewport, stale);
+          if (!stale() && canvas.width) delete card.dataset.loading;
           else releaseThumbnail(canvas);
         } catch (error) {
           releaseThumbnail(canvas);
@@ -340,9 +350,10 @@ export function initWorkspace(bridge) {
       const reused = cache.get(item.id);
       const canvas = reused || document.createElement('canvas');
       cache.delete(item.id);
-      if (!reused || Number(canvas.dataset.rotation) !== item.rotation) {
+      if (!reused || Number(canvas.dataset.rotation) !== item.rotation || thumbnailMarks.get(canvas) !== item.marks) {
         canvas.width = canvas.height = 0;
         canvas.dataset.rotation = item.rotation;
+        thumbnailMarks.set(canvas, item.marks);
         card.dataset.loading = '';
       }
       canvas.setAttribute('aria-hidden', 'true');
@@ -372,19 +383,17 @@ export function initWorkspace(bridge) {
     checkCancelled();
     // Preserve document-level data when only viewing a file or a tool result.
     const activeSources = [...new Set(pages.map(page => page.source))];
-    if (activeSources.length === 1) {
-      const source = sources.get(activeSources[0]);
-      if (pages.length === source.doc.getPageCount() && pages.every((page, index) => page.index === index && page.rotation === source.doc.getPage(index).getRotation().angle)) return source.file;
-    }
+    if (activeSources.length === 1 && !needsComposition(pages, sources)) return sources.get(activeSources[0]).file;
     const { PDFDocument, PDFObjectCopier, PDFPage, degrees } = window.PDFLib;
     const result = await PDFDocument.create();
+    const stamp = createMarkWriter(result);
     // copyPages() creates a fresh reference map on every call. Keep its copier
     // per source for this export so interleaved pages share fonts and images.
     // Each copy of a page still has its own dictionary and rotation.
     const copiers = new Map();
     for (const [i, item] of pages.entries()) {
       checkCancelled();
-      const { doc } = sources.get(item.source);
+      const { doc, reader } = sources.get(item.source);
       if (!copiers.has(doc)) {
         await doc.flush();
         checkCancelled();
@@ -394,6 +403,11 @@ export function initWorkspace(bridge) {
       const page = PDFPage.of(node, result.context.register(node), result);
       page.setRotation(degrees(item.rotation));
       result.addPage(page);
+      if (item.marks?.length) {
+        const source = await reader.getPage(item.index + 1);
+        checkCancelled();
+        await stamp(page, item, source, checkCancelled);
+      }
       status(`Preparazione pagina ${i + 1} di ${pages.length}`);
       if (i % 10 === 0) await new Promise(resolve => setTimeout(resolve, 0));
     }
@@ -493,12 +507,11 @@ export function initWorkspace(bridge) {
     render();
     status(message);
   }
-  host.querySelectorAll('[data-edit]').forEach(button => button.onclick = () => {
+  function editSelection(action) {
     if (busy || bridge.isBusy() || !selected.size) return;
     try {
       const previousFiles = getFiles();
       let message = 'Modifica applicata. Puoi annullarla.';
-      const action = button.dataset.edit;
       if (action === 'rotate') history.rotate(selected);
       if (action === 'remove') { history.remove(selected); selected.clear(); selectedAnchor = null; }
       if (action === 'duplicate') {
@@ -512,7 +525,40 @@ export function initWorkspace(bridge) {
       if (action === 'right') history.move(selected, 1);
       afterEdit(previousFiles, message);
     } catch (error) { status(error.message); }
-  });
+  }
+  host.querySelectorAll('[data-edit]').forEach(button => button.onclick = () => editSelection(button.dataset.edit));
+
+  function studioShow(index) {
+    if (!Number.isInteger(index) || !history.pages[index]) return false;
+    if (index >= limit) {
+      limit = 60 * Math.ceil((index + 1) / 60);
+      render();
+    }
+    return true;
+  }
+  function studioSelect(id) {
+    if (busy || bridge.isBusy() || (id != null && !history.pages.some(page => page.id === id))) return false;
+    selected.clear();
+    selectedAnchor = id;
+    if (id != null) selected.add(id);
+    updateSelection();
+    return true;
+  }
+  function studioAction(id, action) {
+    const index = history.pages.findIndex(page => page.id === id);
+    if (index < 0 || !['rotate', 'remove', 'duplicate', 'left', 'right', 'extract'].includes(action) || !studioSelect(id)) return;
+    if (action === 'extract') download(true);
+    else if (!host.querySelector(`[data-edit="${action}"]`).disabled) editSelection(action);
+    return selectedAnchor || history.pages[Math.min(index, history.pages.length - 1)]?.id;
+  }
+  function studioMark(id, marks, label = 'Modifica pagina') {
+    if (busy || bridge.isBusy() || !history.pages.some(page => page.id === id)) return false;
+    validateMarks(marks);
+    if (!history.mark(id, marks, label)) return false;
+    render();
+    status(label + '. Puoi annullare la modifica.');
+    return true;
+  }
   let dragged, marker;
   function clearMarker() {
     if (marker) delete marker.dataset.drop;
@@ -650,6 +696,9 @@ export function initWorkspace(bridge) {
     retainFiles,
     getFiles,
     blocks, moveBlock,
+    studioPages: () => history.pages,
+    studioSource: item => sources.get(item.source),
+    studioMark, studioAction, studioSelect, studioShow,
     compareFiles(trigger, initialMode) {
       if (busy || bridge.isBusy()) return;
       const groups = new Map();

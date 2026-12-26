@@ -3,7 +3,7 @@
 const maxChars = 40000, maxItems = 16000, maxLines = 800;
 const maxWords = 160, maxVisible = 100;
 
-async function extract(page, signal) {
+async function extract(page, signal, additions = []) {
   const reader = page.streamTextContent().getReader();
   const cancel = () => reader.cancel(new Error('Confronto interrotto')).catch(() => {});
   signal?.addEventListener('abort', cancel, { once: true });
@@ -49,6 +49,14 @@ async function extract(page, signal) {
       }
     }
     flush();
+    // The studio appends its single-line text runs after the source streams.
+    // Count those additions against the same limits as embedded PDF text.
+    for (const text of additions) {
+      chars += text.length;
+      if (++count > maxItems || chars > maxChars || lines.length > maxLines) return { status: 'limit' };
+      line = text;
+      flush();
+    }
     return lines.length > maxLines ? { status: 'limit' } : { lines };
   } finally {
     signal?.removeEventListener('abort', cancel);
@@ -132,13 +140,13 @@ function renderChange({ before, after }) {
 
 // Both the dialog and report consume these page-local results. The structured
 // list is complete within the input limits, even if the display is abbreviated.
-export async function compareText([before, after], signal) {
+export async function compareText([before, after], signal, additions = []) {
   signal?.throwIfAborted();
   let a, b;
   try {
-    a = await extract(before, signal);
+    a = await extract(before, signal, additions[0]);
     signal?.throwIfAborted();
-    if (!a.status) b = await extract(after, signal);
+    if (!a.status) b = await extract(after, signal, additions[1]);
   } catch {
     signal?.throwIfAborted();
     a = { status: 'partial' };

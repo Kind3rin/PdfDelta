@@ -2,6 +2,7 @@ import { comparePixels } from './comparison-pixels.mjs';
 import { viewportAtScale } from './pdf-engine.mjs';
 import { icon } from './icons.mjs';
 import { compareText } from './comparison-text.mjs';
+import { paintMarks } from './studio-marks.mjs';
 
 const modes = [
   ['slider', 'Cursore', 'M12 3v18M9 8H3v8h6m6-8h6v8h-6'],
@@ -160,6 +161,7 @@ export function createComparison(host, sources) {
       canvas.style.height = 100 * sizes[i].height / height + '%';
       active = page.render({ canvasContext: canvas.getContext('2d', { willReadFrequently: true }), viewport, background: '#fff' });
       await active.promise;
+      if (items[i].marks?.length) await paintMarks(canvas, items[i], viewport, cancelled);
       if (cancelled()) return;
       active = null;
     }
@@ -185,7 +187,9 @@ export function createComparison(host, sources) {
       note.textContent = 'Confronto il testo della pagina…';
       reading = new AbortController();
       try {
-        const { summary, content } = await compareText(pages, reading.signal);
+        const additions = versions.map(collection =>
+          collection[position].marks?.filter(mark => mark.kind === 'text').map(mark => mark.text));
+        const { summary, content } = await compareText(pages, reading.signal, additions);
         if (cancelled()) return;
         textView.replaceChildren(content);
         textView.hidden = false;

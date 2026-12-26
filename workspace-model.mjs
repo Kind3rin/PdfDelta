@@ -9,18 +9,42 @@ export function needsComposition(pages, sources) {
     seen.add(source);
     for (let index = 0; index < rotations.length; index++) {
       const page = pages[start + index];
-      if (page.source !== source || page.index !== index || (page.rotation - rotations[index]) % 360 !== 0) return true;
+      if (page.marks?.length || page.source !== source || page.index !== index || (page.rotation - rotations[index]) % 360 !== 0) return true;
     }
     start += rotations.length;
   }
   return false;
 }
 
+// A snapshot shares immutable mark arrays (including the PNG strings) across
+// moves, rotations and copies. Edits replace the array on just one page.
+const frozenMarks = new WeakSet();
+function snapshot(page) {
+  const copy = { ...page };
+  if (!page.marks?.length) delete copy.marks;
+  else if (!frozenMarks.has(page.marks)) {
+    copy.marks = Object.freeze(page.marks.map(mark => Object.freeze({
+      ...mark, rotation: mark.rotation ?? page.rotation,
+    })));
+    frozenMarks.add(copy.marks);
+  }
+  return copy;
+}
+
+function sameMarks(a, b) {
+  if (a === b) return true;
+  if (a?.length !== b?.length) return false;
+  return a.every((mark, i) => {
+    const other = b[i], keys = Object.keys(mark);
+    return keys.length === Object.keys(other).length && keys.every(key => mark[key] === other[key]);
+  });
+}
+
 function firstDifference(previous, next) {
   const shared = Math.min(previous.length, next.length);
   for (let i = 0; i < shared; i++) {
     const a = previous[i], b = next[i];
-    if (a.id !== b.id || a.source !== b.source || a.index !== b.index || a.rotation !== b.rotation) return i;
+    if (a.id !== b.id || a.source !== b.source || a.index !== b.index || a.rotation !== b.rotation || !sameMarks(a.marks, b.marks)) return i;
   }
   return previous.length === next.length ? -1 : shared;
 }
@@ -51,7 +75,8 @@ export class PageHistory {
     this.#steps = [{ label: 'Documento attuale', pages: this.pages.length, position: 0 }];
   }
   commit(pages, label = 'Modifica') {
-    const position = firstDifference(this.pages, pages);
+    const version = pages.map(snapshot);
+    const position = firstDifference(this.pages, version);
     if (position === -1) return false;
     if (!pages.length) throw new Error('Mantieni almeno una pagina nel documento.');
     // The initial import replaces the empty placeholder. Only a genuine edit
@@ -59,7 +84,7 @@ export class PageHistory {
     const keep = this.pages.length ? this.cursor + 1 : 0;
     this.entries = this.entries.slice(0, keep);
     this.#steps = this.#steps.slice(0, keep);
-    this.entries.push(pages.map(page => ({ ...page })));
+    this.entries.push(version);
     this.#steps.push({ label, pages: pages.length, position });
     if (this.entries.length > 51) {
       this.entries.shift();
@@ -76,6 +101,13 @@ export class PageHistory {
   }
   undo() { return this.goTo(this.cursor - 1); }
   redo() { return this.goTo(this.cursor + 1); }
+  mark(id, marks, label = 'Modifica pagina') {
+    const index = this.pages.findIndex(page => page.id === id);
+    if (index < 0 || !Array.isArray(marks)) return false;
+    const pages = this.pages.slice();
+    pages[index] = { ...pages[index], marks };
+    return this.commit(pages, label);
+  }
   rotate(ids) {
     let count = 0;
     const pages = this.pages.map(page => {

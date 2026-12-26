@@ -1,5 +1,6 @@
 import { viewportFor } from './pdf-engine.mjs';
 import { icon } from './icons.mjs';
+import { markTextItems, paintMarks } from './studio-marks.mjs';
 
 export function iconButton(name, label) {
   const button = document.createElement('button');
@@ -135,13 +136,17 @@ function createReaderSearch(dialog, history, sources, currentPage, goTo, resize)
   const sameSearch = id => dialog.open && id === revision;
   async function getText(position, id) {
     const item = history.pages[position];
-    const key = item.source + ':' + item.index;
+    // Copies of the same source page may carry different studio text.
+    const key = item.marks?.length ? item : item.source + ':' + item.index;
     if (cache.has(key)) return cache.get(key);
     const page = await sources.get(item.source).reader.getPage(item.index + 1);
     if (!sameSearch(id)) return;
     const content = await page.getTextContent();
     if (!sameSearch(id)) return;
-    const data = indexText(content);
+    const extra = markTextItems(item, page);
+    const data = indexText(extra.length
+      ? { ...content, items: [...content.items, { hasEOL: true }, ...extra] }
+      : content);
     if (cache.size >= 12) cache.delete(cache.keys().next().value);
     cache.set(key, data);
     return data;
@@ -441,6 +446,7 @@ export function createPageReader(host, history, sources) {
       canvas.style.height = `${Math.max(1, Math.floor(dimensions.height * scale))}px`;
       activeRender = page.render({ canvasContext: canvas.getContext('2d'), viewport });
       await activeRender.promise;
+      if (item.marks?.length) await paintMarks(canvas, item, viewport, () => current !== version || !dialog.open);
       if (current !== version || !dialog.open) return;
       discardCanvas();
       message.hidden = true;
