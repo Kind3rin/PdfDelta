@@ -65,5 +65,8 @@ traces: `dist/browser-results/`. Successful cases attach desktop/mobile screensh
 and PDF inspection results. Opening/export timings describe synthetic fixtures on
 the test machine and are not general performance guarantees.
 
-GitHub Actions runs six independent Linux jobs, one per engine and viewport. Pages
-deployment requires this matrix **and** the existing Windows verification to pass.
+GitHub Actions runs six engine and viewport combinations in seven Linux jobs.
+WebKit desktop uses two parallel Playwright shards (`--shard=1/2` and
+`--shard=2/2`) with separate reports. Append either option to the command for
+`--project=webkit-desktop` to reproduce a single shard. Pages deployment requires
+all seven jobs and the Windows verification to pass.

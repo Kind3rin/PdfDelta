@@ -17,14 +17,21 @@ jobs:
       - run: node scripts/report-output-verification.mjs
       - run: node verify-workspace.cjs
   browsers:
-    name: Browser ${{ matrix.browser }} / ${{ matrix.profile }}
+    name: Browser ${{ matrix.browser }} / ${{ matrix.profile }}${{ matrix.suffix }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-        profile: [desktop, mobile]
+        include:
+          - { browser: chromium, profile: desktop }
+          - { browser: chromium, profile: mobile }
+          - { browser: firefox, profile: desktop }
+          - { browser: firefox, profile: mobile }
+          - { browser: webkit, profile: mobile }
+          # Split only the slowest profile. Both parts gate publication.
+          - { browser: webkit, profile: desktop, suffix: '-1', shard: '--shard=1/2' }
+          - { browser: webkit, profile: desktop, suffix: '-2', shard: '--shard=2/2' }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -39,11 +46,11 @@ jobs:
       - name: Check accessibility and narrow viewports
         if: matrix.browser == 'chromium' && matrix.profile == 'desktop'
         run: npm run test:accessibility
-      - run: npm run test:browsers -- --project=${{ matrix.browser }}-${{ matrix.profile }}
+      - run: npm run test:browsers -- --project=${{ matrix.browser }}-${{ matrix.profile }} ${{ matrix.shard }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: browser-${{ matrix.browser }}-${{ matrix.profile }}
+          name: browser-${{ matrix.browser }}-${{ matrix.profile }}${{ matrix.suffix }}
           path: |
             dist/browser-results
             dist/browser-report

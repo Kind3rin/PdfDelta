@@ -42,6 +42,8 @@ distinguono la pagina nello Studio dalla selezione nella griglia.
 
 Per la **3.0.0** la CI ha superato 191 casi in ciascuno dei sei profili, **1.146 esecuzioni**. Sono riuscite anche le prove di separazione tra schede e aggiornamento dalla cache 2.12.1. Il controllo dei siti pubblicati ha verificato 82 risultati per ciascun host, Vercel e GitHub Pages.
 
+La 3.1 contiene 200 prove per profilo. Nelle prime due esecuzioni su GitHub, WebKit desktop ha raggiunto il limite di dieci minuti dopo 181 e 179 prove superate. La matrice suddivide questo profilo in due gruppi paralleli. La pubblicazione richiede il successo di entrambi e degli altri cinque profili, oltre alla verifica Windows.
+
 Per elencare i casi presenti nel checkout corrente usare `npm run test:browsers -- --list`. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
