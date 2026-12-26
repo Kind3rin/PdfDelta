@@ -1,5 +1,5 @@
 import { PageHistory, needsComposition, pdfFilename } from './workspace-model.mjs';
-import { limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
+import { createReaderWorker, limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
 import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
 import { createDemo, createDemoBatch, createOfficeDemo, createMixedDemo, createSplitDemo } from './demo.mjs';
 import { createHistory } from './workspace-history.mjs';
@@ -152,6 +152,20 @@ export function initWorkspace(bridge) {
     if (bridge.isBusy() || (busy && !event.target.closest('#wsCancel'))) { event.preventDefault(); event.stopImmediatePropagation(); }
   }, true);
   function checkCancelled() { if (cancel) throw new DOMException('Operazione annullata. Il documento precedente è intatto.', 'AbortError'); }
+  async function waitForReader(promise, task) {
+    const { signal } = jobAbort;
+    signal.throwIfAborted();
+    let abort;
+    const cancelled = new Promise((_, reject) => {
+      abort = () => {
+        reject(new DOMException('Apertura annullata.', 'AbortError'));
+        if (task) void task.destroy().catch(() => {});
+      };
+      signal.addEventListener('abort', abort, { once: true });
+    });
+    try { return await Promise.race([promise, cancelled]); }
+    finally { signal.removeEventListener('abort', abort); }
+  }
   async function job(action) {
     if (busy) return;
     busy = true; cancel = false; jobAbort = new AbortController(); $('wsError').hidden = true; controls();
@@ -186,11 +200,13 @@ export function initWorkspace(bridge) {
         if (preparedTotal > 200 * 1024 * 1024) throw new Error('Le copie modificabili superano 200 MB. Apri meno documenti insieme.');
         if (pages.length + doc.getPageCount() > limits.pages) throw new Error('La sessione supporta fino a 1000 pagine.');
         const rotations = doc.getPages().map(page => page.getRotation().angle);
-        readerWorker ??= new window.pdfjsLib.PDFWorker();
+        readerWorker ??= createReaderWorker();
+        const [data] = await Promise.all([readBytes(file), waitForReader(readerWorker.promise)]);
+        checkCancelled();
         const task = window.pdfjsLib.getDocument({
-          data: await readBytes(file), owner: 'workspace', worker: readerWorker,
+          data, owner: 'workspace', worker: readerWorker,
         });
-        const reader = await task.promise;
+        const reader = await waitForReader(task.promise, task);
         const key = `source-${++serial}`;
         staged.push({ key, file, doc, reader, task, rotations, hadPassword });
         rotations.forEach((rotation, index) => pages.push({ id: `${key}-${index}`, source: key, index, rotation }));
@@ -565,7 +581,9 @@ export function initWorkspace(bridge) {
     render(); status('Sessione svuotata. Aggiungi un PDF per iniziare.');
   });
   $('wsReset').onclick = clear;
-  $('wsDemo').onclick = async () => {
+  $('wsDemo').onclick = () => openDemo();
+  async function openDemo(preparedWorker) {
+    const empty = !sources.size;
     let file;
     const example = $('wsDemo').dataset;
     const compareQuotes = example.compare === 'true';
@@ -573,6 +591,9 @@ export function initWorkspace(bridge) {
     const mixed = example.mixed === 'true';
     delete example.mixed;
     const success = await job(async () => {
+      if (readerWorker) preparedWorker?.destroy();
+      else readerWorker = preparedWorker ?? createReaderWorker();
+      status('Creazione del documento di esempio…');
       file = example.split === 'true' ? await createSplitDemo() : mixed ? await createMixedDemo() : example.scan === 'true'
         ? await (await import('./ocr-document.mjs')).createScanDemo()
         : compareQuotes || example.office === 'true' ? await createOfficeDemo() : await createDemo();
@@ -584,10 +605,19 @@ export function initWorkspace(bridge) {
         await importFiles([file], true, { operation: 'Preventivo aggiornato' });
       }
     });
-    if (!success) return;
+    if (!success) {
+      if (empty && sources.size) {
+        // A comparison can be stopped between its two revisions.
+        const message = $('wsError').hidden ? '' : $('wsErrorMessage').textContent;
+        await clear();
+        if (message) showError(message);
+      } else if (empty) releaseWorker();
+      return false;
+    }
     window.dispatchEvent(new CustomEvent('pdfdelta-demo', { detail: file }));
     if (compareQuotes) $('wsCompare').click();
-  };
+    return true;
+  }
   $('wsCompare').onclick = () => {
     const target = comparisonTarget();
     if (target) void compare(target);
@@ -617,6 +647,7 @@ export function initWorkspace(bridge) {
     getDocuments,
     get hasPasswordFiles() { return history.pages.some(page => sources.get(page.source).hadPassword); },
     open,
+    openDemo,
     clear,
     retainFiles,
     getFiles,

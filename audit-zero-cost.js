@@ -6,6 +6,8 @@ const runtimeFiles = new Set([
   "_headers",
   "app.js",
   "bootstrap.mjs",
+  "startup.mjs",
+  "preferences.mjs",
   "pdf-engine.mjs",
   "scanner-engine.mjs",
   "scanner-files.mjs",

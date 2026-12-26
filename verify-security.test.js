@@ -13,37 +13,64 @@ test('vendored PDF.js assets match the recorded checksums', () => {
   }
 });
 
-function worker({ cached, response, offline = false, quota = false } = {}) {
+const release = 'assets-0123456789abcdef';
+const scope = 'https://example.com/PdfDelta/';
+function worker({ cached, response, offline = false, quota = false, build = '', existing = false, asset } = {}) {
   const handlers = {};
   const deleted = [];
   const writes = [];
   const installed = [];
+  const attempts = [];
   const reads = [];
   const cacheModes = [];
-  let networkCalls = 0;
+  let networkCalls = 0, skipped = false;
   const cache = {
     match: async key => { reads.push(key); return cached; },
-    put: async (...args) => { if (quota) throw new Error('Quota'); writes.push(args); },
-    addAll: async requests => installed.push(...requests),
+    put: async (request, value) => {
+      if (quota) throw new Error('Quota');
+      if (request instanceof Request) installed.push(request);
+      else writes.push([request, value]);
+    },
+    addAll: async requests => {
+      if (quota) throw new Error('Quota');
+      installed.push(...requests);
+    },
   };
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8'), {
-    URL, Request, Response, importScripts: () => {},
+  const source = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8').replace("const BUILD = '';", `const BUILD = '${build}';`);
+  vm.runInNewContext(source, {
+    URL, Request, Response, AbortController, setTimeout, importScripts: () => {},
     self: {
       PDFJS_ASSETS: [],
-      registration: { scope: 'https://example.com/PdfDelta/' },
+      registration: { scope },
       addEventListener: (name, handler) => { handlers[name] = handler; },
       clients: { claim: async () => {} },
-      skipWaiting: async () => {},
+      skipWaiting: async () => { skipped = true; },
     },
     caches: {
-      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64'],
+      has: async () => existing,
+      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65'],
       delete: async (key) => deleted.push(key),
       open: async () => cache,
     },
-    fetch: async (_, options) => { networkCalls++; cacheModes.push(options?.cache); if (offline) throw new Error('Offline'); return response; },
+    fetch: async (request, options) => {
+      networkCalls++;
+      if (offline) throw new Error('Offline');
+      if (!(request instanceof Request)) {
+        cacheModes.push(options?.cache);
+        return response;
+      }
+      attempts.push(request);
+      const html = request.url === scope || request.url.endsWith('.html');
+      const standard = {
+        type: 'basic', status: 200, redirected: false,
+        headers: new Headers({ 'Content-Type': html ? 'text/html; charset=utf-8' : 'application/octet-stream' }),
+        clone: () => new Response('<link href="' + build + '/styles.css">'),
+      };
+      return asset ? asset(request, standard) : standard;
+    },
   });
   return {
-    deleted, writes, installed, reads, cacheModes, networkCalls: () => networkCalls,
+    deleted, writes, installed, attempts, reads, cacheModes, networkCalls: () => networkCalls, skipped: () => skipped,
     install: () => { let result; handlers.install({ waitUntil: p => { result = p; } }); return result; },
     activate: () => { let result; handlers.activate({ waitUntil: p => { result = p; } }); return result; },
     request: (url = 'https://example.com/PdfDelta/app.js', method = 'GET', mode = 'cors') => {
@@ -57,14 +84,109 @@ function worker({ cached, response, offline = false, quota = false } = {}) {
 test('activation preserves caches owned by other apps', async () => {
   const sw = worker();
   await sw.activate();
-  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60']);
+  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64']);
 });
 
-test('install refreshes assets instead of combining cached CSS with new scripts', async () => {
+test('development install reloads every asset, including the early catalog modules', async () => {
   const sw = worker(); await sw.install();
   assert.ok(sw.installed.some(request => request.url.endsWith('/workspace.css')));
-  assert.ok(sw.installed.some(request => request.url.endsWith('/fonts/manrope-variable.ttf')));
+  assert.ok(sw.installed.some(request => request.url.endsWith('/fonts/manrope-variable.woff2')));
+  assert.ok(sw.installed.some(request => request.url.endsWith('/fonts/OFL-Manrope.txt')));
+  assert.ok(!sw.installed.some(request => request.url.endsWith('/fonts/manrope-variable.ttf')));
+  for (const name of ['startup.mjs', 'preferences.mjs']) assert.ok(sw.installed.some(r => r.url === scope + name));
   assert.ok(sw.installed.every(request => request.cache === 'reload' && new URL(request.url).origin === 'https://example.com'));
+});
+
+test('only content-addressed paths can reuse the HTTP cache during install and on a miss', async () => {
+  const sw = worker({ build: release });
+  await sw.install();
+  assert.equal(sw.skipped(), true);
+  assert.deepEqual(sw.deleted, []);
+  const stable = ['', 'index.html', 'privacy.html', 'app-192.png', 'app-512.png', 'manifest.webmanifest'];
+  assert.equal(sw.installed.filter(r => r.cache === 'reload').length, stable.length);
+  assert.ok(sw.installed.some(r => r.url === scope + release + '/app.js'));
+  for (const r of sw.installed) {
+    assert.equal(r.cache, r.url.startsWith(scope + release + '/') ? 'default' : 'reload');
+    assert.equal(r.redirect, 'manual');
+    assert.equal(r.mode, 'same-origin');
+    assert.equal(new URL(r.url).search, '');
+  }
+  for (const path of stable) assert.ok(sw.installed.some(r => r.url === scope + path && r.cache === 'reload'));
+  const invalid = worker({ build: 'assets-legacy' });
+  await invalid.install();
+  assert.ok(invalid.installed.every(r => r.cache === 'reload'));
+  const runtime = worker({ build: release, response: new Response('missing', { status: 404 }) });
+  await runtime.request(scope + release + '/app.js');
+  await runtime.request(scope + 'app-192.png');
+  assert.deepEqual(runtime.cacheModes, ['default', 'reload']);
+});
+
+test('one temporary outage retries the affected URLs and reloads them without re-fetching the shell', async () => {
+  const attempts = new Set();
+  const sw = worker({ build: release, asset: async (req, ok) => {
+    if (!attempts.has(req.url)) {
+      attempts.add(req.url);
+      if (req.url.endsWith('/qpdf.wasm')) return new Response('retry', { status: 503 });
+      if (req.url.endsWith('/workspace.css')) throw new TypeError('network');
+    }
+    return ok;
+  } });
+  await sw.install();
+  assert.equal(sw.skipped(), true);
+  assert.equal(sw.attempts.length, sw.installed.length + 2);
+  assert.equal(new Set(sw.installed.map(r => r.url)).size, sw.installed.length);
+  for (const name of ['qpdf.wasm', 'workspace.css']) {
+    assert.deepEqual(sw.attempts.filter(r => r.url.endsWith('/' + name)).map(r => r.cache), ['default', 'reload']);
+  }
+});
+
+test('refuse redirects, wrong release HTML, partial responses and hard errors before activation', async () => {
+  for (const invalid of [
+    { status: 200, redirected: true }, { status: 0, type: 'opaqueredirect' }, { status: 206 },
+    { status: 404 }, { status: 429, headers: new Headers({ 'Retry-After': '60' }) },
+    { clone: () => new Response('<link href="assets-old/styles.css">') },
+  ]) {
+    const sw = worker({ build: release, asset: (r, ok) => r.url === scope ? { ...ok, ...invalid } : ok });
+    await assert.rejects(sw.install());
+    assert.equal(sw.attempts.filter(r => r.url === scope).length, 1);
+    assert.ok(!sw.installed.some(r => r.url === scope));
+    assert.deepEqual(sw.deleted, ['pdfdelta-static-' + release]);
+    assert.equal(sw.skipped(), false);
+  }
+  const html = worker({ build: release, asset: (r, ok) =>
+    r.url.endsWith('/app.js') ? { ...ok, headers: new Headers({ 'Content-Type': 'text/html' }) } : ok });
+  await assert.rejects(html.install());
+  assert.equal(html.skipped(), false);
+});
+
+test('persistent outages and quota errors do not activate or remove the previous release', async () => {
+  for (const options of [{ quota: true }, { offline: true }, { asset: () => new Response(null, { status: 503 }) }]) {
+    const sw = worker({ build: release, ...options });
+    await assert.rejects(sw.install());
+    assert.equal(sw.skipped(), false);
+    assert.deepEqual(sw.deleted, ['pdfdelta-static-' + release]);
+    assert.ok(sw.networkCalls() <= 10);
+  }
+  const reused = worker({ existing: true, quota: true });
+  await assert.rejects(reused.install(), /Quota/);
+  assert.equal(reused.skipped(), false);
+  assert.deepEqual(reused.deleted, []);
+  const same = worker({ existing: true });
+  await same.install();
+  assert.ok(same.installed.length > 10 && same.installed.every(r => r.redirect === 'error' && r.cache === 'reload'));
+});
+
+test('hosting marks only the hashed application folder immutable', () => {
+  const { headers } = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8'));
+  const cache = headers.filter(rule => rule.headers.some(h => h.key.toLowerCase() === 'cache-control'));
+  const policies = route => cache.filter(rule => new RegExp('^' + rule.source + '$').test(route))
+    .flatMap(rule => rule.headers.filter(h => h.key === 'Cache-Control').map(h => h.value));
+  for (const name of ['', 'sw.js', 'privacy.html', 'index.html', 'manifest.webmanifest', 'app-192.png', 'app-512.png']) {
+    assert.deepEqual(policies('/' + name), ['no-cache']);
+  }
+  assert.deepEqual(policies('/' + release + '/vendor/pdfjs/build/pdf.min.mjs'), ['public, max-age=31536000, immutable']);
+  assert.deepEqual(policies('/assets-legacy/bootstrap.mjs'), []);
+  assert.deepEqual(policies('/app.js'), []);
 });
 
 test('documents, external requests, asset queries and mutations bypass cache', () => {
@@ -124,9 +246,10 @@ test('offline shell uses its own version without network', async () => {
 
 test('OCR dictionaries are lazy, work from cache, and cannot store arbitrary files', async () => {
   const cached = new Response('language');
+  const installer = worker();
+  await installer.install();
+  assert.equal(installer.installed.some(r => r.url.includes('/vendor/ocr/')), false);
   const sw = worker({ cached, offline: true });
-  await sw.install();
-  assert.equal(sw.installed.some(r => r.url.includes('/vendor/ocr/')), false);
   const base = 'https://example.com/PdfDelta/vendor/ocr/';
   assert.equal(await sw.request(base+'ita.traineddata.gz'), cached);
   assert.equal(sw.request(base+'scansione.pdf'), undefined);

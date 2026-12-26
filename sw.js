@@ -7,7 +7,7 @@ const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v64');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v65');
 const PAGES = [
   "./",
   "./index.html",
@@ -88,6 +88,8 @@ const BUNDLE = [
   "./vendor/qpdf/qpdf.wasm",
   "./tool-catalog.mjs",
   "./bootstrap.mjs",
+  "./startup.mjs",
+  "./preferences.mjs",
   "./pdf-engine.mjs",
   "./workspace.mjs",
   "./workspace-flow.mjs",
@@ -104,7 +106,8 @@ const BUNDLE = [
   "./vendor/account-client.mjs",
   "./workspace-model.mjs",
   "./workspace.css",
-  "./vendor/fonts/manrope-variable.ttf",
+  "./vendor/fonts/manrope-variable.woff2",
+  "./vendor/fonts/OFL-Manrope.txt",
   "./vendor/pdfjs-assets.js",
   "./vendor/pdf-lib.min.js",
   "./vendor/jszip.min.js",
@@ -130,10 +133,71 @@ for (const name of ['worker.min.js', 'tesseract-core-simd-lstm.js', 'tesseract-c
   ASSET_URLS.add(new URL(ASSET_ROOT + 'vendor/ocr/' + name, self.registration.scope).href);
 }
 const PAGE_URLS = new Set(PAGES.map(path => new URL(path, self.registration.scope).href));
+const VERSIONED_ROOT = /^assets-[0-9a-f]{16}$/.test(BUILD) && new URL(ASSET_ROOT, self.registration.scope).href;
+const cacheMode = url => VERSIONED_ROOT && url.startsWith(VERSIONED_ROOT) ? 'default' : 'reload';
 
-self.addEventListener("install", (event) => {
-  const freshAssets = INSTALL_ASSETS.map(asset => new Request(new URL(asset, self.registration.scope), { cache: 'reload' }));
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(freshAssets)).then(() => self.skipWaiting()));
+function cacheable(response, url) {
+  if (response.status !== 200 || response.type !== 'basic' || response.redirected) return false;
+  const html = /^text\/html\b/i.test(response.headers?.get('Content-Type') || '');
+  return html === PAGE_URLS.has(url);
+}
+
+// Each release installs in its own cache. Keep writes bounded and retry only
+// the failed URL. A widespread outage should not double the request count.
+async function installShell() {
+  const existing = await caches.has(CACHE_NAME);
+  const cache = await caches.open(CACHE_NAME);
+  const urls = INSTALL_ASSETS.map(path => new URL(path, self.registration.scope).href);
+  if (existing) {
+    // A development update can reuse the active name. In that case the
+    // browser's atomic addAll must leave all previous entries intact on error.
+    return cache.addAll(urls.map(url => new Request(url, {
+      cache: cacheMode(url), mode: 'same-origin', redirect: 'error',
+    })));
+  }
+  const controller = new AbortController();
+  let next = 0, retries = 2, failure;
+  async function load(url, retry = false) {
+    const request = new Request(url, {
+      cache: retry ? 'reload' : cacheMode(url),
+      mode: 'same-origin', redirect: 'manual', signal: controller.signal,
+    });
+    const response = await fetch(request).catch(() => null);
+    if (response && cacheable(response, url)) {
+      // Deployment can change while a tab installs. Never attach HTML that
+      // points to another module tree to this release's offline cache.
+      if (BUILD && PAGE_URLS.has(url) && !(await response.clone().text()).includes(BUILD + '/styles.css')) {
+        throw Error('Versione della pagina non coerente');
+      }
+      return cache.put(request, response);
+    }
+    const temporary = !response || [408, 429].includes(response.status) || response.status >= 500;
+    const after = response?.headers?.get('Retry-After');
+    const wait = !after ? 300 : /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now();
+    if (!temporary || retry || !retries || failure || wait > 2000) throw Error('Risorsa offline non disponibile');
+    retries--;
+    await new Promise(resolve => setTimeout(resolve, Math.max(300, wait || 0)));
+    controller.signal.throwIfAborted();
+    return load(url, true);
+  }
+  async function run() {
+    try {
+      while (!failure && next < urls.length) await load(urls[next++]);
+    } catch (error) {
+      failure ||= error;
+      controller.abort();
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, run));
+  if (failure) {
+    // Wait for pending puts to settle before discarding the failed release.
+    await caches.delete(CACHE_NAME);
+    throw failure;
+  }
+}
+
+self.addEventListener("install", event => {
+  event.waitUntil(installShell().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -186,8 +250,8 @@ self.addEventListener("fetch", (event) => {
       // Keep each deployed shell coherent: activation switches the entire version.
       if (cached) return cached;
       try {
-        const response = await fetch(event.request);
-        if (response.status === 200 && response.type === "basic" && !response.redirected) {
+        const response = await fetch(event.request, { cache: cacheMode(assetUrl.href) });
+        if (cacheable(response, assetUrl.href)) {
           try {
             await cache.put(event.request, response.clone());
           } catch {

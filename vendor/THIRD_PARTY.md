@@ -2,9 +2,13 @@
 
 These files are served as static assets by PdfDelta to avoid runtime CDN dependency.
 
-Manrope variable font: `fonts/manrope-variable.ttf`, SIL Open Font License 1.1
-(`fonts/OFL-Manrope.txt`). Source: https://github.com/google/fonts/tree/main/ofl/manrope.
-Served locally, including offline; no font CDN requests.
+The [Manrope variable font](https://github.com/google/fonts/tree/main/ofl/manrope)
+by The Manrope Project Authors is distributed under the
+[SIL Open Font License 1.1](fonts/OFL-Manrope.txt). PdfDelta serves
+`fonts/manrope-variable.woff2` locally, including offline. This file was
+compressed from `fonts/manrope-variable.ttf` with FontTools and Brotli,
+retaining the full character set, variable weights and original font metadata.
+The accompanying copyright and license file applies to both formats.
 
 | File | Package | Version | License | Source |
 | --- | --- | --- | --- | --- |

@@ -3,3 +3,20 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self' blob: data:; img-src 'self' data: blob:; connect-src 'self' blob: https://vpkctxqeopuxqedhyzia.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'
+
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/privacy.html
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/app-192.png
+  Cache-Control: no-cache
+/app-512.png
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/assets-:version/*
+  Cache-Control: public, max-age=31536000, immutable

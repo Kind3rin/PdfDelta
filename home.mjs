@@ -1,6 +1,7 @@
 import { tools } from './tool-catalog.mjs';
 import { icon, toolIcon } from './icons.mjs';
 
+export const formats = '.pdf,.jpg,.jpeg,.png,.txt,.docx,.xlsx,.pptx';
 const active = tools.filter(tool => ['attivo', 'parziale'].includes(tool.status));
 const popular = [
   'merge', 'split', 'compress-scan', 'edit-pdf', 'scan-to-pdf', 'office-to-pdf', 'images-to-pdf',

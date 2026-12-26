@@ -16,7 +16,7 @@ const site = fileURLToPath(new URL('../dist/site', import.meta.url));
 const scope = '/PdfDelta/';
 const legacyCache = 'pdfdelta-static-v59';
 const stale = ['styles.css', 'workspace.css', 'bootstrap.mjs', 'pdf-engine.mjs', 'app.js',
-  'home.mjs', 'tool-catalog.mjs', 'workspace-flow.mjs', 'workspace-model.mjs', 'workspace.mjs'];
+  'home.mjs', 'startup.mjs', 'preferences.mjs', 'tool-catalog.mjs', 'workspace-flow.mjs', 'workspace-model.mjs', 'workspace.mjs'];
 
 // Model the old exact-URL cache without pulling a prior commit into a shallow CI checkout.
 // /?fbclid=... passes through to new HTML, but unversioned scripts and styles stay stale.
@@ -41,7 +41,7 @@ const legacyWorker = `
 `;
 const types = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.ttf': 'font/ttf',
+  '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.woff2': 'font/woff2',
   '.png': 'image/png', '.svg': 'image/svg+xml',
 };
 let legacy = true;
@@ -90,9 +90,12 @@ async function check(browser) {
   assert.equal(navigation.fromServiceWorker(), false);
   assert.deepEqual(errors, []);
   await home(page, url);
+  await page.evaluate(() => document.fonts.ready);
   const resources = await page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name));
   const bundle = resources.find(u => u.endsWith('/bootstrap.mjs'))?.slice(base.length).split('/')[0];
   assert.match(bundle, /^assets-[0-9a-f]+$/, 'The page must load the packaged, versioned bootstrap');
+  assert.ok(resources.includes(base + bundle + '/vendor/fonts/manrope-variable.woff2'));
+  assert.ok(!resources.some(url => url.endsWith('/manrope-variable.ttf')));
   for (const asset of stale) {
     assert.ok(!resources.includes(base + asset), 'Unversioned resource: ' + asset);
     assert.ok(resources.includes(base + bundle + '/' + asset), 'Missing release resource: ' + asset);

@@ -41,6 +41,7 @@ function mimeType(filePath) {
       ".svg": "image/svg+xml",
       ".png": "image/png",
       ".ttf": "font/ttf",
+      ".woff2": "font/woff2",
       ".css": "text/css;charset=utf-8",
       ".html": "text/html;charset=utf-8",
       ".js": "text/javascript;charset=utf-8",
@@ -164,7 +165,7 @@ async function main() {
       await new Promise((resolve, reject) => {
         const deadline = Date.now() + 12000;
         const tick = () => {
-          if (window.PDFLib && window.JSZip && window.pdfjsLib && window.qrcode && document.getElementById('homeUpload')) {
+          if (window.PDFLib && window.JSZip && window.pdfjsLib && window.qrcode && document.getElementById('visualWorkspace')?.dataset.flow === 'ready') {
             resolve();
             return;
           }

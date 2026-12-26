@@ -8,30 +8,12 @@
     <meta name="theme-color" content="#ffffff" />
     <title>PdfDelta · Strumenti PDF gratuiti e locali</title>
     <link rel="icon" type="image/svg+xml" href="delta.svg" />
-    <link rel="preload" href="vendor/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="vendor/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="apple-touch-icon" href="app-192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="workspace.css" />
-    <link rel="stylesheet" href="workflow.css" />
-    <link rel="stylesheet" href="redaction.css" />
-    <link rel="stylesheet" href="ocr.css" />
-    <link rel="stylesheet" href="split.css" />
-    <link rel="stylesheet" href="office-dialog.css" />
-    <link rel="stylesheet" href="scanner-crop.css" />
-    <link rel="stylesheet" href="scanner.css" />
-    <link rel="stylesheet" href="password-dialog.css" />
-    <link rel="stylesheet" href="protect-dialog.css" />
-    <link rel="stylesheet" href="split-preview.css" />
-    <link rel="stylesheet" href="reader-search.css" />
-    <link rel="stylesheet" href="comparison.css" />
-    <link rel="modulepreload" href="pdf-engine.mjs" />
-    <link rel="modulepreload" href="app.js" />
-    <link rel="modulepreload" href="workspace.mjs" />
-    <link rel="modulepreload" href="workspace-flow.mjs" />
-    <script src="vendor/pdf-lib.min.js" defer></script>
-    <script src="vendor/jszip.min.js" defer></script>
-    <script src="vendor/qrcode-generator.js" defer></script>
+    <script id="entry" src="bootstrap.mjs" type="module"></script>
+    <link rel="preload" href="paper.svg" as="image" />
   </head>
   <body>
     <header class="topbar">
@@ -67,9 +49,26 @@
     <main id="home" class="app-shell">
       <div id="bootNotice" role="status">
         <img src="delta.svg" width="48" height="48" alt="">
-        <p>Apertura di PdfDelta…</p>
+        <p>Preparazione degli strumenti…</p>
         <a class="button" href="">Riprova</a>
       </div>
+      <div id="engineBanner" hidden>
+        <span role="status"></span>
+        <button class="button" type="button">Riprova</button>
+      </div>
+      <dialog id="engineWait" class="loading-dialog" aria-labelledby="engineTitle" aria-describedby="engineText">
+        <h2 id="engineTitle"></h2>
+        <p id="engineText" role="status"></p>
+        <progress aria-label="Caricamento degli strumenti"></progress>
+        <div><button id="engineCancel" class="button" autofocus>Annulla</button>
+        <button id="engineRetry" class="button primary" hidden>Riprova</button></div>
+      </dialog>
+      <dialog id="demoWait" class="loading-dialog" aria-labelledby="demoTitle" aria-describedby="demoText">
+        <h2 id="demoTitle">Documento di esempio</h2>
+        <p id="demoText" role="status">Preparazione delle pagine sul dispositivo…</p>
+        <progress aria-label="Preparazione delle pagine"></progress>
+        <div><button id="demoCancel" class="button" autofocus>Annulla</button></div>
+      </dialog>
       <noscript>Per elaborare i file nel browser, abilita JavaScript.</noscript>
       <section id="visualWorkspace" hidden class="visual-workspace" aria-labelledby="wsTitle">
         <button id="wsHome" hidden>Tutti gli strumenti</button>
@@ -232,6 +231,24 @@
       <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
       <a href="#home">Torna su ↑</a>
     </footer>
-    <script id="entry" src="bootstrap.mjs" type="module"></script>
+    <!-- Inert until the interactive catalog is in place. -->
+    <template id="engineResources">
+      <link rel="stylesheet" href="workspace.css" />
+      <link rel="stylesheet" href="workflow.css" />
+      <link rel="stylesheet" href="redaction.css" />
+      <link rel="stylesheet" href="ocr.css" />
+      <link rel="stylesheet" href="split.css" />
+      <link rel="stylesheet" href="office-dialog.css" />
+      <link rel="stylesheet" href="scanner-crop.css" />
+      <link rel="stylesheet" href="scanner.css" />
+      <link rel="stylesheet" href="password-dialog.css" />
+      <link rel="stylesheet" href="protect-dialog.css" />
+      <link rel="stylesheet" href="split-preview.css" />
+      <link rel="stylesheet" href="reader-search.css" />
+      <link rel="stylesheet" href="comparison.css" />
+      <script src="vendor/pdf-lib.min.js" data-library="PDFLib"></script>
+      <script src="vendor/jszip.min.js" data-library="JSZip"></script>
+      <script src="vendor/qrcode-generator.js" data-library="qrcode"></script>
+    </template>
   </body>
 </html>

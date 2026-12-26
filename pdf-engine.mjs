@@ -7,6 +7,13 @@ const normalizedFiles = new WeakMap();
 const passwordCopies = new WeakSet();
 export const limits = Object.freeze({ fileBytes: 100 * 1024 * 1024, pages: 1000, canvasPixels: 16_000_000, canvasSide: 8192 });
 
+export function createReaderWorker() {
+  const worker = new pdfjs.PDFWorker();
+  // An early launch may be cancelled before the first document awaits it.
+  worker.promise.catch(() => {});
+  return worker;
+}
+
 export function loadTask(options) {
   const { owner, ...parameters } = options;
   const task = pdfjs.getDocument({

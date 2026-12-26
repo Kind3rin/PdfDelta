@@ -15,7 +15,7 @@ if (!before || !after || !Number.isInteger(rounds) || rounds < 1 || !Number.isIn
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= fileURLToPath(new URL('../dist/playwright-browsers', import.meta.url));
 const { chromium } = await import('@playwright/test');
 const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.wasm': 'application/wasm',
+  '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const cmap = name => name.endsWith('.bcmap') || name.endsWith('/cmaps.bin');
 

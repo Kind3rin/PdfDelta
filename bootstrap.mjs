@@ -1,72 +1,93 @@
+// The catalog is independent of the PDF engine. A stalled conversion library
+// must never hide search, preferences, help, or the native file chooser.
 const notice = document.getElementById('bootNotice');
-const styles = [...document.querySelectorAll('link[rel="stylesheet"]')];
-
-const libraries = [
-  ['PDFLib', 'pdf-lib.min.js'], ['JSZip', 'jszip.min.js'], ['qrcode', 'qrcode-generator.js'],
-];
-
-// A failed link can still have an empty CSSStyleSheet in WebKit.
-function hasStyles(link) {
-  try { return !!link.sheet?.cssRules.length; } catch { return false; }
-}
-function resourcesReady() {
-  return libraries.every(([key]) => window[key]) && styles.every(hasStyles);
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+function ready(node) {
+  if (node.dataset.library) return Boolean(window[node.dataset.library]);
+  // WebKit can leave an empty CSSStyleSheet behind on an HTTP error.
+  try { return Boolean(node.sheet?.cssRules.length); } catch { return false; }
 }
 
-// A transient 503 on a single resource used to strand the entire home.
-// Retry once in the same position, without navigating or repeating app init.
-function retryDependencies() {
-  const pending = [];
-  function replace(node, next) {
-    pending.push(new Promise(resolve => {
-      const timer = setTimeout(resolve, 3500);
-      next.onload = next.onerror = () => { clearTimeout(timer); resolve(); };
-    }));
-    node.replaceWith(next);
-    return next;
-  }
-  styles.forEach((link, index) => {
-    if (!hasStyles(link)) styles[index] = replace(link, link.cloneNode(false));
+function load(resource) {
+  const { template, current } = resource;
+  if (current && ready(current)) return Promise.resolve(true);
+  const node = document.createElement(template.localName);
+  for (const attr of template.attributes) node.setAttribute(attr.name, attr.value);
+  resource.current = node;
+  return new Promise(resolve => {
+    const finish = loaded => {
+      clearTimeout(timer);
+      node.onload = node.onerror = null;
+      resolve(loaded);
+    };
+    const timer = setTimeout(() => finish(false), 20000);
+    node.onload = () => finish(true);
+    node.onerror = () => finish(false);
+    // Keep the original cascade order when replacing a failed sheet.
+    if (current) current.replaceWith(node);
+    else document.head.append(node);
   });
-  for (const [key, file] of libraries) {
-    if (window[key]) continue;
-    const script = [...document.scripts].find(node => node.src.endsWith('/' + file));
-    if (script) {
-      // Cloning a script also clones its already-started flag.
-      const next = document.createElement('script');
-      next.src = script.src;
-      replace(script, next);
-    }
+}
+
+async function ensure(resources) {
+  const available = () => resources.every(({ current }) => ready(current));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const loaded = await Promise.all(resources.map(load));
+    // Some mobile browsers publish the sheet/global shortly after load.
+    for (let i = 0; loaded.every(Boolean) && i < 12 && !available(); i++) await delay(75);
+    if (available()) return true;
+    if (!attempt) await delay(350);
   }
-  return Promise.all(pending);
+  return false;
 }
 
 async function start() {
-  if (!resourcesReady() && document.readyState !== 'complete') {
-    await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-  }
-  // Give late resource publication a short grace period only on the slow path.
-  for (let attempt = 0; attempt < 12 && !resourcesReady(); attempt++) {
-    await new Promise(resolve => setTimeout(resolve, 75));
-  }
-  if (!resourcesReady()) await retryDependencies();
-  if (!resourcesReady()) throw Error('Risorse di avvio incomplete');
-  const [app, { initWorkspace }, { initFlow }] = await Promise.all([
-    import('./app.js'), import('./workspace.mjs'), import('./workspace-flow.mjs'),
+  const sheet = document.querySelector('link[rel="stylesheet"]');
+  const [{ startCatalog }, styled] = await Promise.all([
+    import('./startup.mjs'), ensure([{ template: sheet, current: sheet }]),
   ]);
-  // workspace.mjs imports the PDF engine before initialization.
-  const workspace = initWorkspace(app.workspaceBridge);
-  initFlow(app.workspaceBridge, workspace);
-  document.querySelector('.nav-links').hidden = false;
-  document.querySelector('.header-actions').hidden = false;
+  if (!styled) throw new Error('Stili del catalogo non disponibili.');
+  const catalog = startCatalog(prepare);
   notice.remove();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  const resources = Array.from(document.getElementById('engineResources').content.children,
+    template => ({ template, current: null }));
+
+  // Do not modulepreload the module graph. After a network failure WebKit
+  // can reuse a failed preload across a reload, even after reconnection.
+  let running = false;
+  async function prepare() {
+    if (running) return;
+    running = true;
+    catalog.loading();
+    try {
+      const [available, { initWorkspace }, { initFlow }] = await Promise.all([
+        ensure(resources), import('./workspace.mjs'), import('./workspace-flow.mjs'),
+      ]);
+      if (!available) {
+        running = false;
+        catalog.failed(false);
+        return;
+      }
+      const { workspaceBridge } = await import('./app.js');
+      const workspace = initWorkspace(workspaceBridge);
+      const actions = initFlow(workspaceBridge, workspace, catalog);
+      catalog.connect(actions);
+      // Sign-in must check for unsaved documents before navigating away.
+      import('./account.mjs').then(({ initAccount }) => initAccount(workspaceBridge))
+        .catch(() => console.warn('Account non disponibile. Strumenti locali pronti.'));
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    } catch (error) {
+      // A failed ES module is cached for the lifetime of this document.
+      // Avoid duplicate listeners after a partially completed initialization.
+      catalog.failed(true);
+      console.error(error);
+    }
   }
-  import('./account.mjs').then(({ initAccount }) => initAccount(app.workspaceBridge)).catch(() => console.warn('Account non disponibile; strumenti locali pronti.'));
+  void prepare();
 }
 
-// Let load fire independently of module evaluation.
 start().catch(error => {
   notice.classList.add('failed');
   notice.querySelector('p').textContent = 'Caricamento incompleto. Controlla la connessione e riprova.';

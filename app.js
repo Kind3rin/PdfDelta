@@ -1,5 +1,6 @@
 import { icon, toolIcon } from './icons.mjs';
 import { tools } from "./tool-catalog.mjs";
+import { initPreferences, preferences } from './preferences.mjs';
 import { createPageRenderer } from './editor-renderer.mjs';
 import { annotationGeometry, markAt, placeMark } from './editor-geometry.mjs';
 import { AnnotationHistory } from './editor-history.mjs';
@@ -8,7 +9,6 @@ import { ToolProgress, writeArchive } from './tool-progress.mjs';
 const { PDFDocument, StandardFonts, rgb, degrees, PDFName } = window.PDFLib || {};
 let activeJob = null;
 
-const FAVORITES_KEY = "pdfdelta-favorites";
 let workspaceBusy = () => false;
 let reusableSignature = null;
 let editorSequence = 0;
@@ -20,24 +20,6 @@ let editorRendering = false, editorPreviewReady = false, editorRenderRevision = 
 let signatureDraft = [], signatureStroke = null;
 const signatureFaces = { TimesRomanItalic: 'italic Georgia', HelveticaOblique: 'italic Arial', CourierOblique: 'italic Courier New' };
 
-function loadFavorites() {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]"));
-  } catch {
-    return new Set();
-  }
-}
-
-function remember(key, value) {
-  try { localStorage.setItem(key, value); } catch { /* Preferences still work in memory. */ }
-}
-
-function saveFavorites() {
-  remember(FAVORITES_KEY, JSON.stringify([...state.favorites]));
-  window.dispatchEvent(new Event('pdfdelta-favorites'));
-  window.dispatchEvent(new Event('pdfdelta-preferences'));
-}
-
 const categories = ["Tutti", "Preferiti", "Organizza", "Ottimizza", "Converti", "Modifica", "Privacy", "Analisi"];
 
 const state = {
@@ -46,7 +28,6 @@ const state = {
   query: "",
   selectedTool: null,
   files: [],
-  favorites: loadFavorites(),
   lastDownloadUrl: null,
   editor: {
     file: null,
@@ -178,12 +159,12 @@ function compatibilityMessage() {
   return tool.description;
 }
 
-function matchesTool(tool) {
+function matchesTool(tool, favorites) {
   const query = state.query.trim().toLowerCase();
   if (!["attivo", "parziale"].includes(tool.status)) return false;
 
   const categoryMatch = state.filter === "Tutti" || tool.category === state.filter ||
-    (state.filter === "Preferiti" && state.favorites.has(tool.id));
+    (state.filter === "Preferiti" && favorites.has(tool.id));
   if (!categoryMatch) return false;
   if (!query) return true;
 
@@ -203,10 +184,11 @@ function renderCategories() {
 }
 
 function renderTools() {
+  const favorites = new Set(preferences.getPreferences().favorites);
   const visibleTools = tools
-    .filter(matchesTool)
+    .filter(tool => matchesTool(tool, favorites))
     .sort((left, right) => {
-      const favoriteScore = Number(state.favorites.has(right.id)) - Number(state.favorites.has(left.id));
+      const favoriteScore = Number(favorites.has(right.id)) - Number(favorites.has(left.id));
       if (favoriteScore) return favoriteScore;
       const compatibleScore = Number(isToolCompatible(right)) - Number(isToolCompatible(left));
       if (state.files.length && compatibleScore) return compatibleScore;
@@ -226,7 +208,7 @@ function renderTools() {
   grid.innerHTML = visibleTools
     .map((tool) => {
       const selected = state.selectedTool?.id === tool.id ? " selected" : "";
-      const favorite = state.favorites.has(tool.id);
+      const favorite = favorites.has(tool.id);
       const compatible = isToolCompatible(tool) ? " compatible" : "";
       return `
         <article class="tool-card${selected}${compatible}">
@@ -249,14 +231,6 @@ function renderCatalogInsights(visibleTools) {
   const compatible = visibleTools.filter(isToolCompatible).length;
   catalogInsights.textContent = count + (count === 1 ? ' strumento' : ' strumenti') +
     (state.files.length ? ' · ' + compatible + ' compatibili con i file aperti' : '');
-}
-
-function toggleFavorite(toolId) {
-  if (state.favorites.has(toolId)) state.favorites.delete(toolId);
-  else state.favorites.add(toolId);
-  saveFavorites();
-  renderCategories();
-  renderTools();
 }
 
 function renderFiles() {
@@ -3283,7 +3257,7 @@ grid.addEventListener("click", (event) => {
   if (favoriteButton) {
     event.stopPropagation();
     const id = favoriteButton.dataset.favorite;
-    toggleFavorite(id);
+    preferences.toggleFavorite(id);
     (grid.querySelector('[data-favorite="' + id + '"]') || searchInput).focus({ preventScroll: true });
     return;
   }
@@ -3535,17 +3509,8 @@ window.addEventListener("resize", () => {
   if (state.editor.pdf) renderEditorPage().catch(() => {});
 });
 
-$("#themeToggle").addEventListener("click", () => {
-  const root = document.documentElement;
-  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
-  root.dataset.theme = nextTheme;
-  remember("pdfdelta-theme", nextTheme);
-  window.dispatchEvent(new Event('pdfdelta-preferences'));
-});
-
-let savedTheme;
-try { savedTheme = localStorage.getItem("pdfdelta-theme"); } catch { /* Session only */ }
-if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+initPreferences();
+window.addEventListener('pdfdelta-favorites', renderTools);
 
 renderCategories();
 renderTools();
@@ -3554,15 +3519,7 @@ resetEditor();
 renderFiles();
 
 export const workspaceBridge = {
-  getPreferences() { return { theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', favorites: [...state.favorites] }; },
-  applyPreferences(value) {
-    state.favorites = new Set(value.favorites);
-    document.documentElement.dataset.theme = value.theme;
-    remember(FAVORITES_KEY, JSON.stringify(value.favorites));
-    remember('pdfdelta-theme', value.theme);
-    window.dispatchEvent(new Event('pdfdelta-favorites'));
-    renderTools();
-  },
+  ...preferences,
   setWorkspaceBusy(check) { workspaceBusy = check; },
   confirmExport: () => true,
   beforeRun: async () => null,
@@ -3581,7 +3538,6 @@ export const workspaceBridge = {
     renderFiles();
   },
   addFiles,
-  toggleFavorite,
   selectTool,
   run: runSelectedTool,
   getFiles: () => getPdfFiles(),

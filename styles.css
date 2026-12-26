@@ -1,6 +1,6 @@
 @font-face {
   font-family: Manrope;
-  src: url("vendor/fonts/manrope-variable.ttf") format("truetype");
+  src: url("vendor/fonts/manrope-variable.woff2") format("woff2");
   font-weight: 200 800;
   font-display: swap;
 }
@@ -80,6 +80,15 @@ a:hover { color: var(--accent-ink) }
 #bootNotice:not(.failed) a { animation: retry 0s 8s backwards }
 @keyframes pulse { from { opacity: .48 } to { opacity: 1 } }
 @keyframes retry { from { visibility: hidden } to { visibility: visible } }
+.loading-dialog h2 { padding: 0; font-size: 22px; overflow-wrap: anywhere }
+.loading-dialog progress { accent-color: var(--accent); display: block; width: 100%; height: 8px; margin: 20px 0 }
+.loading-dialog div { display: flex; justify-content: flex-end; gap: 8px }
+#engineBanner {
+  display: flex; gap: 16px; align-items: center; justify-content: space-between;
+  width: var(--page); margin: 14px auto; padding: 14px; border-radius: 12px;
+  font-size: 14px; font-weight: 650; color: var(--accent-ink); background: var(--tint);
+}
+#engineBanner button { flex: none; padding-inline: 12px }
 #dropHint {
   inset: 14px; border-radius: 22px; background: color-mix(in srgb, var(--tint) 93%, transparent);
   z-index: 20; position: fixed; border: 3px dashed var(--accent); color: var(--accent-ink);
@@ -98,6 +107,7 @@ a:hover { color: var(--accent-ink) }
 .nav-links button:hover,.local-badge:hover { color: var(--accent-ink) }
 .nav-links .icon { display: none }
 .header-actions { margin-left: auto; gap: 14px }
+.header-actions:not(:has(.account-open))::after { content: ''; width: 107px }
 .local-badge { min-height: 40px; font-size: 13px; font-weight: 600; color: var(--muted) }
 .local-badge .icon { color: var(--green) }
 .local-badge::after { content: ''; width: 1px; background: var(--line); height: 22px; margin-left: 13px }
@@ -264,6 +274,7 @@ dialog a { color: var(--accent-ink); font-weight: 650 }
 @media (max-width: 580px) {
   .topbar-inner,.nav-links { gap: 6px }
   .account-open { padding: 10px 12px; font-size: 13px }
+  .header-actions:not(:has(.account-open))::after { width: 66px }
   .account-open .icon { display: none }
   .nav-links .home-nav { display: none }
   #navFavorites { font-size: 0; gap: 0; width: 35px; display: inline-flex }

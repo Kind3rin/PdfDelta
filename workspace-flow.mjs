@@ -1,9 +1,8 @@
-import { createHome } from './home.mjs';
+import { formats } from './home.mjs';
 import { createMergePanel } from './workspace-merge.mjs';
 import { icon, toolIcon } from './icons.mjs';
 import { tools } from './tool-catalog.mjs';
 
-const formats = '.pdf,.jpg,.jpeg,.png,.txt,.docx,.xlsx,.pptx';
 const isOffice = file => /\.(docx|xlsx|pptx)$/i.test(file.name);
 const isPdf = file => /\.pdf$/i.test(file.name);
 const same = (a, b) => a.length === b.length && a.every((file, i) => file === b[i]);
@@ -13,7 +12,7 @@ function label(button, symbol, text) {
 }
 
 // All entry points share one file list and a single, ordered PDF session.
-export function initFlow(bridge, workspace) {
+export function initFlow(bridge, workspace, { home, selectGroup }) {
   bridge.setWorkspaceBusy(workspace.isBusy);
   const host = $('visualWorkspace');
   const sidebar = host.querySelector('.ws-sidebar');
@@ -239,8 +238,8 @@ export function initFlow(bridge, workspace) {
   $('wsDemo').before(emptyUpload);
   $('wsDemo').textContent = 'Prova con un esempio';
   $('wsFiles').accept = formats;
-  const { home, selectGroup } = createHome({
-    bridge,
+  const actions = {
+    receiveFiles,
     onTool(tool) {
       if (busy()) return;
       if (tool.id === 'office-to-pdf' || tool.id === 'scan-to-pdf') return choose(tool.id);
@@ -276,10 +275,28 @@ export function initFlow(bridge, workspace) {
       top();
     },
     onUpload() { intent = null; $('wsFiles').accept = formats; $('wsFiles').click(); },
-    onDemo() { if (!lastFiles.length) { intent = null; $('wsDemo').click(); } },
+    async onDemo(preparedWorker) {
+      if (lastFiles.length || busy()) {
+        preparedWorker?.destroy();
+        return;
+      }
+      intent = null;
+      const dialog = $('demoWait');
+      const cancel = event => {
+        event.preventDefault();
+        $('wsCancel').click();
+      };
+      dialog.oncancel = $('demoCancel').onclick = cancel;
+      dialog.showModal();
+      try { await workspace.openDemo(preparedWorker); }
+      finally {
+        dialog.close();
+        if (!$('wsError').hidden) inputError($('wsErrorMessage').textContent);
+        else if (!home.hidden) $('homeDemo').focus({ preventScroll: true });
+      }
+    },
     onResume() { home.hidden = true; host.hidden = false; top(); },
-  });
-  host.before(home);
+  };
 
   function goHome(category) {
     if (busy()) return;
@@ -309,14 +326,7 @@ export function initFlow(bridge, workspace) {
   label($('wsHome'), 'back', 'Tutti gli strumenti');
   $('wsHome').hidden = false;
   $('wsHome').onclick = () => goHome('Tutti');
-  $('navFavorites').insertAdjacentHTML('afterbegin', icon('star'));
   $('navFavorites').onclick = () => goHome('Preferiti');
-  $('themeToggle').innerHTML = icon('moon') + icon('sun');
-  $('navHelp').onclick = $('localInfo').onclick = () => $('guide').showModal();
-  label($('localInfo'), 'shield', 'File sul dispositivo');
-  $('localInfo').setAttribute('aria-label', 'File sul dispositivo · Come vengono trattati i file');
-  $('navHelp').insertAdjacentHTML('afterbegin', icon('help'));
-
   function inputError(message) {
     host.hidden = false;
     home.hidden = true;
@@ -732,32 +742,32 @@ export function initFlow(bridge, workspace) {
   reflectBusy();
   host.dataset.flow = 'ready';
 
-  // Only launch built-in examples. Never read a file, URL, recipe or user
-  // instruction from the query string, or start a download on navigation.
-  const demo = new URLSearchParams(location.search).get('demo');
-  if (demo === 'scanner') void scanPhotos(true);
-  else if (demo === 'office') void importOffice([], 'all');
-  else if (['docx', 'xlsx', 'pptx'].includes(demo)) void importOffice([], demo);
-  else if (demo === 'proposta') $('homeDemo').click();
-  else if (demo === 'confronto') {
-    $('wsDemo').dataset.compare = 'true';
-    $('homeDemo').click();
-  }
-  else if (demo === 'automazioni') {
-    batchExample = true;
-    $('homeWorkflow').click();
-  } else {
+  return { ...actions, launchDemo };
+
+  // Query links only select built-in examples. The catalog can already be
+  // filtered, so actions cannot depend on the presence of a specific card.
+  function launchDemo(demo) {
+    if (demo === 'scanner') return void scanPhotos(true);
+    if (demo === 'office') return void importOffice([], 'all');
+    if (['docx', 'xlsx', 'pptx'].includes(demo)) return void importOffice([], demo);
+    if (demo === 'proposta' || demo === 'confronto') {
+      if (demo === 'confronto') $('wsDemo').dataset.compare = 'true';
+      return actions.onDemo();
+    }
+    if (demo === 'automazioni') {
+      batchExample = true;
+      return choose('workflow');
+    }
     const id = new Map([
       ['ocr', 'ocr'], ['misto', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf'],
       ['proteggi', 'protect'], ['dividi', 'split'], ['word', 'pdf-to-word'], ['excel', 'pdf-to-excel'], ['powerpoint', 'pdf-to-powerpoint'],
     ]).get(demo);
-    if (id) {
-      home.querySelector('[data-home-tool="' + id + '"]').click();
-      if (demo === 'misto') {
-        $('wsDemo').dataset.mixed = 'true';
-        mixedScan = true;
-      }
-      $('wsDemo').click();
+    if (!id) return;
+    actions.onTool(tools.find(tool => tool.id === id));
+    if (demo === 'misto') {
+      $('wsDemo').dataset.mixed = 'true';
+      mixedScan = true;
     }
+    $('wsDemo').click();
   }
 }

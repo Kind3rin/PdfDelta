@@ -59,6 +59,29 @@ async function checkViewport(browser, width, height) {
     await page.locator('#visualWorkspace[data-flow="ready"]').waitFor({ state: 'attached' });
     await page.locator('.account-open').waitFor();
   }
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route(/\/(pdf-lib\.min\.js|pdf\.worker\.min\.mjs)$/, async route => {
+    if (route.request().url().endsWith('pdf-lib.min.js')) await gate;
+    else await readerGate;
+    await route.continue();
+  });
+  let releaseReader;
+  const readerGate = new Promise(resolve => { releaseReader = resolve; });
+  try {
+    await page.goto(origin + '/?fbclid=accessibility', { waitUntil: 'domcontentloaded' });
+    await page.locator('#homeUpload').waitFor();
+    await inspect(page, 'Catalogo durante l’avvio');
+    await page.locator('#homeDemo').click();
+    await page.locator('#engineWait').waitFor();
+    await inspect(page, 'Avvio degli strumenti');
+    release();
+    await page.locator('#demoWait').waitFor();
+    await inspect(page, 'Apertura dell’esempio');
+    releaseReader();
+    await page.locator('#wsExport:enabled').waitFor();
+  } finally { release(); releaseReader(); }
+  await page.unrouteAll({ behavior: 'wait' });
   await load('/');
   await inspect(page, 'Home chiara');
   await page.locator('#themeToggle').click();

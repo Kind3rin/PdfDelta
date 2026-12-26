@@ -51,11 +51,22 @@ async function check(browser, name) {
     const shot = view => page.screenshot({
       path: dist('published/' + name + '-' + view + '.png'), scale: 'css', animations: 'disabled',
     });
+    const startupHeaders = new Map();
+    page.on('response', response => {
+      if (response.fromServiceWorker()) return;
+      const path = response.url().slice((base + build + '/').length);
+      if (['startup.mjs', 'styles.css', 'vendor/fonts/manrope-variable.woff2'].includes(path)) {
+        startupHeaders.set(path, response.headers()['cache-control']);
+      }
+    });
     const first = await visit();
     assert.equal(first.fromServiceWorker(), false);
     await expect(page.locator('[data-home-tool]')).toHaveCount(16);
     await expect(page.locator('.home-grid')).toHaveCSS('display', 'grid');
     await page.evaluate(() => document.fonts.ready);
+    assert.equal(startupHeaders.size, 3, 'Modulo iniziale, stile e carattere della versione');
+    assert.ok(await page.evaluate(() => [...document.fonts].some(font => font.family.includes('Manrope') && font.status === 'loaded')));
+    console.log(name, 'Cache-Control', { html: first.headers()['cache-control'], ...Object.fromEntries(startupHeaders) });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await shot('home');
     const cache = 'pdfdelta-static-' + build;
@@ -69,7 +80,11 @@ async function check(browser, name) {
     }, { base, cache }), { timeout: 120000, message: 'Attivazione della cache offline' }).toBe(true);
     const resources = () => page.evaluate(async key =>
       (await (await caches.open(key)).keys()).map(request => request.url), cache);
-    assert.ok((await resources()).every(url => !url.includes('/vendor/ocr/')));
+    const initial = await resources();
+    assert.ok(initial.every(url => !url.includes('/vendor/ocr/') && !url.endsWith('manrope-variable.ttf')));
+    for (const asset of [...startupHeaders.keys(), 'preferences.mjs', 'vendor/fonts/OFL-Manrope.txt']) {
+      assert.ok(initial.includes(base + build + '/' + asset), 'Risorsa mancante nella cache offline ' + asset);
+    }
     await visit('misto');
     await expect(page.locator('#ocrMixed')).toBeChecked();
     await page.tap('#ocrStart');
