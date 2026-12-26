@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="generator" content="archify 2.11.0">
-  <title>PdfDelta 2.4 · Architettura</title>
+  <title>PdfDelta 2.5 · Architettura</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -3759,12 +3759,12 @@
     <div class="header">
       <div class="header-row">
         <div class="pulse-dot"></div>
-        <h1>PdfDelta 2.4 · Dalla pagina alla parola</h1>
+        <h1>PdfDelta 2.5 · Come si preparano i PDF</h1>
       </div>
-      <p class="subtitle">Cerca anche nelle immagini di un PDF con testo, controlla cifre e parole, poi salva una copia ricercabile.</p>
+      <p class="subtitle">Riordina i documenti, scegli dove dividerli o riduci il peso delle scansioni. Il browser elabora i file sul dispositivo.</p>
     </div>
 
-    <script id="archify-guided-views-data" type="application/json">[{"id":"search","label":"Ricerca e OCR","focus":["reader","ocr","ocrWorker","languages","mixed","ocrReview"],"note":"Se la ricerca non trova il termine, prova l’OCR nelle immagini. Correggi le parole e applica il risultato per ripetere la ricerca."},{"id":"edit","label":"Versioni e confronto","focus":["history","reader","versions","comparison","changes","report"],"note":"Esamina due versioni o due PDF aperti. Il confronto usa i pixel o il testo estratto. Per due file puoi scaricare un report HTML."},{"id":"office","label":"Da PDF a Office","focus":["office","page","layout","tables","excel","output"],"note":"Word e PowerPoint possono separare testo e grafica. Excel ricostruisce le colonne dai frammenti di testo allineati."},{"id":"redact","label":"Oscuramento dei dati","focus":["redaction","review","output","engine"],"note":"Seleziona le aree e controlla la copia. Tutte le pagine diventano immagini prive del testo originale selezionabile."},{"id":"recipes","label":"Automazioni su più PDF","focus":["presets","workflow","compression","engine","output"],"note":"Le automazioni elaborano un PDF alla volta. I modelli salvati restano nel browser. L’account sincronizza solo tema e preferiti."}]</script>
+    <script id="archify-guided-views-data" type="application/json">[{"id":"parts","label":"Ordine e divisione","focus":["files","flow","workspace","tools","engine","output"],"note":"Riordina i PDF o dividi il documento corrente. Se una pagina supera da sola il limite in MB, il motore segnala quale."},{"id":"search","label":"Ricerca e OCR","focus":["reader","ocr","ocrWorker","languages","mixed","ocrReview"],"note":"Se la ricerca non trova il termine, prova l’OCR nelle immagini. Correggi le parole e applica il risultato per ripetere la ricerca."},{"id":"edit","label":"Versioni e confronto","focus":["history","reader","versions","comparison","changes","report"],"note":"Esamina due versioni o due PDF aperti. Il confronto usa i pixel o il testo estratto. Per due file puoi scaricare un report HTML."},{"id":"office","label":"Da PDF a Office","focus":["office","page","layout","tables","excel","output"],"note":"Word e PowerPoint possono separare testo e grafica. Excel ricostruisce le colonne dai frammenti di testo allineati."},{"id":"redact","label":"Oscuramento dei dati","focus":["redaction","review","output","engine"],"note":"Seleziona le aree e controlla la copia. Tutte le pagine diventano immagini prive del testo originale selezionabile."}]</script>
     <div class="guided-views no-print" id="guided-views" hidden aria-label="Percorsi guidati">
       <button id="guided-view-prev" type="button" aria-label="Percorso precedente" title="Percorso precedente ([)">&#8592;</button>
       <div class="guided-view-copy">
@@ -3807,8 +3807,8 @@
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="map">
       <svg viewBox="0 0 1390 662" role="img" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="standard">
-        <title id="archify-diagram-title">PdfDelta 2.4 · Dalla pagina alla parola</title>
-        <desc id="archify-diagram-description">Cerca anche nelle immagini di un PDF con testo, controlla cifre e parole, poi salva una copia ricercabile.</desc>
+        <title id="archify-diagram-title">PdfDelta 2.5 · Come si preparano i PDF</title>
+        <desc id="archify-diagram-description">Riordina i documenti, scegli dove dividerli o riduci il peso delle scansioni. Il browser elabora i file sul dispositivo.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -3897,8 +3897,8 @@
           <text data-detail="context" x="350" y="66" class="t-muted" font-size="10" text-anchor="middle">Pages o Vercel</text>
         </g>
 
-        <g id="node-cache" data-node-id="cache" data-node-label="Cache dell’app" tabindex="0" role="button" aria-label="Evidenzia Cache dell’app, sw.js, L’installazione richiede 268 URL. Il motore OCR e i modelli linguistici si scaricano su richiesta. I PDF restano fuori dalla cache." aria-pressed="false" data-node-kind="database" data-node-sublabel="sw.js" data-node-context="Componente">
-          <title>Cache dell’app · sw.js · L’installazione richiede 268 URL. Il motore OCR e i modelli linguistici si scaricano su richiesta. I PDF restano fuori dalla cache.</title>
+        <g id="node-cache" data-node-id="cache" data-node-label="Cache dell’app" tabindex="0" role="button" aria-label="Evidenzia Cache dell’app, sw.js, L’installazione richiede 274 URL. Il motore OCR e i modelli linguistici si scaricano su richiesta. I PDF restano fuori dalla cache." aria-pressed="false" data-node-kind="database" data-node-sublabel="sw.js" data-node-context="Componente">
+          <title>Cache dell’app · sw.js · L’installazione richiede 274 URL. Il motore OCR e i modelli linguistici si scaricano su richiesta. I PDF restano fuori dalla cache.</title>
           <rect x="490" y="20" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="490" y="20" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(496 26) scale(0.6875)">
@@ -3959,8 +3959,8 @@
           <text data-detail="context" x="120" y="166" class="t-muted" font-size="10" text-anchor="middle">comparison-*.mjs</text>
         </g>
 
-        <g id="node-demo" data-node-id="demo" data-node-label="Esempi locali" tabindex="0" role="button" aria-label="Evidenzia Esempi locali, PDF · OCR · Office · Confronto, Il browser crea esempi locali. Prova ?demo=misto per una nota spese con ricevute nelle immagini o ?demo=confronto per due versioni di un preventivo." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="PDF · OCR · Office · Confronto" data-node-context="Componente">
-          <title>Esempi locali · PDF · OCR · Office · Confronto · Il browser crea esempi locali. Prova ?demo=misto per una nota spese con ricevute nelle immagini o ?demo=confronto per due versioni di un preventivo.</title>
+        <g id="node-demo" data-node-id="demo" data-node-label="Esempi locali" tabindex="0" role="button" aria-label="Evidenzia Esempi locali, PDF · OCR · Office · Confronto, Prova ?demo=dividi per un dossier di tre capitoli con segnalibri, ?demo=misto per una nota spese con ricevute nelle immagini o ?demo=confronto per due versioni di un preventivo." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="PDF · OCR · Office · Confronto" data-node-context="Componente">
+          <title>Esempi locali · PDF · OCR · Office · Confronto · Prova ?demo=dividi per un dossier di tre capitoli con segnalibri, ?demo=misto per una nota spese con ricevute nelle immagini o ?demo=confronto per due versioni di un preventivo.</title>
           <rect x="260" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="260" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(266 126) scale(0.6875)">
@@ -3985,8 +3985,8 @@
           <text data-detail="context" x="580" y="166" class="t-muted" font-size="10" text-anchor="middle">PDF · JPG · PNG · TXT</text>
         </g>
 
-        <g id="node-flow" data-node-id="flow" data-node-label="Flusso dei file" tabindex="0" role="button" aria-label="Evidenzia Flusso dei file, workspace-flow.mjs, Il coordinatore prepara il documento corrente per gli strumenti interattivi e riapre il risultato solo dopo un’importazione riuscita." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-flow.mjs" data-node-context="Componente">
-          <title>Flusso dei file · workspace-flow.mjs · Il coordinatore prepara il documento corrente per gli strumenti interattivi e riapre il risultato solo dopo un’importazione riuscita.</title>
+        <g id="node-flow" data-node-id="flow" data-node-label="Flusso dei file" tabindex="0" role="button" aria-label="Evidenzia Flusso dei file, workspace-flow.mjs, Il coordinatore passa il documento corrente a split.mjs. Le parti si scaricano separatamente o in uno ZIP. Il PDF aperto resta disponibile." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-flow.mjs" data-node-context="Componente">
+          <title>Flusso dei file · workspace-flow.mjs · Il coordinatore passa il documento corrente a split.mjs. Le parti si scaricano separatamente o in uno ZIP. Il PDF aperto resta disponibile.</title>
           <rect x="720" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 126) scale(0.6875)">
@@ -3999,8 +3999,8 @@
           <text data-detail="context" x="810" y="166" class="t-muted" font-size="10" text-anchor="middle">workspace-flow.mjs</text>
         </g>
 
-        <g id="node-tools" data-node-id="tools" data-node-label="Strumenti" tabindex="0" role="button" aria-label="Evidenzia Strumenti, app.js · tool-catalog.mjs, Il catalogo descrive formati e limiti. I gestori interattivi vengono caricati su richiesta." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="app.js · tool-catalog.mjs" data-node-context="Componente">
-          <title>Strumenti · app.js · tool-catalog.mjs · Il catalogo descrive formati e limiti. I gestori interattivi vengono caricati su richiesta.</title>
+        <g id="node-tools" data-node-id="tools" data-node-label="Strumenti" tabindex="0" role="button" aria-label="Evidenzia Strumenti, app.js · tool-catalog.mjs, Il catalogo descrive formati e limiti. Per dividere il PDF, split-preview.mjs mostra miniature e pagine ingrandite prima di scegliere i tagli." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="app.js · tool-catalog.mjs" data-node-context="Componente">
+          <title>Strumenti · app.js · tool-catalog.mjs · Il catalogo descrive formati e limiti. Per dividere il PDF, split-preview.mjs mostra miniature e pagine ingrandite prima di scegliere i tagli.</title>
           <rect x="950" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="950" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(956 126) scale(0.6875)">
@@ -4067,8 +4067,8 @@
           <text data-detail="context" x="580" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace-model.mjs</text>
         </g>
 
-        <g id="node-workspace" data-node-id="workspace" data-node-label="Pagine e miniature" tabindex="0" role="button" aria-label="Evidenzia Pagine e miniature, workspace.mjs, Le miniature si disegnano vicino all’area visibile. La selezione permette di esportare solo una parte del documento." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace.mjs" data-node-context="Componente">
-          <title>Pagine e miniature · workspace.mjs · Le miniature si disegnano vicino all’area visibile. La selezione permette di esportare solo una parte del documento.</title>
+        <g id="node-workspace" data-node-id="workspace" data-node-label="Pagine e miniature" tabindex="0" role="button" aria-label="Evidenzia Pagine e miniature, workspace.mjs, Il pannello di workspace-merge.mjs mostra i blocchi di pagine per sorgente. Puoi riordinarli e annullare gli spostamenti dalla cronologia." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace.mjs" data-node-context="Componente">
+          <title>Pagine e miniature · workspace.mjs · Il pannello di workspace-merge.mjs mostra i blocchi di pagine per sorgente. Puoi riordinarli e annullare gli spostamenti dalla cronologia.</title>
           <rect x="720" y="220" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="220" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 226) scale(0.6875)">
@@ -4081,8 +4081,8 @@
           <text data-detail="context" x="810" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace.mjs</text>
         </g>
 
-        <g id="node-compression" data-node-id="compression" data-node-label="Compressione locale" tabindex="0" role="button" aria-label="Evidenzia Compressione locale, pdf-compress.mjs, La modalità automatica ricodifica solo le immagini compatibili. Il risultato viene accettato se è più piccolo." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-compress.mjs" data-node-context="Componente">
-          <title>Compressione locale · pdf-compress.mjs · La modalità automatica ricodifica solo le immagini compatibili. Il risultato viene accettato se è più piccolo.</title>
+        <g id="node-compression" data-node-id="compression" data-node-label="Compressione locale" tabindex="0" role="button" aria-label="Evidenzia Compressione locale, pdf-compress.mjs, La modalità automatica ricodifica solo immagini RGB o grigie compatibili, inclusi i grigi con predittori PNG. Testo e link restano nel PDF. Si conserva la copia più piccola." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-compress.mjs" data-node-context="Componente">
+          <title>Compressione locale · pdf-compress.mjs · La modalità automatica ricodifica solo immagini RGB o grigie compatibili, inclusi i grigi con predittori PNG. Testo e link restano nel PDF. Si conserva la copia più piccola.</title>
           <rect x="950" y="220" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="950" y="220" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(956 226) scale(0.6875)">
@@ -4145,8 +4145,8 @@
           <text data-detail="context" x="580" y="366" class="t-muted" font-size="10" text-anchor="middle">PDF.js · qpdf WASM</text>
         </g>
 
-        <g id="node-engine" data-node-id="engine" data-node-label="Motore PDF" tabindex="0" role="button" aria-label="Evidenzia Motore PDF, pdf-engine.mjs · pdf-lib, Verifica il formato, configura le risorse di PDF.js e limita le dimensioni dei canvas. pdf-lib crea e modifica i documenti." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-engine.mjs · pdf-lib" data-node-context="Componente">
-          <title>Motore PDF · pdf-engine.mjs · pdf-lib · Verifica il formato, configura le risorse di PDF.js e limita le dimensioni dei canvas. pdf-lib crea e modifica i documenti.</title>
+        <g id="node-engine" data-node-id="engine" data-node-label="Motore PDF" tabindex="0" role="button" aria-label="Evidenzia Motore PDF, pdf-engine.mjs · pdf-lib, Il motore prepara la copia modificabile. Per la divisione split-engine.mjs controlla firma, intervalli e dimensione effettiva di ogni PDF prodotto." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-engine.mjs · pdf-lib" data-node-context="Componente">
+          <title>Motore PDF · pdf-engine.mjs · pdf-lib · Il motore prepara la copia modificabile. Per la divisione split-engine.mjs controlla firma, intervalli e dimensione effettiva di ogni PDF prodotto.</title>
           <rect x="720" y="320" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(726 326) scale(0.6875)">
@@ -4213,8 +4213,8 @@
           <text data-detail="context" x="580" y="466" class="t-muted" font-size="10" text-anchor="middle">Italiano · inglese</text>
         </g>
 
-        <g id="node-output" data-node-id="output" data-node-label="Download locale" tabindex="0" role="button" aria-label="Evidenzia Download locale, PDF · Office · HTML · ZIP, Le copie PDF possono riaprirsi nel workspace. Documenti Office e report di confronto si scaricano localmente." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · Office · HTML · ZIP" data-node-context="Componente">
-          <title>Download locale · PDF · Office · HTML · ZIP · Le copie PDF possono riaprirsi nel workspace. Documenti Office e report di confronto si scaricano localmente.</title>
+        <g id="node-output" data-node-id="output" data-node-label="Download locale" tabindex="0" role="button" aria-label="Evidenzia Download locale, PDF · Office · HTML · ZIP, Le copie PDF possono riaprirsi nel workspace. Le parti di un PDF diviso, i documenti Office e i report si scaricano direttamente." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · Office · HTML · ZIP" data-node-context="Componente">
+          <title>Download locale · PDF · Office · HTML · ZIP · Le copie PDF possono riaprirsi nel workspace. Le parti di un PDF diviso, i documenti Office e i report si scaricano direttamente.</title>
           <rect x="720" y="420" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="420" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(726 426) scale(0.6875)">
@@ -4510,12 +4510,12 @@
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>OCR e verifica</h3>
+          <h3>Dalla pagina al file</h3>
         </div>
         <ul>
-          <li>&bull; Riconosci anche le immagini su pagine con testo</li>
-          <li>&bull; Controlla importi, date e riferimenti sul ritaglio</li>
-          <li>&bull; Ripeti la ricerca sulla copia aggiornata</li>
+          <li>&bull; Sposta blocchi di pagine per ordinare i PDF</li>
+          <li>&bull; Dividi per pagine, tagli, segnalibri o dimensione</li>
+          <li>&bull; Scarica le parti singolarmente o insieme in uno ZIP</li>
         </ul>
       </div>
 

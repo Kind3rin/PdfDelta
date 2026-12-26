@@ -1,4 +1,4 @@
-# PdfDelta 2.4.1 · Mappa del codice
+# PdfDelta 2.5.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -14,10 +14,14 @@ per lasciare disponibili gli strumenti anche senza connessione al servizio.
 | [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
 | [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
 | [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
-| [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF, preventivi per Office e confronto, nota spese con ricevute nelle immagini |
+| [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF, preventivi per Office e confronto, nota spese e dossier con segnalibri |
 | [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
 | [workspace.mjs](../workspace.mjs) | Sorgenti e lettori in memoria, selezione, miniature, nome del download ed esportazione completa o parziale |
 | [workspace-model.mjs](../workspace-model.mjs) | Ordine, rotazioni, duplicazione e cronologia dei descrittori di pagina |
+| [workspace-merge.mjs](../workspace-merge.mjs) | Riordino di blocchi di pagine e accesso al confronto tra due PDF |
+| [split.mjs](../split.mjs) | Tagli manuali, gruppi, segnalibri, limiti in MB, nomi delle parti e download |
+| [split-preview.mjs](../split-preview.mjs) | Miniature e anteprima ingrandita delle pagine da dividere |
+| [split-engine.mjs](../split-engine.mjs) | Copia delle pagine, misurazione e verifica delle parti prima del download |
 | [workspace-reader.mjs](../workspace-reader.mjs) | Lettore con ricerca, zoom, tastiera e accesso alla vista di confronto |
 | [workspace-history.mjs](../workspace-history.mjs) | Selezione, anteprima, confronto, ripristino e download di una versione |
 | [workspace-comparison.mjs](../workspace-comparison.mjs) | Cursore, pagine affiancate, differenze nei pixel e confronto del testo |
@@ -76,6 +80,32 @@ dedicati a qpdf e OCR hanno un ciclo di vita separato.
   ripristinarla. Dopo la conferma di rimozione, `discardOthers()` conserva
   solo lo stato attivo. I lettori delle sorgenti uscite dalla cronologia
   vengono rilasciati. I file sul dispositivo rimangono intatti.
+
+### Unione e divisione
+
+Il pannello **Ordine dei PDF** usa `workspace.blocks()` per mostrare
+i segmenti contigui di ogni sorgente nell’ordine corrente. Le frecce
+chiamano `moveBlock()` e riposizionano il focus sul blocco spostato.
+Con due file è disponibile anche il confronto.
+[Test del riordino](../tests/browser/merge-order.spec.mjs).
+
+Con `?demo=dividi` si può provare **Dividi PDF** su un dossier con tre
+segnalibri. Il coordinatore carica `split.mjs` su richiesta e gli passa
+il PDF corrente. L’utente sceglie un intervallo fisso, tagli fra pagine,
+segnalibri locali di primo livello o un limite di dimensione. L’anteprima
+gestisce zoom, annullamento del rendering e rilascio dei canvas.
+
+`splitDocument()` verifica la presenza di firme digitali e la copertura
+ordinata dei gruppi. Per il limite in byte misura intervalli sempre più
+grandi e affina il taglio con una ricerca binaria. Se una pagina da sola
+supera la soglia, il messaggio indica la pagina e i byte richiesti.
+La dimensione di ogni parte viene ricontrollata dopo il salvataggio.
+Il limite cumulativo dei PDF in uscita è 200 MiB. Per i gruppi definiti
+prima della misurazione, il parametro `only` consente di creare solo la
+parte da scaricare. Il download singolo o ZIP lascia intatto il documento aperto.
+[Test del motore](../tests/browser/split-engine.spec.mjs),
+[dell’anteprima](../tests/browser/split-preview.spec.mjs) e
+[dell’interfaccia](../tests/browser/split-visual.spec.mjs).
 
 ### Confronto fra versioni o file
 
@@ -154,9 +184,11 @@ il flusso di JSZip. Il codice sincrono deve raggiungere il controllo successivo.
 
 [La compressione](../pdf-compress.mjs) offre tre percorsi.
 
-- **Automatica**. Ricodifica in JPEG le immagini RGB a 8 bit compatibili,
-  evitando maschere, parametri di decodifica speciali e riduzioni trascurabili.
-  Conserva il testo nel documento. La ricodifica delle immagini è con perdita.
+- **Automatica**. Ricodifica in JPEG le immagini RGB e in scala di grigio
+  compatibili a 8 bit. Per i grigi gestisce anche i predittori PNG da 10 a 15
+  e verifica se il flusso serve da maschera ad altre immagini. Conserva il
+  testo nel documento. La ricodifica delle immagini è con perdita.
+  [Misure, casi esclusi e test](COMPRESSION-GRAY.md).
 - **Struttura**. Riscrive gli oggetti PDF senza ricodificare le immagini.
 - **Raster**. Ricrea ogni pagina come immagine. Si perdono testo selezionabile
   e campi interattivi.
@@ -433,7 +465,7 @@ questi comandi PowerShell dalla radice del progetto.
 ```powershell
 $out = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N')))
 $sw = Get-Content -Raw -Encoding utf8 sw.js
-$bundle = $sw.Split('const BUNDLE = [')[1].Split('];')[0]
+$bundle = [regex]::Match($sw, '(?s)const BUNDLE = \[(.*?)\];').Groups[1].Value
 $entries = [regex]::Matches($bundle, '"\./([\w.-]+\.m?js)"') | ForEach-Object { $_.Groups[1].Value }
 foreach ($file in ($entries + 'sw.js')) { Copy-Item -LiteralPath $file -Destination $out.FullName }
 Push-Location $out.FullName
@@ -453,7 +485,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.4 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.5 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

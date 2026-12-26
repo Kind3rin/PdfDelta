@@ -11,6 +11,7 @@
 !docs/history.png
 !docs/office-*.png
 !docs/ocr-*.png
+!docs/split-*.png
 *.tmp
 *.log
 dist/

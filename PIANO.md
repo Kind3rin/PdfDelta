@@ -1,5 +1,25 @@
 # PdfDelta — piano di prodotto
 
+## 2.5.0 · Unione, divisione e scansioni grigie
+
+Le [misure prima e dopo](docs/JOURNEYS.md) mostrano un’azione in meno
+per l’unione guidata e per la divisione di sei pagine a coppie. La nuova
+anteprima della divisione ha richiesto più tempo nella prova automatica.
+I PDF scaricati nelle 42 prove per versione sono stati riaperti.
+
+La [demo del dossier](https://pdfdelta.vercel.app/?demo=dividi) include
+tre capitoli. La [prova del limite in byte](docs/SPLIT-ENGINE.md) copre
+anche il caso di una pagina troppo grande. Il controllo su mille pagine
+verifica le anteprime e il download della sola pagina finale.
+Le [immagini condivise](docs/COMPOSITION.md) riducono la duplicazione
+durante l’unione. I [campioni grigi](docs/COMPRESSION-GRAY.md) misurano
+anche gli effetti della ricodifica JPEG. L’esito dipende dal browser.
+
+Il controllo automatico di accessibilità copre 51 schermate. Restano aperti
+dispositivi fisici, tecnologie assistive, documenti eterogenei e la prova
+comparativa con utenti che non conoscono i prodotti. Le misure automatiche
+della 2.5.0 confrontano due versioni di PdfDelta.
+
 ## 2.4.1 · Recupero degli stili e avvio della revisione
 
 Un controllo WebKit mobile su GitHub Pages ha ricevuto una risposta HTTP

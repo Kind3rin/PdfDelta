@@ -8,6 +8,12 @@
 
 ## Provalo in un minuto
 
+**[Dividi il dossier dello Studio Laguna](https://pdfdelta.vercel.app/?demo=dividi)**. Scegli **Segnalibri** per ottenere proposta, preventivo e nota spese. Tocca le forbici per cambiare un taglio. Con **Dimensione** puoi invece indicare il peso massimo di ogni allegato. Il browser misura le parti prima di scaricarle. Su telefono apri **Nomi e file** per rinominarle o scaricarne una sola.
+
+[![Tre capitoli del dossier separati grazie ai segnalibri, con i nomi dei file modificabili](docs/split-desktop.png)](https://pdfdelta.vercel.app/?demo=dividi)
+
+Per **unire** più PDF, aprili insieme, mettili in ordine con le frecce e premi **Unisci e scarica**. Puoi anche spostare singole pagine e annullare una modifica prima di esportare.
+
 **[Cosa è cambiato nel preventivo?](https://pdfdelta.vercel.app/?demo=confronto)** Trascina il cursore sulle due copie. Tocca **Testo** per scoprire perché il totale passa da 4.990 a 5.120 €. Chiudi il confronto e apri **Cronologia** per scaricare la prima versione o ripristinarla.
 
 <p>
@@ -79,6 +85,10 @@ Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due mi
 
 | Risorsa | Contenuto |
 | --- | --- |
+| [Percorsi prima e dopo](docs/JOURNEYS.md) | Cinque operazioni e due scorciatoie fino al download, su due schermi |
+| [Divisione per dimensione](docs/SPLIT-ENGINE.md) | Verifica del peso a un byte dalla soglia e prova con 1.000 pagine |
+| [Risorse condivise](docs/COMPOSITION.md) | Dimensioni e contenuto di 17 pagine alternate con immagini ripetute |
+| [Scansioni in scala di grigio](docs/COMPRESSION-GRAY.md) | Dimensione del risultato, errore sui pixel e preservazione del testo |
 | [Elaborazione in serie](MARKET_ANALYSIS.md) | Confronto con i piani gratuiti e prova su 30 e 50 documenti |
 | [Esportazione Office](docs/OFFICE.md) | Confronto visivo e prove in Word, Excel e PowerPoint sul PC |
 | [Qualità OCR](docs/OCR-QUALITY.md) | 60 prove abbinate su una lettera sintetica con diversi angoli e livelli di compressione |

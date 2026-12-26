@@ -1,5 +1,13 @@
 # Cronologia delle versioni
 
+## 2.5.0 · 26 dicembre 2026
+
+- **[Dividi PDF](https://pdfdelta.vercel.app/?demo=dividi)** con miniature ingrandibili, tagli manuali, gruppi regolari e capitoli dai segnalibri. Puoi rinominare i risultati, scaricare un solo gruppo o ottenere uno ZIP.
+- **Dimensione** misura i byte delle parti. Se una pagina supera da sola il limite, il messaggio indica la pagina e il peso necessario. La divisione si ferma se trova una firma digitale.
+- **Unisci e scarica** riunisce i comandi di unione e download. Le frecce spostano documenti o blocchi di pagine contigue e la cronologia ne conserva l’ordine. Le risorse condivise della stessa sorgente si copiano una volta per esportazione.
+- La compressione automatica tratta anche scansioni grigie compatibili a 8 bit. La codifica JPEG è con perdita. **Struttura** conserva i campioni originali.
+- Aggiunte [misure dei percorsi](docs/JOURNEYS.md), [prove di divisione](docs/SPLIT-ENGINE.md) e verifiche su 51 schermate con axe-core.
+
 ## 2.4.1 · 26 dicembre 2026
 
 - Se un foglio di stile o una libreria di avvio manca dopo il caricamento, il browser riprova una volta senza cambiare indirizzo. Se il problema persiste, resta il comando **Riprova**.

@@ -2,6 +2,17 @@
 
 Chi arriva può partire dal file o dal risultato che vuole ottenere. Le due strade convergono nella stessa sessione. **Prova con un esempio** genera un documento modificabile, così si può esplorare il prodotto senza un PDF a portata di mano.
 
+## Spostare documenti e scegliere tagli
+
+Nella [prova a 390 pixel](JOURNEYS.md), dopo aver scelto due PDF il nome del primo file e due comandi rossi rendevano ambiguo il risultato. Ora il titolo indica il file di destinazione e il riepilogo conta sorgenti e pagine. **Unisci e scarica** rimane visibile accanto ad **Aggiungi file**. L’elenco sposta blocchi contigui per rispettare le pagine già alternate. Le prime miniature vengono prima degli strumenti aggiuntivi su telefono.
+
+Nella [divisione](SPLIT-ENGINE.md) il numero sopra ogni foglio indica il PDF di destinazione. Ogni pulsante con le forbici annuncia il numero di pagina e lo stato del taglio. Una miniatura apre la vista ingrandita. Su telefono **Nomi e file** usa lo spazio delle anteprime per mostrare nomi, misure e download singoli. La barra inferiore conserva l’azione principale in entrambe le viste.
+
+<p>
+  <img src="split-mobile.png" width="36%" alt="Divisione per capitoli con forbici dopo la terza e la quarta pagina">
+  <img src="split-size.png" width="36%" alt="In tema scuro, tre parti misurate entro il limite di 0,06 MB ciascuna">
+</p>
+
 ## Gerarchia visiva
 
 Il marchio a triangolo richiama la piega della carta dell'illustrazione. Il rosso segnala il comando principale e la selezione. Ogni pagina selezionata ha anche un segno di spunta e lo stato `aria-pressed`. Le pagine restano bianche in entrambi i temi.
