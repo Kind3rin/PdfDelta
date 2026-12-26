@@ -1,4 +1,4 @@
-# PdfDelta 2.7.0 · Mappa del codice
+# PdfDelta 2.8.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -9,7 +9,7 @@ applicazione, workspace con motore PDF e coordinatore, poi registra il service
 worker dopo l'avvio riuscito. L'account viene inizializzato separatamente
 per lasciare disponibili gli strumenti anche senza connessione al servizio.
 
-La home propone **81 strumenti**. Il catalogo ne indica 79 come attivi e due
+La home propone **82 strumenti**. Il catalogo ne indica 80 come attivi e due
 con supporto parziale, Office in PDF e Accessibilità di base. Le altre cinque
 voci hanno stato `bloccato` e rimangono escluse dalla home.
 
@@ -40,6 +40,11 @@ voci hanno stato `bloccato` e rimangono escluse dalla home.
 | [office-import.mjs](../office-import.mjs) | Caricamento del convertitore DOCX, XLSX o PPTX e generazione di un PDF per sorgente |
 | [office-package.mjs](../office-package.mjs) | Lettura controllata dei componenti ZIP, dei file XML e delle relazioni interne |
 | [office-export.mjs](../office-export.mjs) | Analisi delle pagine selezionate e scelta del generatore Word, Excel o PowerPoint |
+| [scanner.mjs](../scanner.mjs) | Acquisizione, coda delle foto, filtri, anteprima e scelta della destinazione |
+| [scanner-crop.mjs](../scanner-crop.mjs) | Regolazione degli angoli con lente, griglia prospettica e controlli da tastiera |
+| [scanner-engine.mjs](../scanner-engine.mjs) | Rilevamento dei bordi, omografia, interpolazione e correzione locale della luce |
+| [scanner-files.mjs](../scanner-files.mjs) | Controllo delle dimensioni, decodifica, preparazione delle miniature e composizione del PDF |
+| [scanner-demo.mjs](../scanner-demo.mjs) | Due JPEG sintetici con prospettiva e ombre per la prova guidata |
 | [ocr.mjs](../ocr.mjs) | Scelta di lingua e pagine, gestione del riconoscimento e applicazione del risultato |
 | [ocr-mixed.mjs](../ocr-mixed.mjs) | Isolamento delle immagini nelle pagine con testo, filtro delle parole e ordine di lettura |
 | [ocr-review.mjs](../ocr-review.mjs) | Ritagli di verifica, correzioni, passaggio tra le pagine e annullamento |
@@ -355,6 +360,37 @@ copia scelta dall’utente. `applyDocument` la apre con il confronto abilitato
 e aggiorna la coda solo a importazione riuscita. Il risultato si può ancora
 modificare prima del download.
 
+### Scanner PDF
+
+Lo strumento `scan-to-pdf` apre `openScanner()` da `workspace-flow.mjs`.
+La finestra accetta file JPG, PNG e WebP, anche tramite la fotocamera
+quando il dispositivo supporta `capture`. Il link `?demo=scanner` genera
+in memoria le foto di un ordine e di una ricevuta con `scannerExample()`.
+
+1. `checkPhotos()` limita la coda a 20 foto e 100 MiB. `decodePhoto()`
+   controlla l’intestazione prima di decodificare la foto. Per file sono
+   ammessi 25 MiB, 50 milioni di pixel e 16.384 pixel per lato. La funzione
+   prova `createImageBitmap()`, chiude la bitmap dopo il disegno su canvas
+   e può usare `Image.decode()` quando il primo percorso non è disponibile.
+2. `preparePhoto()` usa una copia orientata dal browser, con lato lungo
+   fino a 1.152 pixel. `detectPaper()` restituisce quattro angoli frazionari.
+   Se mancano evidenze sufficienti, la selezione iniziale include tutta la foto.
+   `createCrop()` consente di regolarla con mouse, tocco o tasti freccia.
+3. La coda conserva file, impostazioni e miniature. Al salvataggio
+   `createScan()` rilegge una foto alla volta fino a 2.400 pixel sul lato
+   lungo. `rectify()` applica la prospettiva, la rotazione e il filtro.
+   Ogni pagina contiene una nuova immagine JPEG in formato ritagliato
+   oppure adattata a un foglio A4. Il PDF è limitato a 100 MiB.
+4. Si può scaricare la scansione o aprirla nel workspace. Se sono già
+   presenti PDF, la scansione viene aggiunta. A workspace vuoto
+   **Riconosci testo** apre prima il PDF e poi l’OCR. È l’OCR ad aggiungere
+   lo strato di testo ricercabile.
+
+[Misure e limiti](SCANNER-ENGINE.md) · [Test del motore](../tests/browser/scanner-engine.spec.mjs) ·
+[Controlli del ritaglio](../tests/browser/scanner-crop.spec.mjs) ·
+[Esempi](../tests/browser/scanner-demo.spec.mjs) · [Flusso e download](../tests/browser/scanner.spec.mjs) ·
+[Verifica offline](../scripts/check-offline-scanner.mjs) · [Benchmark](../scripts/benchmark-scanner.mjs).
+
 ### OCR e revisione del testo
 
 1. [ocr-document.mjs](../ocr-document.mjs) convalida gli intervalli e
@@ -485,7 +521,7 @@ interna al sito, anche se il browser ha già aperto lo stesso link con parametri
 Se la rete manca o l’hosting risponde con un errore 429 o 5xx, recupera la pagina
 senza parametri dalla cache dell’app. L’indirizzo originale resta nella barra.
 
-Il modulo di avvio verifica le tre librerie globali e le regole dei dodici fogli
+Il modulo di avvio verifica le tre librerie globali e le regole dei quattordici fogli
 di stile locali. Se le dipendenze sono pronte, l’app parte subito. Altrimenti
 attende fino a 900 ms dopo l’evento `load`, poi richiede una seconda volta
 solo le risorse mancanti. Il nuovo tentativo dura fino a 3,5 secondi senza
@@ -494,11 +530,11 @@ parametri dell’indirizzo. I [test di avvio](../tests/browser/startup.spec.mjs)
 simulano risorse in ritardo, un CSS irraggiungibile e un errore 503
 temporaneo su `reader-search.css` e JSZip.
 
-Nella build il service worker installa **122 URL**. Il file `cmaps.bin`
+Nella build il service worker installa **129 URL**. Il file `cmaps.bin`
 raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
 dei singoli file `.bcmap` estraendo gli intervalli indicati dal manifesto
 delle dimensioni. I file individuali rimangono disponibili nella build
-e vengono installati separatamente in sviluppo, per un totale di 289 URL.
+e vengono installati separatamente in sviluppo, per un totale di 296 URL.
 Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
@@ -559,7 +595,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.7 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.8 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

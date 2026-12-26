@@ -1,13 +1,13 @@
-# PdfDelta 2.7.0 · Dipendenze del browser
+# PdfDelta 2.8.0 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.7.0.
-Dai **57 moduli applicativi** elencati in [sw.js](../sw.js) risultano
-**108 coppie di moduli collegate**. Il conteggio per tipo comprende 83
-dipendenze statiche, 25 chiamate a `import()` e due avvii di worker qpdf.
+Verifica locale del 26 dicembre 2026 sui sorgenti della 2.8.0.
+Dai **62 moduli applicativi** elencati in [sw.js](../sw.js) risultano
+**116 coppie di moduli collegate**. Il conteggio per tipo comprende 89
+dipendenze statiche, 27 chiamate a `import()` e due avvii di worker qpdf.
 Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
 senza cicli. La raggiungibilità comprende percorsi opzionali come l’account
 e gli strumenti interattivi.
@@ -29,8 +29,11 @@ e gli strumenti interattivi.
 | `workspace-history` | `pdf-engine`, `icons` | — |
 | `workspace-comparison` | `comparison-pixels`, `pdf-engine`, `icons`, `comparison-text` | — |
 | `comparison-report` | `pdf-engine`, `comparison-pixels`, `comparison-text` | — |
-| `workspace-flow` | `home`, `workspace-merge`, `icons`, `tool-catalog` | `protect-export` in due punti, `office-dialog`, `workflow`, `split`, `redaction`, `ocr` |
+| `workspace-flow` | `home`, `workspace-merge`, `icons`, `tool-catalog` | `protect-export` in due punti, `scanner`, `office-dialog`, `workflow`, `split`, `redaction`, `ocr` |
 | `workspace-merge` | `icons` | — |
+| `scanner` | `icons`, `scanner-crop`, `scanner-engine`, `scanner-files` | `scanner-demo` |
+| `scanner-crop` | `scanner-engine` | — |
+| `scanner-files` | `scanner-engine` | — |
 | `split` | `pdf-engine`, `icons`, `workspace-model`, `split-engine`, `split-preview`, `tool-progress` | — |
 | `split-engine` | `pdf-engine` | — |
 | `split-preview` | `pdf-engine`, `icons` | — |
@@ -54,7 +57,7 @@ I nomi senza estensione indicano file `.mjs`. La tabella mostra solo le
 sorgenti con collegamenti interni. Node legge gli import statici con
 `vm.SourceTextModule`. Il controllo aggiunge gli `import()` con percorso
 letterale e gli avvii dei worker, verifica le destinazioni nella cache e
-percorre il grafo a partire da `bootstrap.mjs`. Le 110 occorrenze includono
+percorre il grafo a partire da `bootstrap.mjs`. Le 118 occorrenze includono
 due coppie ripetute. Il coordinatore carica `protect-export` in due flussi
 e `pdf-protect` usa lo stesso modulo per il controllo delle firme e il worker.
 
@@ -69,6 +72,13 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
   [demo.mjs](../demo.mjs) genera i tre PDF sul dispositivo. L’utente
   decide quando avviare l’elaborazione. Per le tre conversioni Office,
   `createOfficeDemo()` prepara lo stesso preventivo con testo, grafica e tabella.
+- **Scanner PDF.** `scanPhotos()` apre `openScanner()` e fornisce `add`
+  e `download`. Con `?demo=scanner`, `scannerExample()` genera due JPEG
+  locali. Sia il controllo degli angoli sia la creazione delle pagine
+  usano [scanner-engine.mjs](../scanner-engine.mjs). `createScan()` usa
+  `window.PDFLib` per comporre il PDF. Il coordinatore può aprire il file
+  tramite `workspace.open()` e, dopo la chiusura dello scanner, richiamare
+  l’OCR con `#quickOcr`. [Misure e limiti](SCANNER-ENGINE.md).
 - **Importazione Office.** I valori `docx`, `xlsx` e `pptx` di `?demo`
   attivano `openOffice()` con un esempio prodotto sul dispositivo.
   La finestra chiama `convertOffice()` di `office-import.mjs` per ogni
@@ -123,10 +133,14 @@ e verificato l’esistenza dei percorsi nel progetto.
 | --- | ---: | --- |
 | `PAGES` | 3 | Radice, `index.html` e `privacy.html` |
 | `STATIC` | 3 | Manifesto e due icone di installazione |
-| `BUNDLE` | 283 | 203 risorse PDF.js e 80 voci esplicite, inclusi i 57 moduli, dodici CSS, qpdf e il client account |
-| `ASSETS` | **289** | URL distinti dell’app, installati singolarmente in sviluppo |
-| `INSTALL_ASSETS` nella build | **122** | 121 URL comuni e un file contenente le 168 CMap di PDF.js |
-| `ASSET_URLS` | **294** | I 289 URL dell’app più cinque risorse OCR recuperabili su richiesta |
+| `BUNDLE` | 290 | 203 risorse PDF.js e 87 voci esplicite, inclusi i 62 moduli, 14 CSS, qpdf e il client account |
+| `ASSETS` | **296** | URL distinti dell’app, installati singolarmente in sviluppo |
+| `INSTALL_ASSETS` nella build | **129** | 128 URL comuni e un file contenente le 168 CMap di PDF.js |
+| `ASSET_URLS` | **301** | I 296 URL dell’app più cinque risorse OCR recuperabili su richiesta |
+
+Lo scanner aggiunge cinque moduli, `scanner.css` e `scanner-crop.css`.
+Tutte e sette le risorse sono incluse nell’installazione. Il rilevamento
+e la rettifica delle foto funzionano senza scaricare il motore OCR.
 
 Nella build locale, `vendor/pdfjs/cmaps.bin` occupa 1.165.667 byte.
 Il controllo ha confrontato tutti i 168 segmenti con i rispettivi file
@@ -147,18 +161,18 @@ le richieste di una specifica sessione.
 ## Graphify
 
 Estrazione locale con `graphifyy==0.9.18` in modalità `--code-only` e
-raggruppamento `--no-label`. Il corpus include i 57 moduli della tabella,
+raggruppamento `--no-label`. Il corpus include i 62 moduli della tabella,
 comprese le destinazioni, e `sw.js`. Restano esclusi librerie distribuite,
 test, script di build, CSS, pagine HTML e documentazione.
 
 | Misura | Valore |
 | --- | ---: |
-| File di codice | 58 |
-| Nodi | 674 |
-| Relazioni | 1.996 |
-| Relazioni estratte | 1.788 |
-| Relazioni inferite | 208 |
-| Comunità nell’ultima esecuzione | 26 |
+| File di codice | 63 |
+| Nodi | 737 |
+| Relazioni | 2.154 |
+| Relazioni estratte | 1.934 |
+| Relazioni inferite | 220 |
+| Comunità nell’ultima esecuzione | 21 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
 (68), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).

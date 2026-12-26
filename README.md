@@ -8,6 +8,16 @@
 
 ## Provalo in un minuto
 
+**[Scansiona un ordine e la sua ricevuta](https://pdfdelta.vercel.app/?demo=scanner)**. Guarda i quattro angoli del foglio inclinato e premi **Risultato**. Apri la seconda miniatura e confronta i totali. Scarica le due pagine insieme o scegli **Riconosci testo** per cercare le voci nel PDF.
+
+<p>
+  <img src="docs/scanner-crop.png" width="30%" alt="Rilevamento dei bordi del foglio fotografato su un tavolo">
+  <img src="docs/scanner-result.png" width="30%" alt="Ordine raddrizzato con il totale di 4.990 euro">
+  <img src="docs/scanner-receipt.png" width="30%" alt="Ricevuta ritagliata, seconda pagina della stessa scansione">
+</p>
+
+Su telefono scegli **Scansiona** per scattare una foto. Puoi importare fino a 20 immagini anche da computer. Tutti i passaggi avvengono sul dispositivo, inclusa la correzione della prospettiva. [Guida e limiti](docs/SCANNER.md) · [Confronto OCR](docs/SCANNER-DEMO.md) · [Prova su 20 foto](docs/SCANNER-STRESS.md).
+
 **[Proteggi una proposta di progetto](https://pdfdelta.vercel.app/?demo=proteggi)**. Imposta o genera una password, conservala e scarica la copia. Riaprila dal pulsante **Apri un documento**, ruota una pagina e prova a salvare il risultato. Il browser chiede se vuoi proteggere anche la nuova copia.
 
 <p>
@@ -53,7 +63,7 @@ Apri un esempio senza caricare file. Scegli [organizzazione pagine](https://pdfd
 3. Apri **Compila e firma**, inserisci un testo o disegna una firma, trascinala nella posizione desiderata e applica le modifiche.
 4. Scegli **Scarica PDF**. Puoi riaprire il file per controllare il risultato.
 
-Il catalogo include 81 strumenti, due con supporto parziale. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
+Il catalogo include 82 strumenti, due con supporto parziale. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
 
 ## Dal preventivo ai file Office
 
@@ -118,7 +128,7 @@ Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due mi
 | [Architettura](docs/CODEBASE-MAP.md) | Moduli, responsabilità e percorso dei documenti |
 | [Memoria e cronologia](docs/HISTORY-BENCHMARK.md) | Uso di risorse su 120 pagine, rimozione delle versioni e chiusura |
 | [Design](docs/DESIGN.md) | Identità visiva e interazioni |
-| [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno degli 81 strumenti |
+| [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno degli 82 strumenti |
 | [Verifica browser](docs/BROWSER-VERIFICATION.md) | Percorsi coperti e limiti delle prove |
 | [Cronologia](CHANGELOG.md) | Versione, distribuzione e ripristino |
 | [Librerie locali](vendor/THIRD_PARTY.md) | Provenienza e licenze |

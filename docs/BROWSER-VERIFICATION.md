@@ -1,23 +1,24 @@
 # Verifica dei flussi nel browser
 
-La versione 2.7.0 comprende **798 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.8.0 comprende **900 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 133 casi | 133 casi |
-| Firefox | 133 casi | 133 casi |
-| WebKit | 133 casi | 133 casi |
+| Chromium | 150 casi | 150 casi |
+| Firefox | 150 casi | 150 casi |
+| WebKit | 150 casi | 150 casi |
 
 ## Cosa viene controllato
 
+- [Scanner](../tests/browser/scanner.spec.mjs) con [ritaglio a mano e da tastiera](../tests/browser/scanner-crop.spec.mjs), [rilevamento e rettifica](../tests/browser/scanner-engine.spec.mjs), [due foto sintetiche](../tests/browser/scanner-demo.spec.mjs), orientamento EXIF, annullamento, recupero, rotazione, salvataggio, OCR e cronologia. Un [controllo separato](../scripts/check-offline-scanner.mjs) riapre il PDF salvato offline.
 - [Apertura con password](../tests/browser/password-open.spec.mjs), [protezione di dieci PDF](../tests/browser/protect-export.spec.mjs), annullamento, riprotezione di una selezione ruotata e riapertura. Il controllo di [aggiornamento offline](../scripts/check-offline-protection.mjs) comprende l’intero ciclo di protezione e il confronto delle 168 mappe di caratteri con i file di origine.
 - [Importazione Office](../tests/browser/office-import.spec.mjs) con file guasti, annullamento, ripresa, zoom, ZIP e pagine unite. [Word](IMPORT-DOCX.md), [Excel](IMPORT-XLSX.md) e [PowerPoint](IMPORT-PPTX.md) hanno anche prove dedicate. Il controllo separato di aggiornamento verifica la [conversione senza rete](../scripts/check-offline-office.mjs).
 
 - [Avvio con risorse ritardate e risposte 503](../tests/browser/startup.spec.mjs) e ripresa dopo un errore di rete sui CSS con lo stesso indirizzo.
 - [Ordine dei documenti](../tests/browser/merge-order.spec.mjs), [immagini condivise](../tests/browser/composition.spec.mjs), [divisione visiva](../tests/browser/split-visual.spec.mjs), [peso di ogni parte](../tests/browser/split-engine.spec.mjs), [anteprime](../tests/browser/split-preview.spec.mjs) e [compressione delle scansioni grigie](../tests/browser/gray-compression.spec.mjs).
-- Quindici esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
+- Sedici esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - [Cronologia](../tests/browser/history.spec.mjs), confronto di versioni e di [due PDF](../tests/browser/comparison-files.spec.mjs), download di una copia precedente, gestione di pagine assenti e controllo di un importo cambiato di una cifra nei due report.
-- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 25 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
+- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 29 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
 - Esportazione dal menu accanto a **Scarica PDF** con mouse e tastiera. I test riaprono documenti Word, Excel e PowerPoint, controllano testo coperto, dati, caratteri caricati in ritardo, rotazioni e interruzioni. [Prova con applicazioni native](OFFICE.md).
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
 - [Pagine miste](../tests/browser/ocr-mixed.spec.mjs) e [revisione guidata](../tests/browser/ocr-review.spec.mjs). Due correzioni su pagine diverse, salto, annullamento, ripresa della ricerca e controllo del testo del PDF riaperto.
@@ -31,7 +32,7 @@ La versione 2.7.0 comprende **798 verifiche** distribuite in sei configurazioni.
 - Testo e firme dopo il trascinamento. La prova con due sorgenti verifica che firmare il secondo foglio conservi anche il primo.
 - Compressione, risparmio effettivo, conservazione del testo nel caso automatico, alternativa raster, interruzione e nomi duplicati negli archivi.
 
-I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente gli 81 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
+I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente gli 82 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
 
 ## Ripetere i controlli sulla versione pubblicata
 
@@ -44,6 +45,10 @@ node verify-local.js pages
 ```
 
 Il primo comando serve la build locale. I due successivi aprono i siti pubblici in profili temporanei, identificano la versione dal percorso del worker e usano i file sintetici degli stessi controlli. I rapporti separati in `dist/verification/` elencano gli output validati. Una richiesta HTTP osservata fuori dal sito o con metodo diverso da GET fa fallire la prova. Per provare aggiornamento e riapertura senza rete sono disponibili `npm run test:upgrade` e `npm run test:published`.
+
+## Contrasto delle miniature dello scanner
+
+axe-core rimanda a un controllo manuale il numero di pagina sopra la fotografia. Il numero bianco ha un fondo scuro semitrasparente `#181920dc`. Sul caso più chiaro possibile, un'immagine interamente bianca, il rapporto di contrasto calcolato è 11,58 a 1. Sulla miniatura selezionata il rosso opaco `#de2e32` dà 4,62 a 1. Questo controllo riguarda solo le etichette delle miniature in entrambi i temi.
 
 ## Limiti
 

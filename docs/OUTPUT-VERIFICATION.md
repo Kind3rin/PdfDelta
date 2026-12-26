@@ -1,6 +1,6 @@
 # Verifica degli output
 
-81/81 strumenti attivi con almeno un caso sintetico riuscito per strumento.
+82/82 strumenti attivi con almeno un caso sintetico riuscito per strumento.
 Generato da verify-local.js e scripts/report-output-verification.mjs.
 
 I PDF sono riaperti con pdf-lib e PDF.js, verificati nel numero di pagine e renderizzati.
@@ -36,6 +36,7 @@ manuale di ciascuno strumento su telefono e altri browser.
 | Ottimizza leggero | PDF | 1 pagina riaperta e renderizzata |
 | Comprimi PDF | PDF | 1 pagina riaperta e renderizzata |
 | Migliora scansione | PDF | 1 pagina riaperta e renderizzata |
+| Scanner PDF | PDF | Due foto raddrizzate, controllo di carta, inchiostro, colore e proporzioni |
 | JPG/PNG in PDF | PDF | 1 pagina riaperta e renderizzata |
 | TXT in PDF | PDF | 1 pagina riaperta e renderizzata |
 | Crea PDF vuoto | PDF | 1 pagina riaperta e renderizzata |

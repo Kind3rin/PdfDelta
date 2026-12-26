@@ -1,5 +1,11 @@
 # PdfDelta — piano di prodotto
 
+## 2.8.0 · Dalla fotocamera al documento
+
+[Scanner PDF](docs/SCANNER.md) riconosce i bordi di un foglio e corregge la prospettiva. Si possono regolare gli angoli con la lente o da tastiera, riordinare gli scatti e passare al riconoscimento del testo. Le pagine possono essere aggiunte a un documento esistente, conservando la cronologia.
+
+Le prove coprono [ritaglio e filtri](docs/SCANNER-ENGINE.md), [due foto sintetiche sottoposte a OCR](docs/SCANNER-DEMO.md), [venti JPEG da 12 megapixel](docs/SCANNER-STRESS.md), orientamento EXIF, interruzione, ripresa e apertura offline. Verifica automatica di accessibilità estesa a 87 schermate. Da provare su telefoni fisici con fotocamera, luci difficili e documenti reali, insieme ai cinque percorsi di usabilità della fase 2.
+
 ## 2.7.0 · Copie protette e riapertura offline
 
 La [demo](https://pdfdelta.vercel.app/?demo=proteggi) permette di preparare
@@ -235,14 +241,14 @@ La firma disegnata attuale non equivale a un servizio di firma digitale.
 - [ ] Separare catalogo, motore PDF, stato e UI dall'attuale `app.js` monolitico.
   Catalogo, motore e modello workspace estratti; handler storici ed editor ancora in app.js.
 - [x] Riaprire gli output PDF/ZIP/DOCX nei test e verificarne contenuto e struttura.
-  Tutti gli 81 strumenti visibili hanno un caso sintetico. La validazione copre PDF, ZIP, DOCX, XLSX, PPTX e immagini. Varianti e corpus complesso restano da ampliare.
+  Tutti gli 82 strumenti visibili hanno un caso sintetico. La validazione copre PDF, ZIP, DOCX, XLSX, PPTX e immagini. Varianti e corpus complesso restano da ampliare.
 - [x] CI riproducibile, timeout dei test e verifiche Chromium, Firefox e WebKit con viewport desktop e mobile.
   Windows e Linux con Node 22. Prove fisiche su smartphone ancora aperte.
 - [ ] Limiti risorse, rilascio canvas/documenti, file malformati/cifrati e concorrenza.
 - [x] [Verifica degli header in hosting](docs/HOSTING-HEADERS.md) sui due siti. GitHub Pages ignora `_headers` e ha una propria durata della cache.
 
 Uscita: regressioni verdi, dipendenze aggiornate e nessun problema critico noto
-aperto nelle aree verificate. I test riaprono i risultati degli 81 strumenti visibili e
+aperto nelle aree verificate. I test riaprono i risultati degli 82 strumenti visibili e
 non certificano ogni opzione, documento complesso o proprietà semantica dei report.
 
 ## Fase 2 — semplicità e identità visiva
@@ -268,7 +274,7 @@ almeno 90% completamento e 20% tempo in meno sui flussi scelti.
 - [x] Batch con esito per file e recupero dagli errori.
 - [x] Prova OCR locale su PC con [accuratezza italiano e inglese, memoria, dimensione](docs/OCR-CORPUS.md) e uso offline.
 - [x] Censura reale verificata su testo, immagini e contenuti nascosti.
-- [ ] Password e compressione: valutazione motore e licenza prima dell'integrazione.
+- [x] Password e compressione. [qpdf](vendor/qpdf/README.md) con licenza Apache 2.0 per le copie protette, [pdf-lib](vendor/) e API del browser per la [compressione](pdf-compress.mjs).
 - [ ] Corpus sintetico di PDF complessi e benchmark qualità/tempo/memoria.
 
 Il campione di 72 pagine è sintetico e usa modelli ripetuti. Occorre

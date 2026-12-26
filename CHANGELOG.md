@@ -1,5 +1,12 @@
 # Cronologia delle versioni
 
+## 2.8.0 · 26 dicembre 2026
+
+- **[Scanner PDF](https://pdfdelta.vercel.app/?demo=scanner)** cerca i quattro bordi di un foglio fotografato e corregge la prospettiva. La lente aiuta a regolare gli angoli prima di scegliere il filtro di ogni pagina.
+- **Scansiona** sulla home mobile apre la scelta fra fotocamera e foto salvate. Puoi riordinare fino a 20 immagini, scaricare un PDF, riconoscere il testo o aggiungere le pagine al documento aperto.
+- Lo scanner ricrea le pagine senza trasferire i metadati EXIF delle foto. Le elabora una alla volta e libera i pixel decodificati dopo l'uso. Funziona anche dopo l'installazione offline.
+- Il catalogo comprende 82 strumenti. Le verifiche coprono l'orientamento della fotocamera tramite JPEG sintetici, la rimozione e il recupero di una foto, il passaggio all'OCR e la riapertura del PDF.
+
 ## 2.7.0 · 26 dicembre 2026
 
 - **[Proteggi PDF](https://pdfdelta.vercel.app/?demo=proteggi)** crea copie con password sul dispositivo. Puoi proteggere fino a dieci PDF in uno ZIP oppure unire le pagine in un solo documento protetto.

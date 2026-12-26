@@ -1,6 +1,7 @@
 # Local PDF normalization
 
-The browser loads qpdf only after pdf-lib identifies an encrypted document.
+The browser loads qpdf when opening encrypted PDFs or creating password-protected
+copies. `pdf-protect-worker.mjs` writes encrypted copies in memory.
 `pdf-unlock-worker.mjs` produces an unencrypted working copy entirely in memory.
 The user's original File is not modified. Passwords are not sent, logged or stored.
 

@@ -11,6 +11,18 @@ in **648 ms** contro i **2.374 ms** della versione iniziale, in mediana su quest
 | 3 | `f49519c` | 487 ms | 223 ms | 523 ms |
 | 3 | Nuovo workspace | 379 ms | 152 ms | 398 ms |
 
+## Da una fotografia a un importo ricercabile
+
+La [demo dello scanner](https://pdfdelta.vercel.app/?demo=scanner) ricrea due fogli inclinati sul tavolo. Su una ricevuta con totale di **4.990,00 €**, in Chromium e Firefox l’OCR leggeva 1.990,00 € dopo la conversione diretta delle foto in PDF. Dopo il ritaglio automatico, la correzione della prospettiva e il bilanciamento della carta, tutti e tre i motori hanno restituito il totale corretto. WebKit ha interpretato il simbolo dell’euro sull'altro foglio come una lettera.
+
+| Motore | Righe contabili corrette prima | Righe corrette con lo scanner | Peso con lo scanner |
+| --- | ---: | ---: | ---: |
+| Chromium | 5 su 10 | 10 su 10 | 540.577 byte |
+| Firefox | 7 su 10 | 10 su 10 | 694.945 byte |
+| WebKit | 5 su 10 | 10 su 10 | 508.449 byte |
+
+Il riconoscimento dei bordi e la ricodifica richiedono più tempo della conversione diretta. Il controllo si limita a due fotografie sintetiche con un bordo ben visibile. [Metodo, errori residui e tempi](SCANNER-DEMO.md) · [Come avviene la correzione](SCANNER-ENGINE.md) · [Prova su venti fotografie](SCANNER-STRESS.md).
+
 ## Installare l’app con meno richieste
 
 Su un profilo pulito la versione 2.6.0 richiedeva 168 file separati per le mappe
