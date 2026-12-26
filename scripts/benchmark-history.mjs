@@ -13,13 +13,142 @@ import verification from '../verify-local.js';
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= fileURLToPath(new URL('../dist/playwright-browsers', import.meta.url));
 const { chromium } = await import('@playwright/test');
-const pressure = process.argv.includes('--pressure');
-const openOnly = process.argv.includes('--open-only');
-const fromDisk = process.argv.includes('--from-disk');
-assert(!openOnly || pressure, 'Usa --open-only con --pressure per la serie di controllo.');
-const rounds = pressure ? 10 : 5, count = 120;
+const series = process.argv.find(arg => arg.startsWith('--series='))?.split('=')[1];
+const original = process.argv.includes('--original');
+assert(!original || !series, 'Usa --series=baseline per provare le serie sulla versione 2.3.0.');
+const variants = ['baseline', 'no-thumbnails', 'no-reader', 'ui-only', 'cleanup', 'shared-worker', 'current'];
+if (series) assert(variants.includes(series), 'Serie disponibile: ' + variants.join(', '));
+const natural = process.argv.includes('--natural');
+const pressure = !natural && (!!series || process.argv.includes('--pressure'));
+const openOnly = !!series || process.argv.includes('--open-only');
+const fromDisk = !!series || process.argv.includes('--from-disk');
+assert(!openOnly || pressure || series, 'Usa --open-only con --pressure per la serie di controllo.');
+const traceMemory = process.argv.includes('--trace-memory');
+const scroll = process.argv.includes('--scroll');
+assert(!scroll || (!natural && ['baseline', 'current'].includes(series)), '--scroll richiede --series=baseline oppure --series=current con GC.');
+const repeat = Number(process.argv.find(arg => arg.startsWith('--rounds='))?.split('=')[1] ?? (scroll ? 3 : 40));
+assert(Number.isSafeInteger(repeat) && repeat > 0);
+assert(!natural || series, '--natural richiede --series.');
+assert(!traceMemory || (series && !natural), '--trace-memory richiede una serie con pressione simulata.');
+const rounds = series ? repeat : pressure ? 10 : 5, count = scroll ? 60 : 120;
 const viewport = { width: 1440, height: 1000 };
 const execute = promisify(execFile);
+
+// Controlled variants change only the module served to this Playwright tab.
+// The checkout and other sessions are never edited. Keep the 2.3.0 source
+// pinned for reproducible comparisons, and fail if a replacement would be a no-op.
+async function variantSource() {
+  const { stdout } = await execute('git', ['show', '0627382:workspace.mjs'],
+    { cwd: fileURLToPath(new URL('../', import.meta.url)), windowsHide: true });
+  let code = stdout.replaceAll('\r\n', '\n');
+  function replace(pattern, text) {
+    const updated = code.replace(pattern, text);
+    assert.notEqual(updated, code, 'Variante non applicata: ' + series);
+    code = updated;
+  }
+  if (['no-thumbnails', 'no-reader', 'ui-only'].includes(series)) replace('observer.observe(card);', '');
+  if (['no-reader', 'ui-only'].includes(series)) {
+    replace(/readerWorker \?\?= new window\.pdfjsLib\.PDFWorker\(\);[\s\S]*?const reader = await task\.promise;/,
+      'const reader = null, task = { async destroy() {} };');
+  }
+  if (series === 'ui-only') {
+    replace('const { file, document: doc } = await readEditableSource(original, { signal: jobAbort.signal });',
+      `const file = original, doc = { getPageCount: () => ${count},
+        getPages: () => Array.from({length: ${count}}, () => ({ getRotation: () => ({angle: 0}) })) };`);
+  }
+  if (series === 'shared-worker') replace(/releaseWorker\(\);\s+sources\.clear\(\);/, 'sources.clear();');
+  if (series === 'cleanup') {
+    replace('stopThumbnails();\n    await Promise.allSettled([...sources.values()]',
+      `const pending = Array.from(renderTasks, task => task.promise);
+    stopThumbnails();
+    for (const canvas of $('wsPages').querySelectorAll('canvas')) canvas.width = canvas.height = 0;
+    await Promise.allSettled(pending);
+    await Promise.all([...sources.values()].map(s => s.reader.cleanup()));
+    await Promise.allSettled([...sources.values()]`);
+  }
+  return code;
+}
+
+// Chromium attributes part of the renderer's native allocations in memory-infra
+// dumps. Categories overlap and are not additive. Retain only aggregate byte counts.
+async function nativeCounters(control) {
+  const { processInfo } = await control.send('SystemInfo.getProcessInfo');
+  const renderer = processInfo.find(p => p.type === 'renderer');
+  const counters = {};
+  function collect(event) {
+    for (const trace of event.value) {
+      if (trace.pid !== renderer.id || trace.ph !== 'v') continue;
+      const allocators = trace.args?.dumps?.allocators;
+      if (!allocators?.malloc) continue;
+      for (const key of ['malloc', 'malloc/allocated_objects', 'partition_alloc', 'canvas', 'blink_gc', 'v8', 'cc', 'shared_memory']) {
+        counters[key] = parseInt(allocators[key]?.attrs?.size?.value || '0', 16);
+      }
+    }
+  }
+  control.on('Tracing.dataCollected', collect);
+  try {
+    await control.send('Tracing.start', { categories: 'disabled-by-default-memory-infra', transferMode: 'ReportEvents' });
+    await control.send('Tracing.requestMemoryDump', { deterministic: true, levelOfDetail: 'detailed' });
+    const finished = new Promise(resolve => control.once('Tracing.tracingComplete', resolve));
+    await control.send('Tracing.end');
+    await finished;
+  } finally { control.off('Tracing.dataCollected', collect); }
+  assert(counters.malloc > 0, 'Nessun dato nativo per il renderer.');
+  return counters;
+}
+
+// Scroll through every three-column row and wait for each thumbnail. Sample at
+// the bottom of the grid with the document still visible, then verify repaint.
+async function scrollGrid(page, cdp, control) {
+  for (let i = 0; i < count; i += 3) {
+    await page.locator(`[data-position="${i}"]`).evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForFunction(row => [...document.querySelectorAll('[data-page]')].slice(row, row + 3)
+      .every(card => !card.hasAttribute('data-loading') && card.querySelector('canvas').width > 0), i);
+  }
+  await page.waitForTimeout(200);
+  const cards = await page.locator('[data-page] canvas').evaluateAll(nodes => ({
+    rendered: nodes.filter(n => n.width && n.height).length,
+    rgba: nodes.reduce((sum, n) => sum + n.width * n.height * 4, 0),
+  }));
+  await cdp.send('HeapProfiler.collectGarbage');
+  const { usedSize, backingStorageSize } = await cdp.send('Runtime.getHeapUsage');
+  const active = {
+    ...cards, heap: usedSize, backing: backingStorageSize, ...await privateBytes(control),
+    ...(traceMemory ? await nativeCounters(control) : {}),
+  };
+  await page.locator('[data-position="0"]').scrollIntoViewIfNeeded();
+  await page.locator('[data-position="0"]:not([data-loading])').waitFor();
+  return active;
+}
+
+// Faster long-run protocol. No object census or repeated file transfer over CDP.
+async function seriesCycle(page, file, cdp, control, round) {
+  await page.locator('#wsFiles').setInputFiles(file);
+  const draw = !['no-thumbnails', 'no-reader', 'ui-only'].includes(series);
+  await page.waitForFunction(draw => {
+    if (!document.querySelector('#wsError').hidden) throw Error(document.querySelector('#wsErrorMessage').textContent);
+    const tiles = document.querySelectorAll('[data-page]');
+    return tiles.length === 60 && document.querySelector('#wsHistory:enabled') !== null &&
+      (!draw || [...tiles].slice(0, 3).every(card => !card.hasAttribute('data-loading')));
+  }, draw);
+  const active = scroll ? await scrollGrid(page, cdp, control) : null;
+  await page.evaluate(() => document.querySelector('#clearQueue').click());
+  await page.locator('#homeUpload').waitFor();
+  if (!natural) await control.send('Memory.simulatePressureNotification', { level: 'critical' });
+  await page.waitForTimeout(200);
+  if (!natural) await cdp.send('HeapProfiler.collectGarbage');
+  if (!scroll && round !== 1 && round !== rounds && round % 5) return;
+  const { usedSize, totalSize, embedderHeapUsedSize, backingStorageSize } = await cdp.send('Runtime.getHeapUsage');
+  const { nodes, jsEventListeners } = await cdp.send('Memory.getDOMCounters');
+  const workers = page.workers().length;
+  assert.equal(workers, series === 'shared-worker' ? 1 : 0);
+  const closed = {
+    round, heap: usedSize, heapCapacity: totalSize, embedderHeapUsedSize, backing: backingStorageSize,
+    nodes, listeners: jsEventListeners, workers, ...await privateBytes(control),
+    ...(traceMemory ? await nativeCounters(control) : {}),
+  };
+  return active ? { active, closed } : { closed };
+}
 
 // Generate different JPEG trend charts in a disposable page, never in the measured tab.
 async function report(browser) {
@@ -299,33 +428,47 @@ try {
   const page = await browser.newPage({ viewport, locale: 'it-IT', reducedMotion: 'reduce', serviceWorkers: 'block' });
   const cdp = await page.context().newCDPSession(page);
   const control = await browser.newBrowserCDPSession();
+  const variant = original || (series && series !== 'current') ? await variantSource() : null;
+  let variantServed = false;
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.context().route(/^https?:/, route => {
     const request = route.request();
+    if (variant && request.url() === origin + '/workspace.mjs') {
+      variantServed = true;
+      return route.fulfill({ contentType: 'text/javascript;charset=utf-8', body: variant });
+    }
     if (new URL(request.url()).origin === origin && request.method() === 'GET') return route.continue();
     errors.push(request.url());
     return route.abort();
   });
   await page.goto(origin);
   await page.locator('#visualWorkspace[data-flow="ready"]').waitFor({ state: 'attached' });
+  if (variant) assert(variantServed, 'Variante del workspace non caricata.');
   await page.evaluate(() => document.fonts.ready);
   const samples = [];
   for (let i = 0; i <= rounds; i++) {
-    const stages = await run(page, filename || file, () => pressure ? undefined : sample(page, cdp, control));
-    const result = pressure ? await pressureCheck(page, cdp, control) : stages;
+    let result;
+    if (series) {
+      result = await seriesCycle(page, filename, cdp, control, i);
+    } else {
+      const stages = await run(page, filename || file, () => pressure ? undefined : sample(page, cdp, control));
+      result = pressure ? await pressureCheck(page, cdp, control) : stages;
+    }
     assert.deepEqual(errors, []);
+    if (!result) continue;
     if (i) samples.push(result);
     const phase = i ? `Prova ${i}/${rounds}` : 'Riscaldamento';
-    if (pressure) {
-      console.error(phase + ' · byte privati dopo pressione ' + result.afterPressure.chromiumPrivate);
+    if (series || pressure) {
+      console.error(phase + ' · byte renderer ' + (result.closed || result.afterPressure).rendererPrivate);
     } else {
       const held = [result.full, result.purged, result.cleared].map(r => r.pdfs + '/' + r.files);
       console.error(phase + ' · PDF/file ' + held.join(' → '));
     }
   }
   console.log(JSON.stringify({
-    measuredAt: new Date().toISOString(), chromium: browser.version(), node: process.version, viewport, pressure, openOnly, fromDisk,
+    measuredAt: new Date().toISOString(), chromium: browser.version(), node: process.version, viewport,
+    series, original, traceMemory, natural, scroll, pressure, openOnly, fromDisk,
     platform: process.platform, osRelease: os.release(), arch: process.arch, cpu: os.cpus()[0]?.model,
     ramGiB: Math.round(os.totalmem() / 2 ** 30), pages: count, inputBytes: file.buffer.length,
     sha256: createHash('sha256').update(file.buffer).digest('hex'), rounds, medians: medians(samples), samples,

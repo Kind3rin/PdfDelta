@@ -1,13 +1,113 @@
 # Memoria della cronologia
 
+Scorrendo fino in fondo a un PDF di 60 pagine, l’ultima modifica riduce da
+**60 a 12** le miniature che conservano pixel nel test desktop. La memoria
+attribuita ai canvas da Chromium passa da **63,20 a 13,01 MiB**. A file chiusi
+la memoria privata del processo di rendering ha un comportamento diverso.
+Nelle serie da 120 cicli cresce e scende più volte, prima e dopo la modifica.
+
+## Miniature durante la lettura
+
+La versione 2.3.0 (`0627382`) liberava le miniature fuori schermo soltanto
+oltre 60 pagine. Il nuovo [workspace](../workspace.mjs) le libera appena
+escono dalla fascia di precaricamento di 600 px, interrompe i disegni
+ancora in corso e richiede a PDF.js la pulizia delle risorse di pagina.
+Conserva le proporzioni nel riquadro vuoto e ridisegna la miniatura al ritorno.
+Per fogli molto stretti limita anche l’altezza del rendering a circa 712 px,
+il doppio dell’altezza massima visualizzata. Il PDF sorgente resta invariato.
+
+Per misurare il caso limite ho usato le prime 60 pagine del generatore
+descritto sotto (1.777.656 byte). Ho scorso tutte le righe della griglia,
+attendendo il completamento delle tre miniature di ogni riga. I valori sono
+mediane di tre cicli dopo un riscaldamento, con la griglia aperta in fondo.
+Lo script verifica anche il ritorno alla prima pagina.
+
+| Misura | 2.3.0 | Dopo la modifica |
+|---|---:|---:|
+| Miniature con pixel | 60 | 12 |
+| Dimensione teorica RGBA, MiB | 62,74 | 12,55 |
+| Canvas secondo Chromium, MiB | 63,20 | 13,01 |
+| Heap JavaScript della scheda, MiB | 8,05 | 5,94 |
+| Memoria privata del renderer, MiB | 314,17 | 235,44 |
+
+La stima RGBA somma larghezza × altezza × 4 byte dei canvas delle miniature.
+Il dato Chromium proviene dalla categoria `canvas` delle tracce
+`disabled-by-default-memory-infra` e comprende anche gli altri canvas della
+scheda. Le letture del processo sono più variabili. I valori osservati
+andavano da 291 a 323 MiB prima e da 211 a 248 MiB dopo. Le categorie
+si sovrappongono e non vanno sommate.
+
+I [test di regressione](../tests/browser/retention.spec.mjs) verificano anche
+un foglio stretto di 120 × 4.200 punti, il contenuto ridisegnato, l’identità
+dei byte esportati e la chiusura durante un rendering sospeso. Eseguiti su
+Chromium, Firefox e WebKit con viewport desktop e mobile simulate.
+
+## Serie lunghe dopo la chiusura dei file
+
+Ho riaperto il rendiconto da 120 pagine da disco e atteso le prime tre
+miniature. A ogni ciclo lo script chiude tutti i file e attende 200 ms.
+Nelle serie con pressione invia prima la notifica CDP all’istanza di test
+e forza la pulizia dell’heap al termine dell’attesa. Nelle serie ordinarie
+lascia gestire la memoria al browser. Campiona al primo ciclo e poi ogni
+cinque, dopo un riscaldamento. La tabella riporta una selezione dei valori in
+MiB di memoria privata del renderer, arrotondati all’intero.
+
+| Ciclo | 2.3.0 con pressione | Nuovo con pressione | 2.3.0 ordinario | Nuovo ordinario |
+|---|---:|---:|---:|---:|
+| 1 | 160 | 161 | 192 | 196 |
+| 40 | 306 | 309 | 325 | 344 |
+| 45 | 178 | 181 | 366 | 385 |
+| 55 | 212 | 216 | 424 | 399 |
+| 60 | 219 | 224 | 270 | 284 |
+| 85 | 295 | 302 | 342 | 352 |
+| 90 | 170 | 175 | 364 | 372 |
+| 110 | 233 | 239 | 414 | 400 |
+| 115 | 251 | 256 | 292 | 285 |
+| 120 | 268 | 273 | 281 | 287 |
+
+**Il risparmio misurato durante lo scorrimento non si traduce in una riduzione
+dimostrata dopo la chiusura.** Nei due ambienti la memoria rientra anche senza
+pressione simulata. I 120 cicli non consentono di stabilire un valore stabile
+a lungo termine o la causa esatta dei rientri.
+
+### Controlli separati
+
+Ogni variante parte dal modulo `workspace.mjs` di `0627382`. Playwright
+sostituisce il codice solo nella propria scheda. Le serie durano 40 cicli con
+pressione simulata. Dove il disegno è disattivato si attende il montaggio della
+griglia. Sono misure descrittive in MiB di memoria privata del renderer.
+
+| Variante | 1 | 10 | 20 | 40 |
+|---|---:|---:|---:|---:|
+| Originale | 163 | 204 | 241 | 309 |
+| Senza disegnare le miniature | 149 | 176 | 198 | 237 |
+| Senza lettore PDF.js, con pdf-lib | 138 | 156 | 169 | 183 |
+| Sola griglia con conteggio simulato, senza lettori | 134 | 138 | 139 | 141 |
+| Annullamento, azzeramento canvas e pulizia del lettore prima di distruggerlo | 162 | 204 | 242 | 310 |
+| Worker PDF.js tenuto attivo fra le chiusure | 179 | 254 | 244 | 264 |
+
+Tenere il worker in vita lascerebbe una risorsa attiva senza documenti
+aperti. In una seconda serie da 120 cicli questa variante è arrivata a
+380 MiB al termine. Il workspace continua a distruggerlo. Un controllo
+aggiuntivo con tracce native sull’originale ha rilevato 0,46 MiB nella
+categoria canvas a ciascuna chiusura campionata, mentre la memoria privata
+del renderer cresceva da 173 a 320 MiB. I contatori disponibili non
+attribuiscono tutta la crescita a una singola categoria.
+
+## Cronologia completa
+
+Ripetendo i cinque cicli con il workspace aggiornato ho rilevato una mediana
+di **7,39 MiB** di heap della scheda a 51 versioni e **6,34 MiB** dopo la
+chiusura. I conteggi di PDF e file sono scesi da due a uno con la pulizia
+della cronologia e a zero con la chiusura, come nella serie iniziale.
+
+### Misura iniziale nella versione 2.3.0
+
 In cinque prove con un rendiconto di 120 pagine, passare da 2 a **51 versioni**
 ha richiesto altri **0,56 MiB** di heap JavaScript nella scheda (mediana delle
 differenze). Sono rimasti due documenti PDF in memoria. Togliendo le versioni
 precedenti ne è rimasto uno. Dopo la chiusura di tutti i file non risultavano
-più istanze di `PDFLib.PDFDocument` o `File` né worker PDF.js. **La memoria privata del processo di
-rendering è invece cresciuta tra un ciclo e l’altro.** La causa resta aperta.
-
-## Cinque cicli nella stessa scheda
+più istanze di `PDFLib.PDFDocument` o `File` né worker PDF.js.
 
 Mediane in MiB (1 MiB = 1.048.576 byte). Le ultime due colonne riportano
 rispettivamente la memoria dei buffer del worker e l’impegno privato complessivo
@@ -33,7 +133,7 @@ Chromium era di 351,58 / 371,93 / 373,20 / 390,68 / 405,27 MiB. L’heap della
 scheda è passato da 6,25 a 6,42 MiB nello stesso intervallo. La mediana da sola
 nasconde questa crescita.
 
-## Controllo della crescita residua
+### Controllo della crescita residua
 
 In due nuove istanze Chromium ho ripetuto dieci cicli per scenario, preceduti
 da un riscaldamento. Ho escluso i censimenti intermedi. Dopo ogni chiusura
@@ -79,9 +179,8 @@ quale consumi meno memoria.
 
 Il test non separa il costo del rendering, dei PDF elaborati, delle cache
 native di Chromium e dell’automazione. Per attribuire la crescita occorre un
-profilo delle allocazioni native e una serie più lunga che identifichi un
-eventuale plateau. Le misure disponibili non dimostrano né escludono una
-perdita di memoria.
+profilo più dettagliato delle allocazioni native. Le misure disponibili
+non dimostrano né escludono una perdita di memoria.
 
 ## Metodo
 
@@ -128,6 +227,26 @@ byte. Il progresso va su stderr. Su
 Windows lo script legge anche `PrivateMemorySize64` con `Get-Process` per i
 soli processi restituiti da `SystemInfo.getProcessInfo` dell’istanza Chromium
 avviata dal test. Se questa misura non è disponibile il valore è `null`.
+
+Le varianti controllate richiedono un checkout Git che contenga la revisione
+`0627382`. Aggiungendo `--original` ai primi quattro comandi si usa il modulo
+`workspace.mjs` di quella revisione. Con `--series=current` si usa il modulo del checkout corrente.
+Per il confronto delle miniature e le prove lunghe eseguire
+
+```sh
+node scripts/benchmark-history.mjs --series=baseline --scroll --trace-memory
+node scripts/benchmark-history.mjs --series=current --scroll --trace-memory
+node scripts/benchmark-history.mjs --series=baseline --rounds=120
+node scripts/benchmark-history.mjs --series=current --rounds=120
+node scripts/benchmark-history.mjs --series=baseline --rounds=120 --natural
+node scripts/benchmark-history.mjs --series=current --rounds=120 --natural
+```
+
+Senza `--scroll` o `--rounds` le serie eseguono 40 cicli. Gli altri valori
+di `--series` sono `no-thumbnails`, `no-reader`, `ui-only`, `cleanup` e
+`shared-worker`. Ogni esecuzione usa una propria istanza di Chromium.
+Alcune serie sono state eseguite in parallelo e il carico della macchina
+può influenzare i tempi dei rientri.
 
 ## Ambiente e limiti
 

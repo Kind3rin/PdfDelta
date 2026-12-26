@@ -38,7 +38,7 @@ export function initWorkspace(bridge) {
   const publishFiles = () => window.dispatchEvent(new CustomEvent('pdfdelta-history', { detail: getFiles() }));
   let serial = 0, busy = false, cancel = false, generation = 0, limit = 60;
   let selectedAnchor, outputName = '';
-  const renderTasks = new Set();
+  const renderTasks = new Map();
   let jobAbort;
   const status = message => { $('wsStatus').textContent = message; };
   const showError = message => {
@@ -214,10 +214,15 @@ export function initWorkspace(bridge) {
   // Keep the grid responsive even when a session contains hundreds of pages.
   // Offscreen cards keep their accessible names but release their pixel buffers.
   let observer;
+  function releaseThumbnail(canvas) {
+    renderTasks.get(canvas)?.cancel();
+    if (canvas.width || canvas.height) canvas.width = canvas.height = 0;
+  }
   function stopThumbnails() {
     generation++;
     observer?.disconnect();
-    renderTasks.forEach(task => task.cancel());
+    observer = null;
+    for (const canvas of renderTasks.keys()) releaseThumbnail(canvas);
     renderTasks.clear();
   }
   function render() {
@@ -232,6 +237,7 @@ export function initWorkspace(bridge) {
     for (const card of grid.querySelectorAll('[data-page]')) {
       const canvas = card.querySelector('canvas');
       if (!card.hasAttribute('data-loading')) cache.set(card.dataset.page, canvas);
+      else releaseThumbnail(canvas);
     }
     grid.replaceChildren();
     $('wsEmpty').hidden = history.pages.length > 0;
@@ -240,6 +246,10 @@ export function initWorkspace(bridge) {
     $('wsMore').hidden = more <= 0;
     if (more > 0) $('wsMore').textContent = more === 1 ? 'Mostra l’ultima pagina' : `Mostra altre ${more} pagine`;
     if (!busy) controls();
+    if (!history.pages.length) {
+      cache.forEach(releaseThumbnail);
+      return;
+    }
     const queue = new Set();
     const nearby = new Set();
     let drawing = false;
@@ -254,15 +264,23 @@ export function initWorkspace(bridge) {
         try {
           const page = await sources.get(item.source).reader.getPage(item.index + 1);
           if (epoch !== generation || !nearby.has(card) || !card.hasAttribute('data-loading')) continue;
-          const viewport = viewportFor(page, 440, item.rotation);
+          // A long receipt can be thousands of pixels tall at a fixed width.
+          // Cap both axes. Preserve the aspect ratio while the canvas is empty.
+          const box = page.getViewport({ scale: 1, rotation: item.rotation });
+          const viewport = viewportFor(page, Math.min(440, 712 * box.width / box.height), item.rotation);
           canvas.width = Math.ceil(viewport.width);
           canvas.height = Math.ceil(viewport.height);
+          canvas.style.aspectRatio = `${canvas.width} / ${canvas.height}`;
           const task = page.render({ canvasContext: canvas.getContext('2d'), viewport });
-          renderTasks.add(task);
-          try { await task.promise; } finally { renderTasks.delete(task); }
+          renderTasks.set(canvas, task);
+          try { await task.promise; } finally {
+            renderTasks.delete(canvas);
+            page.cleanup();
+          }
           if (epoch === generation && nearby.has(card)) delete card.dataset.loading;
-          else canvas.width = canvas.height = 0;
+          else releaseThumbnail(canvas);
         } catch (error) {
+          releaseThumbnail(canvas);
           if (epoch !== generation || error.name === 'RenderingCancelledException') continue;
           card.title = 'Anteprima non disponibile. Riprova con il pulsante di ingrandimento.';
           status(card.title);
@@ -279,11 +297,8 @@ export function initWorkspace(bridge) {
         } else {
           nearby.delete(card);
           queue.delete(card);
-          if (history.pages.length > 60 && !card.hasAttribute('data-loading')) {
-            const canvas = card.querySelector('canvas');
-            canvas.width = canvas.height = 0;
-            card.dataset.loading = '';
-          }
+          releaseThumbnail(card.querySelector('canvas'));
+          card.dataset.loading = '';
         }
       }
       void paint();
@@ -320,7 +335,7 @@ export function initWorkspace(bridge) {
       grid.append(cell);
       observer.observe(card);
     }
-    cache.forEach(canvas => { canvas.width = canvas.height = 0; });
+    cache.forEach(releaseThumbnail);
   }
   async function composeSources() {
     const files = [];
@@ -484,6 +499,7 @@ export function initWorkspace(bridge) {
   $('wsMore').onclick = () => { limit += 60; render(); };
   const clear = () => job(async () => {
     stopThumbnails();
+    $('wsPages').querySelectorAll('canvas').forEach(releaseThumbnail);
     await Promise.allSettled([...sources.values()].map(s => s.task.destroy()));
     releaseWorker();
     sources.clear(); history.clear(); selected.clear();
