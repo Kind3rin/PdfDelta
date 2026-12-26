@@ -149,11 +149,12 @@ export async function openOcr(file, { onApply, mixed = false }) {
     $('ocrClose').disabled = false;
     scope.setAttribute('aria-busy', String(running));
   }
-  async function run(action) {
+  async function run(action, afterSuccess) {
+    let completed = false;
     if (operation) return;
     operation = new AbortController();
     setWorking(true);
-    try { await action(operation.signal); }
+    try { await action(operation.signal); completed = true; }
     catch (error) {
       status(operation.signal.aborted ? 'Operazione annullata. Il documento è invariato.' : error.message, !operation.signal.aborted);
     } finally {
@@ -161,6 +162,7 @@ export async function openOcr(file, { onApply, mixed = false }) {
       operation = null;
       setWorking(false);
     }
+    if (completed && panel.open) afterSuccess?.();
   }
   $('ocrStart').onclick = () => run(async signal => {
     const numbers = pageRange($('ocrRange').value, reader.numPages);
@@ -179,12 +181,24 @@ export async function openOcr(file, { onApply, mixed = false }) {
     const scanned = entries.filter(entry => entry.words.length).length;
     const existing = entries.filter(entry => entry.existing).length;
     const empty = entries.length - existing - scanned;
+    // A word is actionable only once the preview can supply its crop.
+    // Keep the result and Apply hidden until both are ready, even on WebKit.
+    await display();
+    if (signal.aborted) {
+      review.reset();
+      entries = undefined;
+      index = 0;
+      pages = pageRange('', reader.numPages);
+      if (panel.open) void display();
+      signal.throwIfAborted();
+    }
     $('ocrSetup').hidden = true;
     $('ocrResult').hidden = false;
     $('ocrTxt').disabled = $('ocrCopy').disabled = !entries.some(entry => entry.text.trim());
     status([scanned && (scanned === 1 ? '1 pagina riconosciuta' : scanned + ' pagine riconosciute'), existing && 'Già leggibili ' + existing, empty && 'Senza testo ' + empty].filter(Boolean).join(' · '));
-    void display();
-    wordBox.focus({ preventScroll: true });
+  }, () => {
+    const target = !$('ocrReview').hidden ? $('ocrReview') : wordBox;
+    target.focus({ preventScroll: true });
     panel.scrollTop = panel.querySelector('.ocr-body').scrollTop = 0;
   });
   $('ocrReset').onclick = () => {

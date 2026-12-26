@@ -29,6 +29,9 @@ test('mixed review spans pages, undoes corrections and resumes the original sear
   expect(downloads).toEqual([]);
   await click('#ocrStart');
   await expect(locate('#ocrApply')).toBeVisible({ timeout: 50000 });
+  // A fast keyboard user must be able to move immediately when Apply appears.
+  expect(await locate('#ocrWords').evaluate(box => !!box.closest('[inert]'))).toBe(false);
+  await expect(locate('#ocrReview')).toBeFocused();
   await expect(locate('#ocrWords')).toContainText('Nota spese');
   await expect(locate('#ocrWords')).toContainText('Rialto');
   await expect(locate('#ocrWords button').filter({ hasText: 'spese' })).toHaveCount(0);
