@@ -186,6 +186,42 @@ test('printed rows and columns repeat across bands and page breaks without bring
   expect(result.pages.at(-1).text).toContain('END40');
 });
 
+test('Excel manual page breaks use sheet coordinates and keep print titles, hidden cells and print areas intact', async ({ page }) => {
+  const definitions = area('Consegne!$A$1:$D$6') + titles('Consegne!$A:$A,Consegne!$1:$1');
+  const data = '<cols><col min="3" max="3" hidden="1"/></cols><sheetData>' +
+    Array.from({ length: 7 }, (_, i) => row(i + 1, [...'ABCDE'].map(col =>
+      text(col + (i + 1), col + (i + 1), i ? 0 : 1)).join(''), i === 3 ? 'hidden="1"' : '')).join('') +
+    '</sheetData><rowBreaks count="4" manualBreakCount="3"><brk id="2" max="16383"/>' +
+    '<brk id="3" max="16383" man="1"/><brk id="4" max="16383" man="1"/><brk id="6" max="16383" man="1"/></rowBreaks>' +
+    '<colBreaks count="1" manualBreakCount="1"><brk id="2" max="1048575" man="true"/></colBreaks>';
+  const { pages } = await convert(page, await fixture({ data, definitions }));
+  expect(pages.map(p => p.text.replace(/^.*Pagina \d+ /, ''))).toEqual([
+    'A1 B1 A2 B2 A3 B3', 'A1 B1 A5 B5 A6 B6', 'A1 D1 A2 D2 A3 D3', 'A1 D1 A5 D5 A6 D6',
+  ]);
+  expect(pages.every(p => p.inside)).toBe(true);
+  for (const p of pages) expect(p.pixel).toEqual([33,57,94,255]);
+});
+
+test('Excel warns on partial breaks, merged rows and fit-to-page instead of splitting or revealing cells', async ({ page }) => {
+  const data = '<sheetData>' +
+    row(1, text('A1', 'Unita') + text('B1', 'Primo')) +
+    row(2, text('A2', 'COPERTA') + text('B2', 'Secondo')) +
+    row(3, text('A3', 'Saldo') + text('B3', 'Terzo')) +
+    row(4, text('A4', 'Fine')) + '</sheetData><mergeCells><mergeCell ref="A1:A2"/></mergeCells>' +
+    '<rowBreaks count="3" manualBreakCount="3"><brk id="1" max="16383" man="1"/>' +
+    '<brk id="2" max="0" man="1"/><brk id="3" max="16383" man="1"/></rowBreaks>';
+  const { pages, warnings } = await convert(page, await fixture({ data }));
+  expect(pages).toHaveLength(2);
+  expect(pages[0].text).toContain('Unita Primo Secondo Saldo Terzo');
+  expect(pages[1].text).toContain('Fine');
+  expect(warnings.join(' ')).toContain('celle unite');
+  expect(warnings.join(' ')).toContain('parte della tabella');
+  const fitted = await convert(page, await fixture({ data: '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' + data }));
+  expect(fitted.pages).toHaveLength(1);
+  expect(fitted.pages[0].text).toContain('Unita Primo Secondo Saldo Terzo Fine');
+  expect(fitted.warnings.join(' ')).toContain('adattamento');
+});
+
 test('visible sheets keep merged title, repeated headings, wrapped text, formatted numbers and cached values', async ({ page }) => {
   const calls = [];
   await page.context().route('https://example.invalid/**', route => { calls.push(route.request().url()); return route.abort(); });

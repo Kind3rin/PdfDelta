@@ -227,6 +227,40 @@ function mergedCells(xml, tables) {
   return { merges, covered };
 }
 
+// A manual break with id N belongs after row/column N. Map it to the
+// next printed coordinate, even when N itself is hidden or empty.
+function manualBreaks(xml, ctx) {
+  const fit = flag(first(xml, 'pageSetUpPr'), 'fitToPage');
+  function read(tag, limit) {
+    const list = nodes(child(xml.documentElement, tag), 'brk').filter(el => flag(el, 'man'));
+    if (!list.length) return [];
+    if (fit) {
+      ctx.warn('Le interruzioni manuali del foglio con adattamento alla pagina sono ignorate.');
+      return [];
+    }
+    if (list.length > 1026) throw tooLarge();
+    return list.map(el => ({
+      id: integer(attr(el, 'id'), 0),
+      min: integer(attr(el, 'min'), 0) + 1,
+      max: integer(attr(el, 'max'), limit - 1) + 1,
+    })).sort((a, b) => a.id - b.id);
+  }
+  return { rows: read('rowBreaks', 16384), cols: read('colBreaks', 1048576) };
+}
+
+function breakPoints(breaks, axis, across, ctx) {
+  const points = new Set();
+  let i = 0;
+  for (const { id, min, max } of breaks) {
+    while (i < axis.length && axis[i] <= id) i++;
+    if (!i || i === axis.length || max < across[0] || min > across.at(-1)) continue;
+    if (min > across[0] || max < across.at(-1)) {
+      ctx.warn('Le interruzioni manuali limitate a una parte della tabella sono ignorate.');
+    } else points.add(axis[i]);
+  }
+  return points;
+}
+
 async function sheetData(xml, book, tick, print) {
   const { ctx, styles } = book;
   if (first(xml, 'drawing') || first(xml, 'legacyDrawing') || first(xml, 'picture')) {
@@ -280,10 +314,11 @@ async function sheetData(xml, book, tick, print) {
       }
     }
   }
-  return tables.map(table => finishTable(xml, book, print, table, merges));
+  const breaks = manualBreaks(xml, ctx);
+  return tables.map(table => finishTable(xml, book, print, table, merges, breaks));
 }
 
-function finishTable(xml, book, print, table, merges) {
+function finishTable(xml, book, print, table, merges, breaks) {
   const { config, used, area } = table;
   const rows = table.rows.filter(row => row.content);
   if (!rows.length) return;
@@ -307,7 +342,10 @@ function finishTable(xml, book, print, table, merges) {
     (titles?.cols && (titles.cols.left < area.left || titles.cols.right > area.right)))) {
     book.ctx.warn('Le celle dei titoli fuori dall’area di stampa sono escluse.');
   }
-  return { rows, columns, config, titles, header: heading(xml, rows) };
+  const numbers = rows.map(row => row.index);
+  const rowBreaks = breakPoints(breaks.rows, numbers, columns, book.ctx);
+  const colBreaks = breakPoints(breaks.cols, columns, numbers, book.ctx);
+  return { rows, columns, config, titles, rowBreaks, colBreaks, header: heading(xml, rows) };
 }
 
 const margin = 30, top = 60;
@@ -337,9 +375,11 @@ function measure(data, ctx, pageSetup) {
   const titleCols = data.titles?.cols;
   const fixed = titleCols ? widths.filter(c => c.col >= titleCols.left && c.col <= titleCols.right) : [];
   const fixedWidth = fixed.reduce((sum, item) => sum + item.min, 0);
-  let band = [], occupied = 0;
+  let band = [], occupied = 0, automatic = false;
   for (const item of widths) {
-    if (occupied + item.min > capacity) {
+    const manual = data.colBreaks.has(item.col);
+    if (manual || occupied + item.min > capacity) {
+      if (!manual) automatic = true;
       bands.push(band);
       band = [];
       occupied = 0;
@@ -366,7 +406,7 @@ function measure(data, ctx, pageSetup) {
       x += c.width;
     }
   }
-  if (bands.length > 1) ctx.warn('Le tabelle più larghe sono divise in gruppi di colonne su pagine separate.');
+  if (automatic) ctx.warn('Le tabelle più larghe sono divise in gruppi di colonne su pagine separate.');
   return { bands, width, height };
 }
 
@@ -491,13 +531,16 @@ async function renderTable(ctx, table, title, size, data, part, tick) {
     await tick(i / table.length);
     let end = i, need = 0;
     for (let k = i; k <= end; k++) {
+      if (k > i && data.rowBreaks.has(rows[k].index)) {
+        ctx.warn('Un’interruzione manuale attraversa celle unite. Le righe unite restano insieme.');
+      }
       end = Math.max(end, table[k].end);
       need += table[k].height;
     }
     if (need > height - top - margin) {
       throw new Error('Una riga o un gruppo di celle unite supera la pagina. Riduci il testo o cambia orientamento.');
     }
-    if (y - need < margin) {
+    if (y - need < margin || (i > 0 && data.rowBreaks.has(rows[i].index))) {
       page = start();
       y = height - top;
       if (repeated.length && i > lastTitle) {

@@ -19,6 +19,20 @@ Le formule e i grafici usano i dati salvati nei file. Aggiorna i calcoli e salva
 
 Il [lettore](../office-package.mjs) accetta DOCX, XLSX e PPTX fino a 25 MiB per documento e dieci file per volta. Ingressi e risultati hanno ciascuno un limite complessivo di 100 MiB. Per documento valgono anche i limiti di 500 pagine, 2.500 voci di archivio, 64 MiB espansi, 10 MiB per parte XML e 16 MiB per immagine. Un dispositivo con poca memoria può fermarsi prima. I vecchi formati DOC, XLS e PPT, gli archivi cifrati e le macro sono esclusi. Le risorse esterne non vengono scaricate.
 
+## Tabelle su più pagine
+
+**Word.** Se vuoi ritrovare i nomi delle colonne in ogni pagina, imposta come intestazione le prime righe consecutive della tabella nel DOCX. PdfDelta le ripete con i loro sfondi e allineamenti verticali quando c’è spazio per i dati. Rispetta l’altezza minima delle righe e la posizione delle celle anche nelle righe che iniziano dalla seconda colonna di una griglia. Se l’altezza fissa è insufficiente, la riga si espande e compare un avviso. Una descrizione molto lunga può proseguire nella pagina successiva.
+
+**Excel.** Le interruzioni manuali tra righe o colonne separano i gruppi di dati dentro ogni area di stampa. Le coordinate seguono il foglio originale anche se alcune righe sono nascoste. Più interruzioni consecutive senza dati visibili tra loro producono un solo cambio pagina. I titoli di stampa si ripetono se c’è spazio. Controlla gli avvisi se hai attivato l’adattamento alla pagina, se l’interruzione riguarda solo una parte della tabella o se attraversa righe unite. In questi casi il convertitore può ignorare l’interruzione. Il contenuto di una cella unita tra due gruppi di colonne compare nel primo gruppo.
+
+Per ripetere le verifiche della versione 3.1 sui PDF generati, esegui dalla radice del progetto
+
+```sh
+npm run test:browsers -- tests/browser/import-docx.spec.mjs tests/browser/import-docx-headers.spec.mjs tests/browser/import-xlsx.spec.mjs --project=chromium-desktop --reporter=list --output=dist/office31
+```
+
+Le [prove Word](../tests/browser/import-docx.spec.mjs) controllano tra l’altro due intestazioni di 40 punti e una cella di 28 voci distribuite su tre pagine. Le [prove Excel](../tests/browser/import-xlsx.spec.mjs) controllano le quattro pagine prodotte da interruzioni in entrambe le direzioni, il colore dei titoli e l’esclusione dei dati nascosti o fuori area. I documenti sono sintetici e i PDF vengono riaperti con PDF.js. Il risultato di queste prove riguarda il convertitore locale. Per confrontarlo con la stampa di Office occorre un controllo separato.
+
 ## Ripetere la prova del dossier
 
 Esegui `npm run samples:office`. Nella cartella locale `dist/office-proof/` troverai `Forma.docx`, `Forma.xlsx`, `Forma.pptx`, `Forma.zip` e `Forma.pdf`. Gli esempi sono sintetici e vengono rigenerati nel browser. Il [controllo offline](../scripts/check-offline-office.mjs) confronta il testo delle singole pagine nei tre percorsi di uscita. Il [benchmark](../scripts/benchmark-office.mjs) ripete l’operazione con dieci sorgenti distinte.

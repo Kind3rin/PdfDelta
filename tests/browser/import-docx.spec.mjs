@@ -152,6 +152,54 @@ test('DOCX wraps long paragraphs and paginates a table without losing or repeati
   expect(pages.every(p => p.runs.every(r => r.x >= 19 && r.x + r.width <= 241 && r.y >= 19 && r.y <= 221))).toBe(true);
 });
 
+test('Word repeats consecutive table headings with their fill, height and alignment on every page', async ({ page }) => {
+  const { pages } = await page.evaluate(async () => {
+    const p = text => '<w:p><w:r><w:t>' + text + '</w:t></w:r></w:p>';
+    const cell = (text, align) => '<w:tc><w:tcPr><w:shd w:fill="1AB850"/><w:vAlign w:val="' + align +
+      '"/></w:tcPr>' + p(text) + '</w:tc>';
+    const head = (a, b) => '<w:tr><w:trPr><w:tblHeader/><w:trHeight w:val="800"/></w:trPr>' +
+      cell(a, 'top') + cell(b, 'bottom') + '</w:tr>';
+    const data = Array.from({ length: 10 }, (_, n) =>
+      '<w:tr><w:trPr><w:tblHeader w:val="0"/><w:trHeight w:val="600"/></w:trPr>' +
+      '<w:tc>' + p('Riga' + n) + '</w:tc><w:tc>' + p('Valore' + n) + '</w:tc></w:tr>').join('');
+    return fixture.inspect(await fixture.documentFile(p('Nota').repeat(8) +
+      '<w:tbl><w:tblGrid><w:gridCol w:w="2200"/><w:gridCol w:w="2200"/></w:tblGrid>' +
+      head('Ordine', 'Stampa') + head('Codice', 'Prezzo') + data + '</w:tbl>' +
+      '<w:sectPr><w:pgSz w:w="5200" w:h="4800"/><w:pgMar w:left="400" w:right="400" w:top="400" w:bottom="400"/></w:sectPr>'));
+  });
+  expect(pages).toHaveLength(4);
+  expect(pages[0].text).toBe(Array(8).fill('Nota').join(' '));
+  for (const p of pages.slice(1)) {
+    expect(p.text).toMatch(/^Ordine Stampa Codice Prezzo Riga/);
+    expect(p.green).toBeGreaterThan(15000);
+    const [order, print, code] = p.runs;
+    expect(order.y - print.y).toBeCloseTo(18.2, 1);
+    expect(order.y - code.y).toBeCloseTo(40, 1);
+    expect(p.runs.every(r => r.y >= 20 && r.y < 220)).toBe(true);
+  }
+  const all = pages.map(p => p.text).join(' ');
+  expect(all.match(/Riga\d+/g)).toEqual(Array.from({ length: 10 }, (_, i) => 'Riga' + i));
+  expect(all.match(/Valore\d+/g)).toEqual(Array.from({ length: 10 }, (_, i) => 'Valore' + i));
+});
+
+test('a Word row spanning several sheets keeps its column, without a page of headings alone', async ({ page }) => {
+  const { pages } = await page.evaluate(async () => {
+    const p = text => '<w:p><w:r><w:t>' + text + '</w:t></w:r></w:p>';
+    const details = Array.from({ length: 28 }, (_, i) => p('Voce' + i)).join('');
+    return fixture.inspect(await fixture.documentFile(
+      '<w:tbl><w:tblGrid><w:gridCol w:w="1800"/><w:gridCol w:w="2600"/></w:tblGrid>' +
+      '<w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc>' + p('Data') + '</w:tc><w:tc>' + p('Dettagli') + '</w:tc></w:tr>' +
+      '<w:tr><w:trPr><w:gridBefore w:val="1"/></w:trPr><w:tc>' + details + '</w:tc></w:tr></w:tbl>' +
+      '<w:sectPr><w:pgSz w:w="5200" w:h="4800"/><w:pgMar w:left="400" w:right="400" w:top="400" w:bottom="400"/></w:sectPr>'));
+  });
+  expect(pages).toHaveLength(3);
+  for (const p of pages) {
+    expect(p.text).toMatch(/^Data Dettagli Voce/);
+    for (const run of p.runs.slice(1)) expect(run.x).toBeCloseTo(114);
+  }
+  expect(pages.map(p => p.text).join(' ').match(/Voce\d+/g)).toEqual(Array.from({ length: 28 }, (_, i) => 'Voce' + i));
+});
+
 test('a Word page break inherited in every table cell only starts the table on a fresh page', async ({ page }) => {
   const { pages } = await page.evaluate(async () => {
     const heading = label => '<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr>' +

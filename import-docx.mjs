@@ -490,6 +490,7 @@ async function table(tbl, flow, paragraph, print, ctx, fraction) {
   if (!rows.length) return;
   const span = cell => bounded(Math.floor(numeric(value(child(cell, 'tcPr'), 'gridSpan'), 1)), 1, 128);
   const grid = nodes(child(tbl, 'tblGrid'), 'gridCol').map(el => Math.max(1, numeric(attr(el, 'w'), 1)));
+  const explicitGrid = grid.length > 0;
   if (!grid.length) {
     for (const cell of nodes(rows[0], 'tc')) {
       const count = span(cell);
@@ -503,10 +504,15 @@ async function table(tbl, flow, paragraph, print, ctx, fraction) {
   const widths = grid.map(weight => weight / sum * width);
   const lib = window.PDFLib;
   const padding = 4;
-  for (const row of rows) {
+  async function prepare(row) {
     await ctx.tick('Impaginazione tabella Word…', fraction);
+    const properties = child(row, 'trPr');
+    const height = child(properties, 'trHeight');
+    const minimum = attr(height, 'hRule') === 'auto' ? 0 : bounded(numeric(attr(height)) / 20, 0, sheet.height);
     const cells = [];
-    let col = 0, x = sheet.left + offset, breakBefore = false;
+    // Omitted leading cells still occupy their columns in the table grid.
+    let col = explicitGrid ? bounded(Math.floor(numeric(value(properties, 'gridBefore'))), 0, widths.length) : 0;
+    let x = sheet.left + offset + widths.slice(0, col).reduce((a, b) => a + b, 0), breakBefore = false;
     for (const cell of visible(row, ['tc'], ctx)) {
       const options = child(cell, 'tcPr');
       if (child(options, 'cellDel')) continue;
@@ -524,18 +530,67 @@ async function table(tbl, flow, paragraph, print, ctx, fraction) {
         for (const line of block.lines) if (!line.page) lines.push(line);
       }
       const fill = color(attr(child(options, 'shd'), 'fill'));
-      cells.push({ x, width: size, fill, lines, index: 0 });
+      cells.push({ x, width: size, fill, lines, align: value(options, 'vAlign'),
+        content: lines.reduce((h, line) => h + line.height, 0) });
       col += count;
       x += size;
     }
-    if (!cells.length) continue;
-    const wanted = Math.max(10, ...cells.map(cell => cell.lines.reduce((h, line) => h + line.height, 0))) + 2 * padding;
-    if (flow.used && (breakBefore || flow.y + wanted > sheet.bottom)) await flow.next();
+    if (!cells.length) return;
+    const natural = Math.max(10, ...cells.map(cell => cell.content)) + 2 * padding;
+    if (attr(height, 'hRule') === 'exact' && natural > minimum) {
+      ctx.warn('Alcune righe ad altezza fissa sono state ampliate per mostrare tutto il testo.');
+    }
+    return { cells, height: Math.max(natural, minimum), natural, breakBefore, keep: enabled(child(properties, 'cantSplit')) };
+  }
+
+  function draw({ cells, height }) {
+    for (const cell of cells) {
+      flow.page.drawRectangle({
+        x: cell.x, y: sheet.height - flow.y - height, width: cell.width, height,
+        color: lib.rgb(...rgb(cell.fill || 'FFFFFF')), borderWidth: .5, borderColor: lib.rgb(.72, .75, .79),
+      });
+      const gap = height - 2 * padding - cell.content;
+      let y = flow.y + padding + (cell.align === 'bottom' ? gap : cell.align === 'center' ? gap / 2 : 0);
+      for (const line of cell.lines) {
+        drawLine(flow.page, line, cell.x + padding, y, print);
+        y += line.height;
+      }
+    }
+    flow.y += height;
+    flow.used = true;
+  }
+
+  // Only consecutive marked rows at the start of a table are titles.
+  // Measure them once, so repeating them cannot advance list numbering.
+  const firstBody = rows.findIndex(row => !enabled(child(child(row, 'trPr'), 'tblHeader')));
+  const titles = [];
+  let titleHeight = 0, titleCost = 0;
+  const warning = 'Non c’è spazio per ripetere tutte le intestazioni della tabella Word.';
+  async function next(required, repeat) {
+    await flow.next();
+    if (!repeat || !titles.length) return;
+    if (flow.y + titleHeight + required > sheet.bottom) return ctx.warn(warning);
+    flow.repeated = (flow.repeated || 0) + titleCost;
+    if (flow.repeated > 1000000) throw excessive();
+    for (const title of titles) draw(title);
+  }
+
+  async function place(row, repeat) {
+    const { cells, height } = row;
+    const firstLine = () => Math.max(10, ...cells.map(c => c.lines[c.index ?? 0]?.height || 0)) + 2 * padding;
+    const capacity = sheet.bottom - sheet.top;
+    // Don't leave the title block alone on a page when the first row
+    // is itself longer than the available space below repeating titles.
+    const split = repeat && titles.length && row.natural + titleHeight > capacity && (!row.keep || height > capacity);
+    const required = split ? firstLine() : height;
+    if (flow.used && (row.breakBefore || flow.y + required > sheet.bottom)) await next(required, repeat);
+    if (flow.y + height <= sheet.bottom) return draw(row);
+    // A row higher than the printable page continues line by line.
+    for (const cell of cells) cell.index = 0;
     do {
       const available = sheet.bottom - flow.y - 2 * padding;
-      let height = 10;
-      for (const cell of cells) {
-        cell.from = cell.index;
+      const pieces = cells.map(cell => {
+        const from = cell.index;
         let total = 0;
         while (cell.index < cell.lines.length) {
           const line = cell.lines[cell.index];
@@ -543,26 +598,37 @@ async function table(tbl, flow, paragraph, print, ctx, fraction) {
           total += line.height;
           cell.index++;
         }
-        height = Math.max(height, total);
-      }
-      height += 2 * padding;
-      for (const cell of cells) {
-        flow.page.drawRectangle({
-          x: cell.x, y: sheet.height - flow.y - height, width: cell.width, height,
-          color: lib.rgb(...rgb(cell.fill || 'FFFFFF')), borderWidth: .5, borderColor: lib.rgb(.72, .75, .79),
-        });
-        let y = flow.y + padding;
-        for (let i = cell.from; i < cell.index; i++) {
-          const line = cell.lines[i];
-          drawLine(flow.page, line, cell.x + padding, y, print);
-          y += line.height;
+        return { ...cell, content: total, lines: cell.lines.slice(from, cell.index) };
+      });
+      draw({ cells: pieces, height: Math.max(10, ...pieces.map(c => c.content)) + 2 * padding });
+      if (cells.every(cell => cell.index === cell.lines.length)) break;
+      await next(firstLine(), repeat);
+    } while (true);
+  }
+
+  // Keep the first data row with the titles when it fits. A page can
+  // reserve different margins for its own document header and footer.
+  const count = firstBody > 0 && firstBody * 18 <= sheet.height ? firstBody : 0;
+  if (firstBody > count) ctx.warn(warning);
+  for (const [i, source] of rows.entries()) {
+    const row = await prepare(source);
+    if (i < count) {
+      if (!row) continue;
+      titles.push(row);
+      titleHeight += row.height;
+      for (const cell of row.cells) {
+        titleCost += 16;
+        for (const line of cell.lines) {
+          for (const item of line.items) titleCost += 16 + (item.text?.length || 0);
         }
       }
-      flow.y += height;
-      flow.used = true;
-      if (cells.every(cell => cell.index === cell.lines.length)) break;
-      await flow.next();
-    } while (true);
+      continue;
+    }
+    if (i === count && titles.length) {
+      if (flow.used && flow.y + titleHeight + (row?.height || 0) > sheet.bottom) await flow.next();
+      for (const title of titles) await place(title, false);
+    }
+    if (row) await place(row, true);
   }
 }
 
