@@ -67,6 +67,24 @@ async function checkViewport(browser, width, height) {
   await page.locator('[data-home-tool="merge"]').click();
   await page.locator('#flowOpen').waitFor();
   await inspect(page, 'Documento vuoto');
+  await load('/?demo=dividi');
+  await page.locator('#splitOutline').click();
+  await page.locator('#splitGrid canvas').first().waitFor();
+  await inspect(page, 'Divisione in capitoli');
+  if (await page.locator('#splitSwitch').isVisible()) await page.locator('#splitSwitch').click();
+  await inspect(page, 'Rinomina parti');
+  await page.locator('#splitClose').click();
+  await page.evaluate(async () => {
+    const pdf = await window.PDFLib.PDFDocument.create();
+    pdf.addPage();
+    const dt = new DataTransfer();
+    dt.items.add(new File([await pdf.save()], 'Allegato.pdf', { type: 'application/pdf' }));
+    const input = document.getElementById('wsFiles');
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('#wsMerge li').first().waitFor();
+  await inspect(page, 'Ordine dei PDF');
   await load('/?demo=proposta');
   await page.locator('#wsExport:enabled').waitFor();
   await inspect(page, 'Documento di esempio');

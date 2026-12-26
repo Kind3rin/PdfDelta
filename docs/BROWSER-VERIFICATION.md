@@ -1,19 +1,20 @@
 # Verifica dei flussi nel browser
 
-La versione 2.4.1 comprende **504 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.5.0 comprende **618 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 84 casi | 84 casi |
-| Firefox | 84 casi | 84 casi |
-| WebKit | 84 casi | 84 casi |
+| Chromium | 103 casi | 103 casi |
+| Firefox | 103 casi | 103 casi |
+| WebKit | 103 casi | 103 casi |
 
 ## Cosa viene controllato
 
 - [Avvio con risorse ritardate e risposte 503](../tests/browser/startup.spec.mjs) e ripresa dopo un errore di rete sui CSS con lo stesso indirizzo.
-- Dieci esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
+- [Ordine dei documenti](../tests/browser/merge-order.spec.mjs), [immagini condivise](../tests/browser/composition.spec.mjs), [divisione visiva](../tests/browser/split-visual.spec.mjs), [peso di ogni parte](../tests/browser/split-engine.spec.mjs), [anteprime](../tests/browser/split-preview.spec.mjs) e [compressione delle scansioni grigie](../tests/browser/gray-compression.spec.mjs).
+- Undici esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - [Cronologia](../tests/browser/history.spec.mjs), confronto di versioni e di [due PDF](../tests/browser/comparison-files.spec.mjs), download di una copia precedente, gestione di pagine assenti e controllo di un importo cambiato di una cifra nei due report.
-- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 14 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
+- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 17 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
 - Esportazione dal menu accanto a **Scarica PDF** con mouse e tastiera. I test riaprono documenti Word, Excel e PowerPoint, controllano testo coperto, dati, caratteri caricati in ritardo, rotazioni e interruzioni. [Prova con applicazioni native](OFFICE.md).
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
 - [Pagine miste](../tests/browser/ocr-mixed.spec.mjs) e [revisione guidata](../tests/browser/ocr-review.spec.mjs). Due correzioni su pagine diverse, salto, annullamento, ripresa della ricerca e controllo del testo del PDF riaperto.
