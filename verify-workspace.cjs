@@ -1,13 +1,14 @@
-const { startStaticServer, cdpJson } = require('./verify-local.js');
+const { startStaticServer, cdpJson, chromePath } = require('./verify-local.js');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
 async function main() {
+  if (!chromePath) throw new Error("Imposta CHROME_PATH sul percorso di Chrome o Chromium.");
   const site = await startStaticServer();
   if (process.env.PDFDELTA_TEST_URL) site.origin = process.env.PDFDELTA_TEST_URL.replace(/\/$/, '');
-  const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--disable-gpu', '--remote-debugging-port=9246', `--user-data-dir=${path.join(os.tmpdir(), 'pdfdelta-workspace-' + Date.now())}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(chromePath, ['--headless=new', '--disable-gpu', '--remote-debugging-port=9246', `--user-data-dir=${path.join(os.tmpdir(), 'pdfdelta-workspace-' + Date.now())}`, 'about:blank'], { stdio: 'ignore' });
   let ws;
   try {
     const [page] = (await cdpJson('http://127.0.0.1:9246/json')).filter(p => p.type === 'page');
@@ -47,7 +48,7 @@ async function main() {
       const assert = (value, label) => { if (!value) throw new Error(label); };
       await until(() => $('visualWorkspace').dataset.flow === 'ready');
       assert(getComputedStyle($('workspace')).display === 'none', 'No second upload workflow');
-      assert(getComputedStyle($('wsContinue')).display === 'none', 'No manual bridge');
+      assert(!$('wsContinue'), 'No manual bridge');
       assert(pdfjsLib.version === '6.3.289', 'PDF.js version');
       assert(!$('toolHome').hidden && $('visualWorkspace').hidden, 'Home precedes empty workspace');
       assert(document.querySelectorAll('[data-home-tool]').length === 12, 'Popular tools visible');
@@ -309,6 +310,7 @@ async function main() {
       const originalViewport = PdfEngine.viewportAtScale; let largest = 0;
       PdfEngine.viewportAtScale = (...args) => { const v = originalViewport(...args); largest = Math.max(largest, Math.ceil(v.width) * Math.ceil(v.height)); return v; };
       workspaceBridge.selectTool('compress-scan');
+      document.querySelector('[data-option="method"]').value = 'raster';
       const output = new Promise(resolve => window.addEventListener('pdfdelta-output', e => resolve(e.detail.blob), { once: true }));
       await workspaceBridge.run(); const bytes = await (await output).arrayBuffer();
       PdfEngine.viewportAtScale = originalViewport;
@@ -332,13 +334,16 @@ async function main() {
       const huge = await PDFLib.PDFDocument.create(); huge.addPage([14400, 14400]); huge.addPage([14400, 14400]);
       workspaceBridge.replaceFiles([new File([await huge.save()], 'troppo-grande.jpg.pdf', { type: 'application/pdf' })]);
       await until(() => $('wsTitle').textContent === 'troppo-grande.jpg.pdf' && !$('wsExport').disabled);
+      // Lazy thumbnails allocate their own PDF.js contexts. Finish those before
+      // observing allocations made by the conversion alone.
+      await until(() => document.querySelectorAll('[data-page]:not([data-loading])').length === 2);
       workspaceBridge.selectTool('pdf-to-long-jpg');
       const originalContext = HTMLCanvasElement.prototype.getContext; let rasterized = 0, outputs = 0;
       HTMLCanvasElement.prototype.getContext = function(type, options) { if (options?.willReadFrequently) rasterized++; return originalContext.call(this, type, options); };
       const count = () => { outputs++; }; window.addEventListener('pdfdelta-output', count);
       await workspaceBridge.run();
       HTMLCanvasElement.prototype.getContext = originalContext; window.removeEventListener('pdfdelta-output', count);
-      if (rasterized || outputs || !$('resultPanel').textContent.includes('immagine per pagina')) throw new Error('Oversized long image not rejected before raster allocation');
+      if (rasterized || outputs || !$('resultPanel').textContent.includes('immagine per pagina')) throw new Error('Oversized long image not rejected before raster allocation: ' + JSON.stringify({ rasterized, outputs, result: $('resultPanel').textContent }));
       const doc = await PDFLib.PDFDocument.create();
       doc.addPage([300, 400]).drawRectangle({ x: 0, y: 0, width: 300, height: 400, color: PDFLib.rgb(1, 0, 0) });
       doc.addPage([600, 200]).drawRectangle({ x: 0, y: 0, width: 600, height: 200, color: PDFLib.rgb(0, 0, 1) });
@@ -479,7 +484,12 @@ async function main() {
       release();
       const saved = await output;
       PDFLib.PDFDocument.load = originalLoad;
-      while (workspaceBridge.isBusy()) await new Promise(r=>setTimeout(r,10));
+      // Saving the annotations is followed by loading that output into the workspace.
+      const appliedDeadline = Date.now()+10000;
+      while (workspaceBridge.isBusy() || !$('editor').hidden || $('visualWorkspace').getAttribute('aria-busy') === 'true') {
+        if (Date.now() > appliedDeadline) throw new Error('Editor output was not applied to the workspace');
+        await new Promise(r=>setTimeout(r,10));
+      }
       if ($('editor').inert || $('editorSave').disabled) throw new Error('Editor remains locked after save');
       const task = pdfjsLib.getDocument({ data:new Uint8Array(await saved.arrayBuffer()), owner:'workspace' });
       try { const pdf = await task.promise, page = await pdf.getPage(1); const text = await page.getTextContent();

@@ -2,6 +2,9 @@
 .swarm/
 .claude-flow/
 *.png
+!app-192.png
+!app-512.png
+!docs/workspace.png
 *.tmp
 *.log
 dist/

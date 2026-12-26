@@ -1,9 +1,12 @@
+import { icon, toolIcon } from './icons.mjs';
 import { tools } from "./tool-catalog.mjs";
 import { createPageRenderer } from './editor-renderer.mjs';
-import { annotationGeometry } from './editor-geometry.mjs';
+import { annotationGeometry, markAt, placeMark } from './editor-geometry.mjs';
 import { AnnotationHistory } from './editor-history.mjs';
+import { compressPdf } from './pdf-compress.mjs';
+import { ToolProgress, writeArchive } from './tool-progress.mjs';
 const { PDFDocument, StandardFonts, rgb, degrees, PDFName } = window.PDFLib || {};
-
+let activeJob = null;
 
 const FAVORITES_KEY = "pdfdelta-favorites";
 let workspaceBusy = () => false;
@@ -12,6 +15,7 @@ let editorSequence = 0;
 const editorHistory = new AnnotationHistory();
 let editorOriginal = false;
 let editorPointerId = null;
+let draggedMark = null;
 let editorRendering = false, editorPreviewReady = false, editorRenderRevision = 0;
 let signatureDraft = [], signatureStroke = null;
 const signatureFaces = { TimesRomanItalic: 'italic Georgia', HelveticaOblique: 'italic Arial', CourierOblique: 'italic Courier New' };
@@ -24,12 +28,17 @@ function loadFavorites() {
   }
 }
 
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* Preferences still work in memory. */ }
+}
+
 function saveFavorites() {
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify([...state.favorites]));
+  remember(FAVORITES_KEY, JSON.stringify([...state.favorites]));
+  window.dispatchEvent(new Event('pdfdelta-favorites'));
   window.dispatchEvent(new Event('pdfdelta-preferences'));
 }
 
-const categories = ["Tutti", "Preferiti", "Organizza", "Ottimizza", "Converti", "Modifica", "Privacy", "Analisi", "Roadmap", "AI"];
+const categories = ["Tutti", "Preferiti", "Organizza", "Ottimizza", "Converti", "Modifica", "Privacy", "Analisi"];
 
 const state = {
   busy: false,
@@ -59,21 +68,18 @@ const $ = (selector) => document.querySelector(selector);
 const grid = $("#toolsGrid");
 const categoryBar = $("#categoryBar");
 const searchInput = $("#toolSearch");
-const selectedTool = $("#selectedTool");
+
 const toolOptions = $("#toolOptions");
 const fileList = $("#fileList");
 const runButton = $("#runTool");
 const resultPanel = $("#resultPanel");
-const dropzone = $("#dropzone");
-const fileInput = $("#fileInput");
+
 const clearQueueButton = $("#clearQueue");
-const topbar = $(".topbar");
-const smartSuggestions = $("#smartSuggestions");
+
 const compatibilityNote = $("#compatibilityNote");
-const queueSummary = $("#queueSummary");
-const toolBrief = $("#toolBrief");
+
 const catalogInsights = $("#catalogInsights");
-const stepItems = Array.from(document.querySelectorAll(".step"));
+
 const editorPanel = $("#editorPanel");
 const editorStatus = $("#editorStatus");
 const editorStage = $("#editorStage");
@@ -96,8 +102,9 @@ function sanitizeFileName(name) {
 }
 
 function formatBytes(bytes) {
-  if (!bytes) return "0 MB";
-  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+  const index = bytes >= 1024 ** 2 ? 2 : bytes >= 1024 ? 1 : 0;
+  const value = (bytes / (1024 ** index)).toLocaleString('it-IT', { maximumFractionDigits: 2 });
+  return `${value} ${['B', 'KB', 'MB'][index]}`;
 }
 
 function getPdfFiles() {
@@ -138,194 +145,27 @@ function toolRequirementText(tool) {
   return `${accepts} · ${count}`;
 }
 
-function toolOutputText(tool) {
-  const outputHints = {
-    merge: "PDF unico",
-    "merge-mixed": "PDF unico",
-    interleave: "PDF fronte/retro",
-    split: "ZIP con PDF separati",
-    "split-ranges": "ZIP con PDF per range",
-    "split-odd-even": "ZIP pari/dispari",
-    "extract-pages": "PDF con pagine scelte",
-    "remove-pages": "PDF ripulito",
-    "reorder-pages": "PDF riordinato",
-    "rotate": "PDF ruotato",
-    "pdf-to-word": "DOCX testuale editabile",
-    "pdf-to-jpg": "ZIP JPG",
-    "pdf-to-images": "ZIP PNG",
-    "pdf-to-webp": "ZIP WebP",
-    "images-to-pdf": "PDF da immagini",
-    "text-to-pdf": "PDF da TXT",
-    "extract-text": "TXT",
-    "pdf-to-markdown": "Markdown",
-    "edit-pdf": "PDF compilato e firmato",
-    "clean-metadata": "PDF con metadati puliti",
-    "queue-report": "CSV coda",
-    "document-report": "CSV documento",
-    "word-count": "CSV parole",
-    audit: "TXT audit base",
-  };
-  return outputHints[tool.id] || (tool.category === "Analisi" ? "Report locale" : "File scaricabile");
-}
-
-function getFileProfile() {
-  const pdf = getPdfFiles().length;
-  const images = getImageFiles().length;
-  const text = getTextFiles().length;
-  return {
-    pdf,
-    images,
-    text,
-    total: state.files.length,
-    mixed: [pdf > 0, images > 0, text > 0].filter(Boolean).length > 1,
-  };
-}
-
-function profileSummaryText(profile) {
-  if (!profile.total) return "Nessun file in coda.";
-  const parts = [];
-  if (profile.pdf) parts.push(`${profile.pdf} PDF`);
-  if (profile.images) parts.push(`${profile.images} immagini`);
-  if (profile.text) parts.push(`${profile.text} TXT`);
-  const unsupported = profile.total - profile.pdf - profile.images - profile.text;
-  if (unsupported) parts.push(`${unsupported} non supportati`);
-  return parts.join(", ");
-}
-
-function suggestionIds() {
-  const profile = getFileProfile();
-  if (!profile.total) return ["edit-pdf", "merge-mixed", "pdf-to-jpg", "images-to-pdf", "clean-metadata"];
-  if (profile.images && !profile.pdf && !profile.text) return ["images-to-pdf", "merge-mixed", "queue-report"];
-  if (profile.text && !profile.pdf && !profile.images) return ["text-to-pdf", "queue-report"];
-  if (profile.mixed) return ["merge-mixed", "queue-report"];
-  if (profile.pdf > 1) return ["merge", "merge-mixed", "interleave", "compress-scan", "queue-report"];
-  if (profile.pdf === 1) return ["edit-pdf", "pdf-to-jpg", "pdf-to-word", "compress-scan", "clean-metadata"];
-  return ["queue-report", "merge-mixed"];
-}
-
-function firstCompatibleSuggestion() {
-  return suggestionIds()
-    .map((id) => tools.find((tool) => tool.id === id))
-    .find((tool) => tool && tool.status !== "bloccato" && (!state.files.length || isToolCompatible(tool)));
-}
-
-function renderQueueSummary() {
-  if (!queueSummary) return;
-  const profile = getFileProfile();
-  if (!profile.total) {
-    queueSummary.hidden = true;
-    queueSummary.innerHTML = "";
-    return;
-  }
-
-  const recommended = suggestionIds()
-    .map((id) => tools.find((tool) => tool.id === id))
-    .filter((tool) => tool && isToolCompatible(tool))
-    .slice(0, 3);
-
-  queueSummary.hidden = false;
-  queueSummary.innerHTML = `
-    <div>
-      <span>Coda pronta</span>
-      <strong>${profileSummaryText(profile)}</strong>
-    </div>
-    <div class="queue-actions">
-      ${recommended
-        .map((tool) => `<button class="mini-action" type="button" data-tool-shortcut="${tool.id}">${tool.name}</button>`)
-        .join("")}
-    </div>
-  `;
-}
-
-function updateStepStrip() {
-  const activeIndex = resultPanel?.querySelector("a[download]")
-    ? 2
-    : isToolCompatible(state.selectedTool)
-      ? 1
-      : 0;
-  stepItems.forEach((step, index) => {
-    step.classList.toggle("active", index === activeIndex);
-    step.classList.toggle("done", index < activeIndex);
-  });
-}
-
-function renderSuggestions() {
-  if (!smartSuggestions) return;
-  smartSuggestions.innerHTML = suggestionIds()
-    .map((id, index) => tools.find((tool) => tool.id === id))
-    .filter(Boolean)
-    .map((tool, index) => {
-      const selected = state.selectedTool?.id === tool.id ? " selected" : "";
-      const primary = index === 0 ? " primary" : "";
-      const disabled = state.files.length && !isToolCompatible(tool) ? " disabled" : "";
-      return `
-        <button class="launcher-card${primary}${selected}${disabled}" type="button" data-tool-shortcut="${tool.id}">
-          <span>${tool.category}</span>
-          <strong>${tool.name}</strong>
-        </button>
-      `;
-    })
-    .join("");
-}
-
-function renderToolBrief() {
-  if (!toolBrief) return;
-  const tool = state.selectedTool;
-  if (!tool) {
-    toolBrief.hidden = true;
-    toolBrief.innerHTML = "";
-    return;
-  }
-
-  const ready = isToolCompatible(tool);
-  const statusText =
-    tool.status === "bloccato"
-      ? "Non attivo: evitati costi/server"
-      : ready
-        ? "Pronto sul dispositivo"
-        : `Serve ${toolRequirementText(tool).toLowerCase()}`;
-
-  toolBrief.hidden = false;
-  toolBrief.innerHTML = `
-    <div>
-      <span>Risultato</span>
-      <strong>${toolOutputText(tool)}</strong>
-    </div>
-    <div>
-      <span>Input</span>
-      <strong>${toolRequirementText(tool)}</strong>
-    </div>
-    <div>
-      <span>Stato</span>
-      <strong>${statusText}</strong>
-    </div>
-  `;
-}
-
 function compatibilityMessage() {
   const tool = state.selectedTool;
-  const profile = getFileProfile();
-  if (!profile.total && !tool) return "Carica file o scegli una card consigliata.";
-  if (!profile.total && tool) return `${tool.name}: carica ${toolRequirementText(tool).toLowerCase()}.`;
-  if (!tool) return "Scegli una delle azioni consigliate.";
-  if (tool.status === "bloccato") return "Bloccato: servirebbero server o servizi a pagamento.";
-  if (!isToolCompatible(tool)) return `${tool.name} richiede ${toolRequirementText(tool).toLowerCase()}.`;
-  if (tool.id === "pdf-to-word") return "Word testo pronto: estrae solo testo selezionabile, senza OCR o ricostruzione layout.";
-  return `${tool.name} pronto. I file restano sul dispositivo.`;
+  if (!tool) return "Scegli uno strumento.";
+  if (tool.minFiles === 0) return state.files.length ? "Crea un nuovo documento. Con Annulla torni alle pagine precedenti." : "Scegli formato, stile e numero di pagine.";
+  if (!isToolCompatible(tool)) {
+    const missing = (tool.minFiles ?? 1) - state.files.length;
+    if (missing > 0) return "Aggiungi " + (missing === 1 ? "un altro file" : missing + " file") + " per continuare.";
+    return "Controlla i file aperti. Sono richiesti " + toolRequirementText(tool) + ".";
+  }
+  if (tool.id === "pdf-to-word") return "Esporta il testo selezionabile in DOCX. Impaginazione e immagini sono escluse.";
+  if (tool.id === "edit-pdf") return "Puoi aggiungere una firma grafica, senza certificato digitale.";
+  if (tool.id === "compress-scan") return "Il risultato viene applicato solo se più piccolo.";
+  return tool.description;
 }
 
 function matchesTool(tool) {
   const query = state.query.trim().toLowerCase();
-  if (!query && state.filter === "Tutti" && tool.status === "bloccato") return false;
+  if (!["attivo", "parziale"].includes(tool.status)) return false;
 
-  const categoryMatch =
-    state.filter === "Tutti" ||
-    (state.filter === "Preferiti" && state.favorites.has(tool.id)) ||
-    (state.filter === "Roadmap" && tool.status === "bloccato") ||
-    tool.category === state.filter ||
-    tool.badge === state.filter ||
-    (state.filter === "Attivo" && ["attivo", "parziale"].includes(tool.status));
-
+  const categoryMatch = state.filter === "Tutti" || tool.category === state.filter ||
+    (state.filter === "Preferiti" && state.favorites.has(tool.id));
   if (!categoryMatch) return false;
   if (!query) return true;
 
@@ -339,7 +179,7 @@ function renderCategories() {
   categoryBar.innerHTML = categories
     .map((category) => {
       const active = category === state.filter ? " active" : "";
-      return `<button class="chip${active}" type="button" data-category="${category}">${category}</button>`;
+      return `<button class="chip${active}" type="button" aria-pressed="${category === state.filter}" data-category="${category}">${category}</button>`;
     })
     .join("");
 }
@@ -352,7 +192,7 @@ function renderTools() {
       if (favoriteScore) return favoriteScore;
       const compatibleScore = Number(isToolCompatible(right)) - Number(isToolCompatible(left));
       if (state.files.length && compatibleScore) return compatibleScore;
-      return Number(left.status === "bloccato") - Number(right.status === "bloccato");
+      return 0;
     });
 
   renderCatalogInsights(visibleTools);
@@ -368,41 +208,29 @@ function renderTools() {
   grid.innerHTML = visibleTools
     .map((tool) => {
       const selected = state.selectedTool?.id === tool.id ? " selected" : "";
-      const disabled = tool.status === "bloccato" ? " blocked" : "";
       const favorite = state.favorites.has(tool.id);
-      const compatible = state.files.length && isToolCompatible(tool) ? " compatible" : "";
-      const incompatible = state.files.length && tool.status !== "bloccato" && !isToolCompatible(tool) ? " incompatible" : "";
+      const compatible = isToolCompatible(tool) ? " compatible" : "";
       return `
-        <article class="tool-card${selected}${disabled}${compatible}${incompatible}${favorite ? " favorite" : ""}" tabindex="0" role="button" data-tool="${tool.id}" data-status="${tool.status}">
-          <div class="tool-top">
-            <span class="tool-icon" aria-hidden="true">${tool.icon}</span>
-            <div class="tool-actions">
-              <button class="favorite-button${favorite ? " active" : ""}" type="button" data-favorite="${tool.id}" aria-pressed="${favorite}" aria-label="${favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}">★</button>
-              <span class="tool-badge ${tool.status}">${tool.badge}</span>
-            </div>
-          </div>
-          <h3>${tool.name}</h3>
-          <p>${tool.description}</p>
-          <small class="tool-meta">${toolRequirementText(tool)}</small>
-        </article>
-      `;
+        <article class="tool-card${selected}${compatible}">
+          <button type="button" class="picker-tool" data-tool="${tool.id}" data-status="${tool.status}">
+            ${toolIcon(tool)}
+            <strong>${tool.name}</strong>
+            <span>${tool.description}</span>
+            <small class="tool-meta">${tool.minFiles === 0 ? 'Nessun file richiesto' : toolRequirementText(tool)}</small>
+          </button>
+          <button class="favorite-button" type="button" data-favorite="${tool.id}" aria-pressed="${favorite}"
+            aria-label="${favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"} · ${tool.name}">${icon('star')}</button>
+        </article>`;
     })
     .join("");
 }
 
 function renderCatalogInsights(visibleTools) {
   if (!catalogInsights) return;
-  const activeCount = tools.filter((tool) => tool.status !== "bloccato").length;
-  const blockedCount = tools.length - activeCount;
-  const compatibleCount = state.files.length ? visibleTools.filter(isToolCompatible).length : 0;
-  const scope =
-    state.filter === "Roadmap"
-      ? `${blockedCount} funzioni visibili solo se diventano gratis senza costi nascosti.`
-      : state.query
-        ? `${visibleTools.length} risultati per la ricerca.`
-        : `${activeCount} strumenti realmente eseguibili nel browser.`;
-  const compatibility = state.files.length ? `${compatibleCount} compatibili con la coda attuale.` : "Carica file per vedere solo i compatibili.";
-  catalogInsights.textContent = `${scope} ${compatibility}`;
+  const count = visibleTools.length;
+  const compatible = visibleTools.filter(isToolCompatible).length;
+  catalogInsights.textContent = count + (count === 1 ? ' strumento' : ' strumenti') +
+    (state.files.length ? ' · ' + compatible + ' compatibili con i file aperti' : '');
 }
 
 function toggleFavorite(toolId) {
@@ -418,22 +246,7 @@ function renderFiles() {
   runButton.disabled = !isToolCompatible(state.selectedTool);
   if (compatibilityNote) compatibilityNote.textContent = compatibilityMessage();
   if (clearQueueButton) clearQueueButton.hidden = !state.files.length;
-  renderSuggestions();
-  renderQueueSummary();
-  renderToolBrief();
-  updateStepStrip();
-
-  if (!state.selectedTool) {
-    runButton.innerHTML = state.files.length
-      ? '<span aria-hidden="true">▶</span> Scegli azione'
-      : '<span aria-hidden="true">+</span> Carica file';
-  } else if (state.selectedTool.status === "bloccato") {
-    runButton.textContent = "Bloccato per zero costi";
-  } else if (!isToolCompatible(state.selectedTool)) {
-    runButton.textContent = "File non compatibili";
-  } else {
-    runButton.innerHTML = `<span aria-hidden="true">▶</span> ${state.selectedTool.name}`;
-  }
+  runButton.textContent = state.selectedTool ? state.selectedTool.name : 'Scegli uno strumento';
 
   if (!state.files.length) {
     fileList.innerHTML = '<li class="empty-state">Nessun file caricato.</li>';
@@ -444,7 +257,7 @@ function renderFiles() {
     .map(
       (file, index) => `
         <li>
-          <span class="file-name">${escapeHtml(file.name)}<small>${fileExt(file).toUpperCase()}</small></span>
+          <span class="file-name">${escapeHtml(file.name)}<small>${escapeHtml(fileExt(file).toUpperCase())}</small></span>
           <span>${formatBytes(file.size)}</span>
           <button class="remove-file" type="button" data-remove-file="${index}" aria-label="Rimuovi ${escapeHtml(file.name)}">×</button>
         </li>
@@ -489,6 +302,19 @@ function renderOptions() {
 
   toolOptions.hidden = blocks.length === 0;
   toolOptions.innerHTML = blocks.join("");
+  if (tool.id === 'compress-scan') {
+    const note = document.createElement('p');
+    note.className = 'option-note';
+    const method = toolOptions.querySelector('[data-option="method"]');
+    const explain = () => {
+      note.textContent = method?.value === 'raster'
+        ? 'Ogni pagina diventa un’immagine. Perderai testo selezionabile, campi, link e allegati.'
+        : 'Ricodifica le immagini compatibili e conserva il testo. La qualità delle immagini può diminuire.';
+    };
+    method?.addEventListener('change', explain);
+    explain();
+    toolOptions.append(note);
+  }
 }
 
 function getOptions() {
@@ -497,20 +323,18 @@ function getOptions() {
   );
 }
 
-function selectTool(toolId, options = {}) {
+function selectTool(toolId) {
   if (state.busy || workspaceBusy()) return;
   const tool = tools.find((item) => item.id === toolId);
-  if (!tool) return;
+  if (!tool || tool.status === "bloccato") return;
 
   state.selectedTool = tool;
-  selectedTool.textContent =
-    tool.status === "bloccato" ? `${tool.name}: non disponibile in modalita zero costi` : `${tool.name} selezionato`;
   resultPanel.textContent = "";
   renderOptions();
   renderTools();
   renderFiles();
 
-  window.dispatchEvent(new CustomEvent('pdfdelta-tool', { detail: { tool, automatic: options.scrollEditor === false } }));
+  window.dispatchEvent(new CustomEvent('pdfdelta-tool', { detail: { tool } }));
   if (tool.id === "edit-pdf") {
     setEditorStatus("Carica un PDF per compilare e firmare.");
   }
@@ -522,6 +346,7 @@ function addFiles(fileCollection) {
   const totalBytes = [...state.files, ...incoming].reduce((sum, file) => sum + file.size, 0);
   if (incoming.some(file => file.size > window.PdfEngine.limits.fileBytes) || totalBytes > 200 * 1024 * 1024) {
     resultPanel.textContent = 'Limite locale: 100 MB per file e 200 MB nella coda. Scegli meno file o documenti più piccoli.';
+    window.dispatchEvent(new CustomEvent('pdfdelta-input-error', { detail: resultPanel.textContent }));
     return;
   }
   const known = new Set(state.files.map((file) => `${file.name}-${file.size}-${file.lastModified}`));
@@ -534,23 +359,16 @@ function addFiles(fileCollection) {
     }
   });
 
-  if (!state.selectedTool || !isToolCompatible(state.selectedTool)) {
-    const suggested = firstCompatibleSuggestion();
-    if (suggested) {
-      selectTool(suggested.id, { scrollEditor: false });
-      return;
-    }
+  if (incoming.length && !incoming.some(file => state.files.includes(file))) {
+    window.dispatchEvent(new CustomEvent('pdfdelta-input-error', { detail: 'Hai già aperto questi file.' }));
+    return;
   }
-
   renderTools();
   renderFiles();
 }
 
 function setFilter(filter) {
   state.filter = filter;
-  document.querySelectorAll("[data-filter]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.filter === filter);
-  });
   renderCategories();
   renderTools();
 }
@@ -565,6 +383,12 @@ function setEditorReady(ready) {
 
 function resetEditor() {
   finishEditorStroke();
+  if (state.editor.pdf && !state.busy) void window.PdfEngine.releaseReaders();
+  ++editorRenderRevision;
+  editorRendering = false;
+  editorStage.setAttribute('aria-busy', 'false');
+  editorPreviewReady = false;
+  setEditorMode('text');
   editorHistory.reset();
   editorOriginal = false;
   editorSequence = 0;
@@ -593,6 +417,7 @@ function resetEditor() {
 
 function setEditorMode(mode) {
   finishEditorStroke();
+  if (mode === 'signature-drawing' && !reusableSignature) mode = 'text';
   state.editor.mode = mode;
   editorModes?.querySelectorAll("[data-editor-mode]").forEach((button) => {
     button.classList.toggle("active", button.dataset.editorMode === mode);
@@ -600,6 +425,9 @@ function setEditorMode(mode) {
   if (editorInkCanvas) editorInkCanvas.style.cursor = mode === "draw" ? "crosshair" : "copy";
   document.getElementById('signatureFontField').hidden = mode !== 'signature';
   document.getElementById('signatureSizeField').hidden = mode !== 'signature-drawing';
+  document.getElementById('editorSizeField').hidden = mode !== 'text';
+  document.getElementById('editorColorField').hidden = mode !== 'text';
+  editorTextInput.closest('label').hidden = !['text', 'signature'].includes(mode);
   if (mode === 'signature') setEditorStatus('Scegli uno stile e clicca nei punti dove inserire la firma. Per firmare a mano, scegli Disegna una firma.');
 }
 
@@ -627,8 +455,8 @@ function editorTextValue() {
 
 function safePdfText(value) {
   return String(value || "")
-    .normalize("NFKD")
-    .replace(/[^\x20-\x7EÀ-ÖØ-öø-ÿ]/g, " ")
+    .normalize("NFC")
+    .replace(/[^\x20-\x7EÀ-ÖØ-öø-ÿ€–—‘’“”…]/g, " ")
     .slice(0, 180);
 }
 
@@ -643,10 +471,20 @@ function updateEditorHistoryControls() {
   original.textContent = editorOriginal ? 'Torna alle modifiche' : 'Mostra originale';
   editorStage.dataset.original = String(editorOriginal);
   editorInkCanvas.style.cursor = editorOriginal ? 'default' : state.editor.mode === 'draw' ? 'crosshair' : 'copy';
-  document.querySelectorAll('#editorModes button, #editorTextInput, #signatureFont, #signatureSize, #signatureDraw').forEach(control => { control.disabled = !editable; });
+  document.querySelectorAll('#editorModes button, #editorTextInput, #editorSize, #editorColor, #signatureFont, #signatureSize, #signatureDraw').forEach(control => { control.disabled = !editable; });
 }
 
-function finishEditorStroke() {
+function finishEditorStroke(cancelMove = false) {
+  if (draggedMark) {
+    const { mark, before } = draggedMark;
+    draggedMark = null;
+    if (cancelMove) Object.assign(mark, before);
+    if (mark.x !== before.x || mark.y !== before.y) {
+      editorHistory.record({ page: mark.page, removed: { marks: [before] }, added: { marks: [mark] } });
+      setEditorStatus('Posizione aggiornata. Puoi annullare lo spostamento.');
+    }
+    drawEditorOverlay();
+  }
   const stroke = state.editor.currentStroke;
   state.editor.drawing = false;
   state.editor.currentStroke = null;
@@ -695,11 +533,12 @@ function drawEditorOverlay() {
         return;
       }
       const point = editorCanvasPoint(mark);
-      const size = Math.round(mark.size * (state.editor.canvasSize.width / state.editor.pageSize.width));
+      const ratio = state.editor.canvasSize.width / state.editor.pageSize.width;
+      const size = mark.size * ratio;
       const face = mark.type === 'signature' ? (signatureFaces[mark.font] || signatureFaces.TimesRomanItalic) : 'Arial';
       context.font = face.startsWith('italic ') ? `italic ${size}px "${face.slice(7)}"` : `${size}px ${face}`;
-      context.fillStyle = mark.type === "signature" ? "#123f8c" : "#17211f";
-      context.fillText(mark.text, point.x, point.y);
+      context.fillStyle = mark.type === "signature" ? "#123f8c" : mark.color;
+      context.fillText(mark.text, point.x, point.y, mark.bounds.right * ratio);
     });
 }
 
@@ -707,6 +546,7 @@ const renderEditorPreview = createPageRenderer({
   createCanvas: () => document.createElement('canvas'),
   viewportFor: (page, width) => window.PdfEngine.viewportFor(page, width),
   commit(canvas, base, number) {
+  if (!state.editor.pdf) return;
   editorPreviewReady = true;
   pdfEditorCanvas.width = canvas.width;
   pdfEditorCanvas.height = canvas.height;
@@ -737,6 +577,7 @@ async function renderEditorPage() {
   try {
     await renderEditorPreview(state.editor.pdf, state.editor.pageNumber, Math.max(100, Math.min(920, (editorStage.clientWidth || 760) - 36)));
   } catch (error) {
+    if (revision !== editorRenderRevision) return;
     editorPageInfo.textContent = `Pagina ${state.editor.pageNumber} non disponibile`;
     setEditorStatus('Anteprima non disponibile. Cambia pagina o ridimensiona la finestra per riprovare.');
   } finally {
@@ -769,11 +610,11 @@ async function openPdfEditorTool() {
   state.editor.currentStroke = null;
   setEditorMode(state.editor.mode || "text");
   setEditorReady(true);
-  setEditorStatus(`${file.name} pronto per compilazione e firma.`);
-  resultPanel.innerHTML = "<strong>Editor pronto.</strong> Compila, firma e scarica il PDF modificato.";
+  setEditorStatus("La firma grafica non è una firma digitale.");
+  resultPanel.innerHTML = "<strong>Editor pronto.</strong> Inserisci le aggiunte e applica le modifiche.";
   window.dispatchEvent(new Event('pdfdelta-editor'));
   await renderEditorPage();
-  document.querySelector("#editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 async function saveEditedPdf() {
@@ -803,7 +644,8 @@ async function saveEditedPdf() {
       size: mark.size / transform.scale,
       rotate: degrees(transform.angle),
       font: mark.type === "signature" ? (signatureFonts[mark.font] || signatureFont) : textFont,
-      color: mark.type === "signature" ? rgb(0.07, 0.25, 0.55) : rgb(0.09, 0.13, 0.12),
+      color: mark.type === "signature" ? rgb(0.07, 0.25, 0.55) :
+        rgb(...[1, 3, 5].map(i => Number.parseInt(mark.color.slice(i, i + 2), 16) / 255)),
     });
   });
 
@@ -850,7 +692,8 @@ function parseRanges(input, pageCount) {
 
   const indices = [];
   ranges.forEach((part) => {
-    const normalized = part.toLowerCase();
+    const normalized = part.toLowerCase().replace(/\bultima\b/g, "last").replace(/\s*[-–]\s*/g, "-");
+    if (!/^(?:last|\d+)(?:-(?:last|\d+))?$/.test(normalized)) throw new Error(`Intervallo non valido: ${part}`);
     if (normalized === "last") {
       indices.push(pageCount - 1);
       return;
@@ -888,13 +731,22 @@ function parseRangeGroups(input, pageCount) {
 }
 
 async function loadPdf(file) {
+  activeJob?.file(state.files.indexOf(file) + 1, state.files.length);
   return window.PdfEngine.readEditable(file);
 }
 
 function downloadBlob(blob, filename, options = {}) {
-  const apply = /\.pdf$/i.test(filename) && (state.busy || options.apply === true);
-  window.dispatchEvent(new CustomEvent('pdfdelta-output', { detail: { blob, filename, apply } }));
+  activeJob?.signal.throwIfAborted();
+  activeJob?.close();
+  const { summary, unchanged = false } = options;
+  const apply = !unchanged && /\.pdf$/i.test(filename) && (state.busy || options.apply === true);
+  window.dispatchEvent(new CustomEvent('pdfdelta-output', { detail: { blob, filename, apply, summary, unchanged } }));
   if (state.lastDownloadUrl) URL.revokeObjectURL(state.lastDownloadUrl);
+  state.lastDownloadUrl = null;
+  if (unchanged || apply) {
+    resultPanel.textContent = unchanged ? summary : `${summary || 'Modifica applicata'} · ${filename}`;
+    return;
+  }
   const url = URL.createObjectURL(blob);
   state.lastDownloadUrl = url;
 
@@ -902,25 +754,34 @@ function downloadBlob(blob, filename, options = {}) {
   link.href = url;
   link.download = filename;
   document.body.appendChild(link);
-  if (!apply) link.click();
+  link.click();
   link.remove();
 
   resultPanel.innerHTML = `
-    <strong>Pronto.</strong>
+    <strong>${escapeHtml(summary || "Pronto.")}</strong>
     <a href="${url}" download="${escapeHtml(filename)}">Scarica di nuovo ${escapeHtml(filename)}</a>
   `;
-  if (apply) resultPanel.textContent = `Modifica applicata: ${filename}`;
-  updateStepStrip();
 }
 
-async function zipOutputs(outputs, filename) {
+async function zipOutputs(outputs) {
   if (!window.JSZip) throw new Error("JSZip non caricato. Controlla la connessione.");
   const zip = new window.JSZip();
-  outputs.forEach((item) => zip.file(item.name, item.bytes));
-  return zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+  // Different source names can become identical after filename sanitization.
+  // JSZip otherwise silently overwrites earlier output entries.
+  const names = new Set();
+  for (const { name, bytes } of outputs) {
+    let unique = name;
+    for (let n = 2; names.has(unique.toLowerCase()); n++) {
+      unique = name.replace(/(\.[^.]+)?$/, `-${n}$1`);
+    }
+    names.add(unique.toLowerCase());
+    zip.file(unique, bytes);
+  }
+  return writeArchive(zip, activeJob);
 }
 
 async function savePdfBytes(pdfDoc) {
+  activeJob?.signal.throwIfAborted();
   return pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
@@ -1000,6 +861,7 @@ async function splitPdfs() {
   for (const file of getPdfFiles()) {
     const source = await loadPdf(file);
     for (let index = 0; index < source.getPageCount(); index += 1) {
+      await activeJob.step(index + 1, source.getPageCount());
       const output = await PDFDocument.create();
       const [page] = await output.copyPages(source, [index]);
       output.addPage(page);
@@ -1018,6 +880,7 @@ async function splitByRanges(options) {
     const source = await loadPdf(file);
     const groups = parseRangeGroups(options.ranges, source.getPageCount());
     for (let groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
+      await activeJob.step(groupIndex + 1, groups.length, "Gruppo");
       const output = await PDFDocument.create();
       const pages = await output.copyPages(source, groups[groupIndex]);
       pages.forEach((page) => output.addPage(page));
@@ -1103,7 +966,7 @@ async function rotatePdfs(options) {
   const angle = Number.parseInt(options.angle, 10);
   for (const file of getPdfFiles()) {
     const pdfDoc = await loadPdf(file);
-    pdfDoc.getPages().forEach((page) => page.setRotation(degrees(angle)));
+    pdfDoc.getPages().forEach((page) => page.setRotation(degrees((page.getRotation().angle + angle) % 360)));
     outputs.push({ name: `${sanitizeFileName(file.name)}-ruotato.pdf`, bytes: await savePdfBytes(pdfDoc) });
   }
   if (outputs.length === 1) downloadBlob(new Blob([outputs[0].bytes], { type: "application/pdf" }), outputs[0].name);
@@ -1141,18 +1004,13 @@ async function duplicatePages(options) {
 }
 
 async function optimizePdfs() {
-  const outputs = [];
-  for (const file of getPdfFiles()) {
-    const pdfDoc = await loadPdf(file);
-    outputs.push({ name: `${sanitizeFileName(file.name)}-ottimizzato.pdf`, bytes: await savePdfBytes(pdfDoc) });
-  }
-  if (outputs.length === 1) downloadBlob(new Blob([outputs[0].bytes], { type: "application/pdf" }), outputs[0].name);
-  else downloadBlob(await zipOutputs(outputs, "pdfdelta-ottimizzati.zip"), "pdfdelta-ottimizzati.zip");
+  return compressScan({ method: "structure" });
 }
 
 async function imagesToPdf() {
   const pdfDoc = await PDFDocument.create();
   for (const file of getImageFiles()) {
+    await activeJob.step(state.files.indexOf(file) + 1, state.files.length, "Immagine");
     const bytes = await file.arrayBuffer();
     const image = fileExt(file) === "png" ? await pdfDoc.embedPng(bytes) : await pdfDoc.embedJpg(bytes);
     const page = pdfDoc.addPage([595.28, 841.89]);
@@ -1316,6 +1174,7 @@ async function extractTextFromPdfFile(file) {
   const pdf = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes }).promise;
   const pages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+    await activeJob.step(pageNumber, pdf.numPages);
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
     const text = pdfTextItemsToLines(content.items).join("\n");
@@ -1436,7 +1295,7 @@ async function pdfToWord() {
   for (const file of getPdfFiles()) {
     const text = await extractTextFromPdfFile(file);
     if (!extractedTextBody(text)) {
-      throw new Error(`${file.name}: nessun testo selezionabile. Word testo funziona gratis solo con PDF digitali; OCR e layout avanzato richiederebbero compute/server.`);
+      throw new Error(`${file.name}: nessun testo selezionabile. Per convertire una scansione in Word serve prima il riconoscimento del testo (OCR).`);
     }
     outputs.push({ name: `${sanitizeFileName(file.name)}-testo.docx`, bytes: await makeDocxBlob(file.name, text) });
   }
@@ -1554,79 +1413,55 @@ async function canvasToImageBytes(canvas, type, quality) {
 }
 
 async function renderPdfPageCanvas(page, scale) {
+  activeJob.signal.throwIfAborted();
   const viewport = window.PdfEngine.viewportAtScale(page, scale);
   const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d", { willReadFrequently: true });
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({ canvasContext: context, viewport }).promise;
-  return canvas;
-}
-
-async function pdfToImages(options) {
-  if (!window.pdfjsLib) throw new Error("PDF.js non caricato. Controlla la connessione.");
-  const outputs = [];
-  const scale = Number.parseFloat(options.scale || "1.5");
-  for (const file of getPdfFiles()) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const pdf = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes }).promise;
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber);
-      const canvas = await renderPdfPageCanvas(page, scale);
-      outputs.push({
-        name: `${sanitizeFileName(file.name)}-pagina-${pageNumber}.png`,
-        bytes: await canvasToBlob(canvas),
-      });
-    }
+  try {
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    await activeJob.render(page.render({ canvasContext: context, viewport }));
+    return canvas;
+  } catch (error) {
+    canvas.width = canvas.height = 0;
+    throw error;
   }
-  downloadBlob(await zipOutputs(outputs, "pdfdelta-png.zip"), "pdfdelta-png.zip");
 }
 
-async function pdfToJpg(options) {
-  if (!window.pdfjsLib) throw new Error("PDF.js non caricato. Controlla la connessione.");
+async function exportPageImages(options, ext, type, defaultQuality) {
   const outputs = [];
-  const quality = Number.parseFloat(options.quality || "0.82");
+  const quality = Number.parseFloat(options.quality || defaultQuality);
   const scale = Number.parseFloat(options.scale || "1.5");
-
-  for (const file of getPdfFiles()) {
+  const files = getPdfFiles();
+  for (const [index, file] of files.entries()) {
+    activeJob.file(index + 1, files.length);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const pdf = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes }).promise;
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber);
-      const canvas = await renderPdfPageCanvas(page, scale);
-      outputs.push({
-        name: `${sanitizeFileName(file.name)}-pagina-${pageNumber}.jpg`,
-        bytes: await canvasToBlob(canvas, "image/jpeg", quality),
-      });
-    }
+    const task = window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes, owner: 'workspace' });
+    try {
+      const pdf = await task.promise;
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        await activeJob.step(pageNumber, pdf.numPages);
+        const page = await pdf.getPage(pageNumber);
+        const canvas = await renderPdfPageCanvas(page, scale);
+        try {
+          const image = await canvasToBlob(canvas, type, quality);
+          if (image.type !== type) throw new Error(`Il browser non supporta l'esportazione ${ext.toUpperCase()}. Prova PNG o JPG.`);
+          outputs.push({ name: `${sanitizeFileName(file.name)}-pagina-${pageNumber}.${ext}`, bytes: image });
+        } finally {
+          canvas.width = canvas.height = 0;
+          page.cleanup();
+        }
+      }
+    } finally { await task.destroy(); }
   }
-
-  downloadBlob(await zipOutputs(outputs, "pdfdelta-jpg.zip"), "pdfdelta-jpg.zip");
+  downloadBlob(await zipOutputs(outputs), `pdfdelta-${ext}.zip`);
 }
 
-async function pdfToWebp(options) {
-  if (!window.pdfjsLib) throw new Error("PDF.js non caricato. Controlla la connessione.");
-  const outputs = [];
-  const quality = Number.parseFloat(options.quality || "0.8");
-  const scale = Number.parseFloat(options.scale || "1.5");
-
-  for (const file of getPdfFiles()) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const pdf = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes }).promise;
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber);
-      const canvas = await renderPdfPageCanvas(page, scale);
-      outputs.push({
-        name: `${sanitizeFileName(file.name)}-pagina-${pageNumber}.webp`,
-        bytes: await canvasToBlob(canvas, "image/webp", quality),
-      });
-    }
-  }
-
-  downloadBlob(await zipOutputs(outputs, "pdfdelta-webp.zip"), "pdfdelta-webp.zip");
-}
+const pdfToImages = options => exportPageImages(options, 'png', 'image/png', '0.95');
+const pdfToJpg = options => exportPageImages(options, 'jpg', 'image/jpeg', '0.82');
+const pdfToWebp = options => exportPageImages(options, 'webp', 'image/webp', '0.8');
 
 function socialPreset(preset) {
   const presets = {
@@ -1658,6 +1493,7 @@ async function pdfToSocialImages(options) {
     const pdf = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes }).promise;
 
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      await activeJob.step(pageNumber, pdf.numPages);
       const page = await pdf.getPage(pageNumber);
       const source = await renderPdfPageCanvas(page, scale);
       const output = document.createElement("canvas");
@@ -1680,11 +1516,13 @@ async function pdfToSocialImages(options) {
       context.fillRect(x, y, width, height);
       context.shadowColor = "transparent";
       context.drawImage(source, x, y, width, height);
+      source.width = source.height = 0;
 
       outputs.push({
         name: `${sanitizeFileName(file.name)}-social-${preset.label}-pagina-${pageNumber}.jpg`,
         bytes: await canvasToBlob(output, "image/jpeg", 0.88),
       });
+      output.width = output.height = 0;
     }
   }
 
@@ -1706,6 +1544,7 @@ async function pdfToLongJpg(options) {
     let height = 0;
 
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      await activeJob.step(pageNumber, pdf.numPages, "Analisi pagina");
       const page = await pdf.getPage(pageNumber);
       const viewport = window.PdfEngine.viewportAtScale(page, scale);
       const pageWidth = Math.ceil(viewport.width), pageHeight = Math.ceil(viewport.height);
@@ -1727,6 +1566,7 @@ async function pdfToLongJpg(options) {
 
     let y = 0;
     for (const [index, item] of pages.entries()) {
+      await activeJob.step(index + 1, pages.length);
       if (index > 0) y += gap;
       const canvas = await renderPdfPageCanvas(item.page, scale);
       context.drawImage(canvas, Math.round((width - item.width) / 2), y);
@@ -1768,12 +1608,14 @@ async function contactSheet(options) {
     let sheetPage;
 
     for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
+      await activeJob.step(pageNumber, source.numPages);
       const cellIndex = (pageNumber - 1) % (columns * rows);
       if (cellIndex === 0) sheetPage = output.addPage([pageWidth, pageHeight]);
 
       const sourcePage = await source.getPage(pageNumber);
       const canvas = await renderPdfPageCanvas(sourcePage, 0.35);
       const image = await output.embedJpg(await canvasToImageBytes(canvas, "image/jpeg", 0.78));
+      canvas.width = canvas.height = 0;
       const column = cellIndex % columns;
       const row = Math.floor(cellIndex / columns);
       const x = margin + column * (cellWidth + gap);
@@ -2446,16 +2288,19 @@ async function autoTrim(options) {
     const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
     const pages = pdfDoc.getPages();
     for (let pageNumber = 1; pageNumber <= renderDoc.numPages; pageNumber += 1) {
+      await activeJob.step(pageNumber, renderDoc.numPages);
       const renderPage = await renderDoc.getPage(pageNumber);
       const canvas = await renderPdfPageCanvas(renderPage, 0.35);
       const bounds = findInkBounds(canvas);
+      const { width: pixelWidth, height: pixelHeight } = canvas;
+      canvas.width = canvas.height = 0;
       if (!bounds) continue;
       const page = pages[pageNumber - 1];
       const { width, height } = page.getSize();
-      const ratioX = width / canvas.width;
-      const ratioY = height / canvas.height;
+      const ratioX = width / pixelWidth;
+      const ratioY = height / pixelHeight;
       const x = Math.max(0, bounds.minX * ratioX - padding);
-      const y = Math.max(0, (canvas.height - bounds.maxY - 1) * ratioY - padding);
+      const y = Math.max(0, (pixelHeight - bounds.maxY - 1) * ratioY - padding);
       const cropWidth = Math.min(width - x, (bounds.maxX - bounds.minX + 1) * ratioX + padding * 2);
       const cropHeight = Math.min(height - y, (bounds.maxY - bounds.minY + 1) * ratioY + padding * 2);
       if (cropWidth > 24 && cropHeight > 24) {
@@ -2744,35 +2589,52 @@ async function attachFilesToPdf() {
 }
 
 async function compressScan(options) {
-  if (!window.pdfjsLib) throw new Error("PDF.js non caricato. Controlla la connessione.");
   const outputs = [];
-  const quality = Number.parseFloat(options.quality || "0.72");
-  const scale = Number.parseFloat(options.scale || "1.1");
-
-  for (const file of getPdfFiles()) {
-    const pdfBytes = new Uint8Array(await file.arrayBuffer());
-    const source = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: pdfBytes }).promise;
-    const output = await PDFDocument.create();
-
-    for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
-      const sourcePage = await source.getPage(pageNumber);
-      const viewport = sourcePage.getViewport({ scale: 1 });
-      const canvas = await renderPdfPageCanvas(sourcePage, scale);
-      const image = await output.embedJpg(await canvasToImageBytes(canvas, "image/jpeg", quality));
-      canvas.width = canvas.height = 0;
-      const page = output.addPage([viewport.width, viewport.height]);
-      page.drawImage(image, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
-    }
-
-    output.setTitle("");
-    output.setAuthor("");
-    output.setCreator("PdfDelta");
-    output.setProducer("PdfDelta");
-    outputs.push({ name: `${sanitizeFileName(file.name)}-compresso.pdf`, bytes: await savePdfBytes(output) });
+  const files = getPdfFiles();
+  const settings = {
+    quality: Number.parseFloat(options.quality || "0.72"),
+    scale: Number.parseFloat(options.scale || "1.1"),
+    method: options.method || "auto",
+  };
+  const structureOnly = settings.method === "structure";
+  let before = 0, after = 0, reduced = 0;
+  for (const [index, file] of files.entries()) {
+    activeJob.file(index + 1, files.length);
+    const bytes = await compressPdf(file, settings, activeJob, renderPdfPageCanvas, canvasToBlob);
+    before += file.size;
+    after += bytes?.length ?? file.size;
+    if (bytes) reduced++;
+    const suffix = structureOnly ? "ottimizzato" : "compresso";
+    outputs.push({
+      name: `${sanitizeFileName(file.name)}-${bytes ? suffix : "invariato"}.pdf`,
+      bytes: bytes || file,
+    });
   }
 
-  if (outputs.length === 1) downloadBlob(new Blob([outputs[0].bytes], { type: "application/pdf" }), outputs[0].name);
-  else downloadBlob(await zipOutputs(outputs, "pdfdelta-scansioni-compresse.zip"), "pdfdelta-scansioni-compresse.zip");
+  const percent = ((before - after) / before * 100).toLocaleString("it-IT", { maximumFractionDigits: 1 });
+  const saved = percent === '0' ? formatBytes(before - after) : percent + '%';
+  const sizes = `${formatBytes(before)} → ${formatBytes(after)}`;
+  if (files.length === 1) {
+    if (!reduced) {
+      downloadBlob(files[0], files[0].name, {
+        unchanged: true, summary: `Nessuna riduzione. Il PDF è invariato (${formatBytes(before)}).`,
+      });
+      return;
+    }
+    const detail = settings.method === "raster" ? " · Pagine convertite in immagini" : "";
+    downloadBlob(new Blob([outputs[0].bytes], { type: "application/pdf" }), outputs[0].name, {
+      summary: `${sizes} · Risparmio ${saved}${detail}`,
+    });
+    return;
+  }
+  if (!reduced) {
+    resultPanel.textContent = `Nessuna riduzione. Tutti i PDF sono invariati (${formatBytes(before)}).`;
+    return;
+  }
+  const archive = structureOnly ? "pdfdelta-ottimizzati.zip" : "pdfdelta-scansioni-compresse.zip";
+  downloadBlob(await zipOutputs(outputs), archive, {
+    summary: `${reduced} PDF ridotti su ${files.length}. Totale PDF ${sizes} · Risparmio ${saved}.`,
+  });
 }
 
 async function sanitizeRaster(options) {
@@ -2784,10 +2646,12 @@ async function sanitizeRaster(options) {
     const source = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: pdfBytes }).promise;
     const output = await PDFDocument.create();
     for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
+      await activeJob.step(pageNumber, source.numPages);
       const sourcePage = await source.getPage(pageNumber);
       const viewport = sourcePage.getViewport({ scale: 1 });
       const canvas = await renderPdfPageCanvas(sourcePage, scale);
       const image = await output.embedPng(await canvasToPngBytes(canvas));
+      canvas.width = canvas.height = 0;
       const page = output.addPage([viewport.width, viewport.height]);
       page.drawImage(image, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
     }
@@ -2859,12 +2723,14 @@ async function enhanceScan(options) {
     const output = await PDFDocument.create();
 
     for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
+      await activeJob.step(pageNumber, source.numPages);
       const sourcePage = await source.getPage(pageNumber);
       const viewport = sourcePage.getViewport({ scale: 1 });
       const canvas = enhanceCanvas(await renderPdfPageCanvas(sourcePage, scale), mode);
       const bytes =
         mode === "bw" ? await canvasToPngBytes(canvas) : await canvasToImageBytes(canvas, "image/jpeg", 0.9);
       const image = mode === "bw" ? await output.embedPng(bytes) : await output.embedJpg(bytes);
+      canvas.width = canvas.height = 0;
       const page = output.addPage([viewport.width, viewport.height]);
       page.drawImage(image, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
     }
@@ -2892,10 +2758,12 @@ async function grayscaleRaster(options) {
     const source = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: pdfBytes }).promise;
     const output = await PDFDocument.create();
     for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
+      await activeJob.step(pageNumber, source.numPages);
       const sourcePage = await source.getPage(pageNumber);
       const viewport = sourcePage.getViewport({ scale: 1 });
       const canvas = canvasToGrayscale(await renderPdfPageCanvas(sourcePage, scale));
       const image = await output.embedPng(await canvasToPngBytes(canvas));
+      canvas.width = canvas.height = 0;
       const page = output.addPage([viewport.width, viewport.height]);
       page.drawImage(image, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
     }
@@ -2954,6 +2822,9 @@ function compareCanvases(leftCanvas, rightCanvas, threshold) {
   const width = Math.max(leftCanvas?.width || 0, rightCanvas?.width || 0);
   const height = Math.max(leftCanvas?.height || 0, rightCanvas?.height || 0);
   if (!width || !height) return { changed: 1, pixels: 1, ratio: 1 };
+  if (width * height > window.PdfEngine.limits.canvasPixels) {
+    throw new Error("Le pagine sono troppo grandi per il confronto visivo. Prova il confronto testuale.");
+  }
 
   const left = document.createElement("canvas");
   const right = document.createElement("canvas");
@@ -2982,6 +2853,7 @@ function compareCanvases(leftCanvas, rightCanvas, threshold) {
     if (delta > threshold) changed += 1;
   }
 
+  left.width = left.height = right.width = right.height = 0;
   return { changed, pixels, ratio: changed / pixels };
 }
 
@@ -3004,9 +2876,12 @@ async function compareVisual(options) {
   let changedPages = 0;
 
   for (let pageNumber = 1; pageNumber <= maxPages; pageNumber += 1) {
+    await activeJob.step(pageNumber, maxPages);
     const left = await renderPageForCompare(first, pageNumber);
     const right = await renderPageForCompare(second, pageNumber);
     const result = compareCanvases(left, right, threshold);
+    if (left) left.width = left.height = 0;
+    if (right) right.width = right.height = 0;
     const changed = result.ratio > 0.002 || !left || !right;
     if (changed) changedPages += 1;
     rows.push(`
@@ -3073,6 +2948,7 @@ async function pageIndicesContainingText(file, query) {
   const matches = [];
 
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+    await activeJob.step(pageNumber, pdf.numPages);
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
     const text = content.items.map((item) => item.str).join(" ").replace(/\s+/g, " ").toLowerCase();
@@ -3169,9 +3045,11 @@ function canvasHasVisibleInk(canvas, threshold) {
 async function blankPageIndicesFromRenderDoc(renderDoc, threshold) {
   const blank = [];
   for (let pageNumber = 1; pageNumber <= renderDoc.numPages; pageNumber += 1) {
+    await activeJob.step(pageNumber, renderDoc.numPages);
     const page = await renderDoc.getPage(pageNumber);
     const canvas = await renderPdfPageCanvas(page, 0.18);
     if (!canvasHasVisibleInk(canvas, threshold)) blank.push(pageNumber - 1);
+    canvas.width = canvas.height = 0;
   }
   return blank;
 }
@@ -3388,9 +3266,11 @@ async function removeDuplicates() {
     const seen = new Set();
     const keep = [];
     for (let pageNumber = 1; pageNumber <= renderDoc.numPages; pageNumber += 1) {
+      await activeJob.step(pageNumber, renderDoc.numPages);
       const page = await renderDoc.getPage(pageNumber);
       const canvas = await renderPdfPageCanvas(page, 0.18);
       const hash = perceptualHash(canvas);
+      canvas.width = canvas.height = 0;
       if (!seen.has(hash)) {
         seen.add(hash);
         keep.push(pageNumber - 1);
@@ -3492,23 +3372,36 @@ async function runSelectedTool() {
   if (!handler) throw new Error("Strumento non ancora implementato in modalita zero costi.");
 
   state.busy = true;
+  let originalFiles;
+  const options = getOptions();
+  if (tool.id !== 'edit-pdf') activeJob = new ToolProgress(tool.name);
   window.dispatchEvent(new CustomEvent('pdfdelta-busy', { detail: true }));
-  const lockedControls = [...document.querySelectorAll('#workspace button, #workspace input, #workspace select')].map(control => [control, control.disabled]);
-  lockedControls.forEach(([control]) => { control.disabled = true; });
   runButton.disabled = true;
   runButton.textContent = "Elaborazione locale...";
   resultPanel.textContent = "I file restano nel browser. Nessun upload in corso.";
 
   try {
     const prepared = await workspaceBridge.beforeRun(tool);
-    if (prepared) state.files = prepared;
-    await handler(getOptions());
+    activeJob?.signal.throwIfAborted();
+    if (prepared) {
+      originalFiles = state.files;
+      state.files = prepared;
+    }
+    await handler(options);
   } catch (error) {
-    resultPanel.innerHTML = `<strong>Errore.</strong> ${escapeHtml(error.message || "Operazione non riuscita.")}`;
+    if (activeJob?.signal.aborted) {
+      resultPanel.textContent = activeJob.signal.reason.message;
+    } else {
+      resultPanel.innerHTML = `<strong>Errore.</strong> ${escapeHtml(error.message || "Operazione non riuscita.")}`;
+    }
   } finally {
+    // Working copies reflect the current order/rotations for this operation only.
+    // The workspace adopts successful PDF results via its pdfdelta-output listener.
+    if (originalFiles) state.files = originalFiles;
+    activeJob?.close();
+    activeJob = null;
     await window.PdfEngine.releaseReaders(state.editor.pdf);
     state.busy = false;
-    lockedControls.forEach(([control, disabled]) => { control.disabled = disabled; });
     renderFiles();
     window.dispatchEvent(new CustomEvent('pdfdelta-busy', { detail: false }));
   }
@@ -3516,103 +3409,61 @@ async function runSelectedTool() {
 
 categoryBar.addEventListener("click", (event) => {
   const button = event.target.closest("[data-category]");
-  if (button) setFilter(button.dataset.category);
-});
-
-document.querySelectorAll("[data-filter]").forEach((button) => {
-  button.addEventListener("click", () => {
-    setFilter(button.dataset.filter);
-  });
+  if (button) {
+    const category = button.dataset.category;
+    setFilter(category);
+    categoryBar.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  }
 });
 
 grid.addEventListener("click", (event) => {
   const favoriteButton = event.target.closest("[data-favorite]");
   if (favoriteButton) {
     event.stopPropagation();
-    toggleFavorite(favoriteButton.dataset.favorite);
+    const id = favoriteButton.dataset.favorite;
+    toggleFavorite(id);
+    (grid.querySelector('[data-favorite="' + id + '"]') || searchInput).focus({ preventScroll: true });
     return;
   }
 
-  const card = event.target.closest("[data-tool]");
-  if (card) selectTool(card.dataset.tool);
-});
-
-grid.addEventListener("keydown", (event) => {
-  if (event.target.closest("[data-favorite]")) return;
-  if (event.key !== "Enter" && event.key !== " ") return;
   const card = event.target.closest("[data-tool]");
   if (card) {
-    event.preventDefault();
+    const fromPicker = document.getElementById('flowToolPicker').open;
     selectTool(card.dataset.tool);
+    if (fromPicker && card.dataset.tool === 'edit-pdf') void runSelectedTool();
   }
-});
-
-document.addEventListener("click", async (event) => {
-  const shortcut = event.target.closest("[data-tool-shortcut]");
-  if (!shortcut) return;
-  const toolId = shortcut.dataset.toolShortcut;
-  selectTool(toolId);
-  if (toolId === "edit-pdf") {
-    if (!getPdfFiles()[0]) {
-      document.querySelector("#workspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    try {
-      await runSelectedTool();
-    } catch (error) {
-      setEditorStatus(error.message || "Editor non disponibile.");
-    }
-    return;
-  }
-  document.querySelector("#workspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 searchInput.addEventListener("input", (event) => {
   state.query = event.target.value;
-  renderTools();
-  if (state.query.trim().length > 1) document.querySelector("#strumenti")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  setFilter("Tutti");
 });
-
-fileInput.addEventListener("change", (event) => addFiles(event.target.files));
 
 fileList.addEventListener("click", (event) => {
   if (state.busy || workspaceBusy()) return;
   const remove = event.target.closest("[data-remove-file]");
   if (!remove) return;
+  if (state.files.length === 1) return clearQueueButton.click();
   state.files.splice(Number(remove.dataset.removeFile), 1);
-  fileInput.value = "";
   if (state.editor.file && !state.files.includes(state.editor.file)) resetEditor();
-  if (state.selectedTool && !isToolCompatible(state.selectedTool)) {
-    const suggested = firstCompatibleSuggestion();
-    state.selectedTool = suggested || null;
-    selectedTool.textContent = suggested ? `${suggested.name} selezionato` : "Scegli un'azione";
-    renderOptions();
-  }
   resultPanel.textContent = "";
   renderTools();
   renderFiles();
 });
 
-["dragenter", "dragover"].forEach((eventName) => {
-  dropzone.addEventListener(eventName, (event) => {
-    event.preventDefault();
-    dropzone.classList.add("dragging");
-  });
-});
-
-["dragleave", "drop"].forEach((eventName) => {
-  dropzone.addEventListener(eventName, (event) => {
-    event.preventDefault();
-    dropzone.classList.remove("dragging");
-  });
-});
-
-dropzone.addEventListener("drop", (event) => addFiles(event.dataTransfer.files));
-
 $("#clearQueue").addEventListener("click", () => {
   if (state.busy || workspaceBusy()) return;
   state.files = [];
-  fileInput.value = "";
+  state.selectedTool = null;
+  renderOptions();
+  editorTextInput.value = editorTextInput.defaultValue;
+  reusableSignature = null;
+  signatureDraft = [];
+  signatureStroke = null;
+  signaturePad.getContext('2d').clearRect(0, 0, signaturePad.width, signaturePad.height);
+  document.getElementById('signaturePadPanel').hidden = true;
+  if (state.lastDownloadUrl) URL.revokeObjectURL(state.lastDownloadUrl);
+  state.lastDownloadUrl = null;
   resultPanel.textContent = "";
   resetEditor();
   renderFiles();
@@ -3651,8 +3502,25 @@ document.getElementById('signaturePadUse').onclick = () => {
   setEditorStatus('Firma pronta. Clicca sulla pagina per inserirla, anche in più punti o su altre pagine. La firma resta solo in questa sessione.');
 };
 
+function fitTypedMark(mark, margin) {
+  const signature = mark.type === 'signature';
+  const font = window.PDFLib.StandardFontEmbedder.for(signature ? StandardFonts[mark.font] : StandardFonts.Helvetica);
+  // PDF drawText emits a single run without pair kerning. Reserve the italic overhang.
+  const width = [...mark.text].reduce((sum, char) => sum + font.widthOfTextAtSize(char, 1), 0);
+  const left = signature ? 0.18 : 0.05;
+  const right = width + (signature ? 0.32 : 0.07);
+  const { width: pageWidth, height: pageHeight } = state.editor.pageSize;
+  mark.size = Math.min(mark.size, (pageWidth - margin * 2) / (left + right), (pageHeight - margin * 2) / 1.3);
+  mark.bounds = { left: left * mark.size, right: right * mark.size, top: mark.size, bottom: mark.size * 0.3 };
+}
+
+function existingMark(point, event) {
+  const padding = event.pointerType === 'touch' ? 8 : 3;
+  return markAt(state.editor, point, padding * state.editor.pageSize.width / editorInkCanvas.getBoundingClientRect().width);
+}
+
 editorInkCanvas?.addEventListener("pointerdown", (event) => {
-  if (editorOriginal || editorRendering || !editorPreviewReady || state.busy || workspaceBusy() || state.editor.drawing || event.button !== 0) return;
+  if (editorOriginal || editorRendering || !editorPreviewReady || state.busy || workspaceBusy() || state.editor.drawing || draggedMark || event.button !== 0) return;
   if (!state.editor.pdf) {
     setEditorStatus("Apri un PDF nell'editor.");
     return;
@@ -3673,42 +3541,69 @@ editorInkCanvas?.addEventListener("pointerdown", (event) => {
     return;
   }
 
+  const hit = existingMark(point, event);
+  if (hit) {
+    draggedMark = { mark: hit, before: { ...hit }, start: point };
+    editorPointerId = event.pointerId;
+    try { editorInkCanvas.setPointerCapture(event.pointerId); } catch {}
+    editorInkCanvas.style.cursor = 'grabbing';
+    return;
+  }
   const mark = {
     sequence: ++editorSequence,
     page: state.editor.pageNumber,
     type: state.editor.mode,
-    text: editorTextValue(),
+    text: safePdfText(editorTextValue()),
     x: point.x,
     y: point.y,
-    size: state.editor.mode === "signature" ? 18 : 11,
+    size: state.editor.mode === "signature" ? 18 : Number(document.getElementById('editorSize').value),
+    color: document.getElementById('editorColor').value,
     font: document.getElementById('signatureFont').value,
-    ...(state.editor.mode === 'signature-drawing' ? { strokes: reusableSignature.map(stroke => stroke.map(p => ({ ...p }))) } : {}),
   };
+  const margin = Math.min(4, state.editor.pageSize.width / 10, state.editor.pageSize.height / 10);
   if (mark.type === 'signature-drawing') {
+    if (!reusableSignature) {
+      setEditorMode('text');
+      setEditorStatus('Disegna una firma prima di inserirla.');
+      return;
+    }
     const factor = Number(document.getElementById('signatureSize').value) / 160;
-    const points = mark.strokes.flat();
+    const points = reusableSignature.flat();
     const width = Math.max(1, ...points.map(p => p.x)), height = Math.max(1, ...points.map(p => p.y));
-    const margin = Math.min(4, state.editor.pageSize.width / 10, state.editor.pageSize.height / 10);
     const fit = Math.min(factor, (state.editor.pageSize.width - margin * 2) / width, (state.editor.pageSize.height - margin * 2) / height);
-    mark.strokes = mark.strokes.map(stroke => stroke.map(p => ({ x:p.x * fit, y:p.y * fit })));
-    mark.x = Math.max(margin, Math.min(point.x, state.editor.pageSize.width - width * fit - margin));
-    mark.y = Math.min(state.editor.pageSize.height - margin, Math.max(point.y, height * fit + margin));
-  }
+    mark.strokes = reusableSignature.map(stroke => stroke.map(p => ({ x:p.x * fit, y:p.y * fit })));
+    mark.bounds = { left: 0, right: width * fit, top: 0, bottom: height * fit };
+  } else fitTypedMark(mark, margin);
+  placeMark(mark, point, state.editor.pageSize);
   state.editor.marks.push(mark);
   editorHistory.record({ page: mark.page, added: { marks: [mark] } });
   drawEditorOverlay();
-  setEditorStatus(`${state.editor.mode.startsWith("signature") ? "Firma" : "Testo"} aggiunto a pagina ${state.editor.pageNumber}.`);
+  setEditorStatus(`${mark.type === 'text' ? 'Testo aggiunto' : 'Firma aggiunta'} a pagina ${mark.page}. Trascina per spostare.`);
 });
 
 editorInkCanvas?.addEventListener("pointermove", (event) => {
-  if (!state.editor.drawing || !state.editor.currentStroke || event.pointerId !== editorPointerId || editorOriginal || state.busy || workspaceBusy()) return;
-  state.editor.currentStroke.points.push(editorPdfPoint(event));
+  if (editorOriginal || editorRendering || !editorPreviewReady || state.busy || workspaceBusy()) return;
+  if (editorPointerId !== null && event.pointerId !== editorPointerId) return;
+  const point = editorPdfPoint(event);
+  if (draggedMark) {
+    const { mark, before, start } = draggedMark;
+    placeMark(mark, { x: before.x + point.x - start.x, y: before.y + point.y - start.y }, state.editor.pageSize);
+    drawEditorOverlay();
+    editorInkCanvas.style.cursor = 'grabbing';
+    return;
+  }
+  if (state.editor.mode !== 'draw') {
+    editorInkCanvas.style.cursor = existingMark(point, event) ? 'grab' : 'copy';
+    return;
+  }
+  if (!state.editor.drawing || !state.editor.currentStroke) return;
+  state.editor.currentStroke.points.push(point);
   drawEditorOverlay();
 });
 
 ["pointerup", "pointercancel", "pointerleave"].forEach((eventName) => {
   editorInkCanvas?.addEventListener(eventName, event => {
-    if (event.pointerId === editorPointerId) finishEditorStroke();
+    if (event.pointerId === editorPointerId) finishEditorStroke(eventName === 'pointercancel');
   });
 });
 
@@ -3782,15 +3677,12 @@ $("#themeToggle").addEventListener("click", () => {
   const root = document.documentElement;
   const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
   root.dataset.theme = nextTheme;
-  localStorage.setItem("pdfdelta-theme", nextTheme);
+  remember("pdfdelta-theme", nextTheme);
   window.dispatchEvent(new Event('pdfdelta-preferences'));
 });
 
-window.addEventListener("scroll", () => {
-  topbar.dataset.scrolled = window.scrollY > 8 ? "true" : "false";
-});
-
-const savedTheme = localStorage.getItem("pdfdelta-theme");
+let savedTheme;
+try { savedTheme = localStorage.getItem("pdfdelta-theme"); } catch { /* Session only */ }
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
@@ -3808,13 +3700,15 @@ export const workspaceBridge = {
   applyPreferences(value) {
     state.favorites = new Set(value.favorites);
     document.documentElement.dataset.theme = value.theme;
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(value.favorites));
-    localStorage.setItem('pdfdelta-theme', value.theme);
+    remember(FAVORITES_KEY, JSON.stringify(value.favorites));
+    remember('pdfdelta-theme', value.theme);
+    window.dispatchEvent(new Event('pdfdelta-favorites'));
     renderTools();
   },
   setWorkspaceBusy(check) { workspaceBusy = check; },
   beforeRun: async () => null,
   isBusy: () => state.busy,
+  hasAnnotations: () => Boolean(state.editor.marks.length || state.editor.strokes.length),
   getAllFiles: () => [...state.files],
   replaceFiles(files) {
     state.files = [...files];
@@ -3822,15 +3716,9 @@ export const workspaceBridge = {
     renderFiles();
   },
   addFiles,
+  toggleFavorite,
   selectTool,
   run: runSelectedTool,
   getFiles: () => getPdfFiles(),
-  useFile(file) {
-    if (state.busy) throw new Error('Attendi che lo strumento termini prima di sostituire il documento.');
-    state.files = [file];
-    resetEditor();
-    renderTools();
-    renderFiles();
-  },
   download: downloadBlob,
 };

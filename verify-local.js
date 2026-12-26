@@ -4,7 +4,12 @@ const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 
-const chromePath = "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const chromePath = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  path.join(process.env.LOCALAPPDATA || '', 'Google/Chrome/Application/chrome.exe'),
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
+].find(file => file && fs.existsSync(file));
 const userData = path.join(os.tmpdir(), `pdfdelta-verify-${Date.now()}`);
 const port = 9245;
 const rootDir = __dirname;
@@ -33,6 +38,9 @@ function mimeType(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   return (
     {
+      ".svg": "image/svg+xml",
+      ".png": "image/png",
+      ".ttf": "font/ttf",
       ".css": "text/css;charset=utf-8",
       ".html": "text/html;charset=utf-8",
       ".js": "text/javascript;charset=utf-8",
@@ -45,13 +53,16 @@ function mimeType(filePath) {
   );
 }
 
-function startStaticServer() {
+function startStaticServer(port = 0) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
-    const pathname = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
+    let pathname;
+    try { pathname = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname); }
+    catch { res.writeHead(400); res.end(); return; }
+    if (pathname.includes("\0")) { res.writeHead(400); res.end(); return; }
     const filePath = path.resolve(rootDir, `.${pathname}`);
 
-    if (!filePath.startsWith(rootDir)) {
+    if (!filePath.startsWith(rootDir + path.sep) || /(^|[/\\])(?:[.]|node_modules|dist)/i.test(pathname)) {
       res.writeHead(403);
       res.end("Forbidden");
       return;
@@ -73,7 +84,7 @@ function startStaticServer() {
 
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(port, "127.0.0.1", () => {
       const address = server.address();
       resolve({ server, origin: `http://127.0.0.1:${address.port}` });
     });
@@ -81,6 +92,7 @@ function startStaticServer() {
 }
 
 async function main() {
+  if (!chromePath) throw new Error("Imposta CHROME_PATH sul percorso di Chrome o Chromium.");
   const staticSite = await startStaticServer();
   const chrome = spawn(
     chromePath,
@@ -157,7 +169,7 @@ async function main() {
       async function until(predicate, label) {
         const deadline = Date.now() + 20000;
         while (!predicate()) {
-          if (Date.now() > deadline) throw new Error(label + ': timeout; ' + document.querySelector('#resultPanel').textContent);
+          if (Date.now() > deadline) throw new Error(label + ': timeout; ' + document.querySelector('#resultPanel').textContent + ' | ' + document.querySelector('#editorStatus').textContent + ' | ' + document.querySelector('#wsStatus').textContent);
           await new Promise(resolve => setTimeout(resolve, 25));
         }
       }
@@ -298,7 +310,7 @@ async function main() {
 
       async function runTool(toolId, fileBytes, fileName, options = {}) {
         const before = emitted.length;
-        const input = document.querySelector('#fileInput');
+        const input = document.querySelector('#wsFiles');
         document.querySelector('#clearQueue').click();
         const dt = new DataTransfer();
         const files = Array.isArray(fileBytes) ? fileBytes : [{ bytes: fileBytes, name: fileName }];
@@ -319,12 +331,22 @@ async function main() {
         document.querySelector('#runTool').click();
         await outputReady(before);
         await checkOutput(toolId, before);
+        if (['compress-scan', 'optimize'].includes(toolId)) {
+          const output = emitted[before];
+          const bytes = new Uint8Array(await output.blob.arrayBuffer());
+          if (output.unchanged) {
+            if (output.apply || output.filename !== fileName || bytes.length !== fileBytes.length ||
+                !bytes.every((byte, i) => byte === fileBytes[i])) throw new Error('Originale non conservato');
+          } else if (!output.apply || bytes.length >= fileBytes.length || !output.summary.includes('Risparmio')) {
+            throw new Error('La compressione deve ridurre il PDF o conservare i byte originali');
+          }
+        }
         return document.querySelector('#resultPanel').textContent.trim();
       }
 
       async function runEditor(fileBytes) {
         const before = emitted.length;
-        const input = document.querySelector('#fileInput');
+        const input = document.querySelector('#wsFiles');
         document.querySelector('#clearQueue').click();
         const dt = new DataTransfer();
         dt.items.add(new File([fileBytes], 'editor.pdf', { type: 'application/pdf' }));
@@ -371,23 +393,24 @@ async function main() {
         editorReady: document.querySelector('#editorPanel').classList.contains('editor-ready'),
         editorEmpty: getComputedStyle(document.querySelector('#editorEmptyState')).display !== 'none',
         runText: document.querySelector('#runTool').textContent.trim(),
-        suggestions: [...document.querySelectorAll('#smartSuggestions [data-tool-shortcut]')].map(card => card.dataset.toolShortcut),
+        popularTools: [...document.querySelectorAll('[data-home-tool]')].map(card => card.dataset.homeTool),
         roadmapHidden: ![...document.querySelectorAll('[data-tool]')].some(card => card.dataset.status === 'bloccato'),
         catalogInsights: document.querySelector('#catalogInsights')?.textContent.trim()
       };
-      const mergeInput = document.querySelector('#fileInput');
+      const mergeInput = document.querySelector('#wsFiles');
       const dt = new DataTransfer();
       dt.items.add(new File([pdf], 'a.pdf', { type: 'application/pdf' }));
       dt.items.add(new File([secondPdf], 'b.pdf', { type: 'application/pdf' }));
       mergeInput.files = dt.files;
       mergeInput.dispatchEvent(new Event('change', { bubbles: true }));
+      await until(() => !document.querySelector('#wsExport').disabled &&
+        !document.querySelector('.run-card').hidden, 'Lo strumento di unione non è apparso');
       const guidedUx = {
-        selected: document.querySelector('#selectedTool').textContent.trim(),
+        selected: document.querySelector('#run-title').textContent.trim(),
         compatibility: document.querySelector('#compatibilityNote').textContent.trim(),
         runText: document.querySelector('#runTool').textContent.trim(),
-        suggestions: [...document.querySelectorAll('#smartSuggestions [data-tool-shortcut]')].map(card => card.dataset.toolShortcut),
-        queueSummary: document.querySelector('#queueSummary')?.textContent.trim(),
-        toolBrief: document.querySelector('#toolBrief')?.textContent.trim()
+        files: [...document.querySelectorAll('#fileList li .file-name')].map(name => name.firstChild.textContent),
+        pages: document.querySelectorAll('[data-page]').length
       };
       document.querySelector('[data-tool="merge"]').click();
       document.querySelector('#runTool').click();
@@ -590,9 +613,11 @@ async function main() {
 
     if (!value.libs.pdfLib || !value.libs.jszip || !value.libs.pdfjs || !value.libs.qrcode) failures.push("librerie mancanti");
     if (value.worker !== `${staticSite.origin}/vendor/pdfjs/build/pdf.worker.min.mjs`) failures.push("worker PDF.js non locale");
-    if (value.initialUx.firstHeading !== "I tuoi PDF.Tutto più semplice." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || value.initialUx.suggestions.includes("pdf-to-word") || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("strumenti realmente eseguibili")) failures.push("UX iniziale non riuscita");
+    if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !value.initialUx.popularTools.includes("merge") || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("74 strumenti")) failures.push("UX iniziale non riuscita");
     if (!value.merge.includes("pdfdelta-unito.pdf")) failures.push("merge non riuscito");
-    if (!value.guidedUx.selected.includes("Unisci PDF") || !value.guidedUx.compatibility.includes("pronto") || !value.guidedUx.suggestions.includes("merge") || !value.guidedUx.queueSummary.includes("2 PDF") || !value.guidedUx.toolBrief.includes("PDF unico")) failures.push("UX guidata non riuscita");
+    if (value.guidedUx.selected !== "Unisci PDF" || value.guidedUx.runText !== "Unisci PDF" ||
+      !value.guidedUx.compatibility.includes("un solo documento") || value.guidedUx.pages !== 2 ||
+      value.guidedUx.files.join() !== "a.pdf,b.pdf") failures.push("UX guidata non riuscita");
     if (!value.favorites.stored || !value.favorites.filtered) failures.push("preferiti locali non riusciti");
     if (!value.mixedMerge.includes("pdfdelta-unito-misto.pdf")) failures.push("merge PDF+immagini non riuscito");
     if (!value.editor.result.includes("-compilato-firmato.pdf") || !value.editor.pageInfo.includes("1 / 1")) failures.push("editor compila e firma non riuscito");
@@ -643,7 +668,7 @@ async function main() {
     if (!value.addBlank.includes("-pagine-vuote.pdf")) failures.push("aggiunta pagine vuote non riuscita");
     if (!value.booklet.includes("-booklet.pdf")) failures.push("booklet non riuscito");
     if (!value.poster.includes("-poster-2x2.pdf")) failures.push("poster multipagina non riuscito");
-    if (!value.compressScan.includes("-compresso.pdf")) failures.push("compressione scansione non riuscita");
+    if (!value.compressScan.includes("-compresso.pdf") && !value.compressScan.includes("Nessuna riduzione")) failures.push("esito compressione PDF mancante");
     if (!value.enhanceScan.includes("-scansione-migliorata.pdf")) failures.push("miglioramento scansione non riuscito");
     if (!value.grayscale.includes("-grigio.pdf")) failures.push("scala di grigi non riuscita");
     if (!value.blank.includes("pdfdelta-vuoto.pdf")) failures.push("creazione PDF vuoto non riuscita");
@@ -672,4 +697,4 @@ if (require.main === module) main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
-module.exports = { startStaticServer, cdpJson };
+module.exports = { startStaticServer, cdpJson, chromePath };

@@ -87,7 +87,7 @@ test('home, example, rotation, undo/redo and downloaded PDF reopened', async ({ 
   expect(inspection.pages).toBe(3);
   expect(inspection.rotations).toEqual([90, 0, 0]);
   expect(inspection.text[0]).toContain('Proposta di progetto');
-  expect(inspection.text[1]).toContain('Obiettivi e attivita');
+  expect(inspection.text[1]).toContain('Obiettivi e attività');
   expect(inspection.text[2]).toContain('Tempi e consegne');
 
   // A fresh page has no document session: reopen the actual downloaded file through upload.

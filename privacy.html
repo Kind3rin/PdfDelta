@@ -1,53 +1,39 @@
 <!doctype html>
 <html lang="it">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f3ea" />
-    <title>Privacy - PdfDelta</title>
-    <link rel="stylesheet" href="styles.css" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <title>File e privacy · PdfDelta</title>
+    <link rel="icon" type="image/svg+xml" href="delta.svg">
+    <link rel="stylesheet" href="styles.css">
   </head>
   <body>
-    <header class="topbar" data-scrolled="false">
-      <a class="brand" href="index.html" aria-label="PdfDelta home">
-        <span class="brand-mark">PΔ</span>
-        <span>PdfDelta</span>
-      </a>
-      <a class="button button-dark" href="index.html#workspace">Apri tool</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./" aria-label="PdfDelta home"><img src="delta.svg" alt="" width="36" height="34">PdfDelta</a>
+        <div class="header-actions"><a class="button" href="./">Apri PdfDelta</a></div>
+      </div>
     </header>
-
     <main class="legal-page">
-      <section>
-        <p class="eyebrow">Privacy</p>
-        <h1>File locali. Nessun upload.</h1>
-        <p>
-          PdfDelta e un'app statica: gli strumenti attivi elaborano i file nel browser.
-          Non carichiamo documenti su server. L'integrazione account facoltativa conserva solo tema e strumenti preferiti, separatamente dai file.
-        </p>
-      </section>
-
-      <section class="legal-grid">
-        <article>
-          <h2>Account Google facoltativo</h2>
-          <p>Se scegli di accedere, Google comunica a Supabase il tuo identificativo, nome, immagine del profilo ed email per gestire l'autenticazione. Il database del progetto conserva tema e strumenti preferiti; non riceve documenti o firme. La sessione di accesso viene conservata nel browser per permetterti di restare connesso. Le modifiche a tema e preferiti in attesa di sincronizzazione rimangono nel browser, associate al tuo account, fino al salvataggio riuscito. Puoi uscire dal menu Account; l'uscita non cancella le preferenze cloud o le modifiche in attesa.</p>
-        </article>
-        <article>
-          <h2>Cosa trattiamo</h2>
-          <p>I file selezionati restano nella memoria temporanea del browser durante l'operazione.</p>
-        </article>
-        <article>
-          <h2>Cosa non facciamo</h2>
-          <p>Non inviamo PDF, immagini, testi dei documenti o firme a un backend. Gli strumenti funzionano senza account e senza carta.</p>
-        </article>
-        <article>
-          <h2>Librerie esterne</h2>
-          <p>Usiamo librerie open source vendorizzate nel sito: pdf-lib, JSZip e PDF.js.</p>
-        </article>
-        <article>
-          <h2>ADS futuri</h2>
-          <p>Gli annunci saranno aggiunti solo se non introducono costi o paywall.</p>
-        </article>
-      </section>
+      <h1>File e privacy</h1>
+      <p>PdfDelta elabora PDF, immagini, testi e firme nel browser. Puoi usare gli strumenti gratuitamente senza creare un account.</p>
+      <article>
+        <h2>Cosa resta sul dispositivo</h2>
+        <p>I documenti aperti, la cronologia e le firme disegnate sono temporanei. Non li inviamo al server. Per conservare il risultato, scaricalo prima di ricaricare o chiudere la scheda. Per terminare la sessione usa “File aperti” e poi “Chiudi tutti i file”. Le copie scaricate rimangono nella cartella che hai scelto.</p>
+        <p>Le firme grafiche non sono firme digitali. Se un PDF contiene campi, allegati o firme digitali, conserva il file originale. Ricostruire o modificare le pagine può eliminare questi elementi o invalidare la firma.</p>
+      </article>
+      <article>
+        <h2>Preferenze e accesso facoltativo</h2>
+        <p>Come ospite puoi salvare tema e strumenti preferiti nel browser. Se scegli di accedere, Google comunica a Supabase il tuo identificativo, nome, immagine del profilo ed email per gestire l’autenticazione. Il database delle preferenze conserva tema e strumenti preferiti. Documenti, nomi dei file e firme restano esclusi.</p>
+        <p>Il browser conserva la sessione di accesso e le preferenze ancora da sincronizzare. Puoi uscire dal menu Account. L’uscita lascia intatte le preferenze già sincronizzate e le modifiche in attesa. Puoi cancellare i dati locali dalle impostazioni del browser.</p>
+      </article>
+      <article>
+        <h2>Rete e uso offline</h2>
+        <p>Quando apri il sito, il servizio di hosting riceve le richieste delle risorse dell’app, incluso l’indirizzo IP. Le librerie e i caratteri sono distribuiti insieme all’app. Dopo il primo caricamento completo, i browser compatibili possono conservare queste risorse per lavorare offline. La cache dell’app non include i documenti aperti. Accesso e sincronizzazione richiedono una connessione.</p>
+        <p><a href="vendor/THIRD_PARTY.md">Librerie e licenze</a></p>
+      </article>
     </main>
   </body>
 </html>

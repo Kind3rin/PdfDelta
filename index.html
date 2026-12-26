@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self' blob: data:; img-src 'self' data: blob:; connect-src 'self' blob: https://vpkctxqeopuxqedhyzia.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
-    <meta
-      name="description"
-      content="PdfDelta: strumenti PDF gratuiti, moderni e pensati per lavorare nel browser."
-    />
-    <meta name="theme-color" content="#f7f3ea" />
-    <title>PdfDelta - PDF gratis, moderni, senza premium</title>
+    <meta name="description" content="Unisci, dividi, comprimi e firma i tuoi PDF gratis. 74 strumenti nel browser, senza caricare i documenti su un server." />
+    <meta name="theme-color" content="#ffffff" />
+    <title>PdfDelta · Strumenti PDF gratuiti e locali</title>
+    <link rel="icon" type="image/svg+xml" href="delta.svg" />
+    <link rel="preload" href="vendor/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="apple-touch-icon" href="app-192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="workspace.css" />
@@ -18,32 +18,37 @@
     <script src="vendor/qrcode-generator.js" defer></script>
   </head>
   <body>
-    <header class="topbar" data-scrolled="false">
-      <a class="brand" href="#home" aria-label="PdfDelta home">
-        <span class="brand-mark">PΔ</span>
-        <span>PdfDelta</span>
-      </a>
-
-      <nav class="nav-links" aria-label="Navigazione principale">
-        <a href="#visualWorkspace">Workspace</a>
-        <a href="#strumenti">Strumenti</a>
-        <a href="#editor">Editor</a>
-        <a href="#gratis">Gratis</a>
-      </nav>
-
-      <div class="header-actions">
-        <button class="icon-button" id="themeToggle" type="button" aria-label="Cambia tema">
-          <span aria-hidden="true">◐</span>
-        </button>
-        <a class="button button-dark" href="#visualWorkspace">
-          <span aria-hidden="true">+</span>
-          Carica
-        </a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#home" aria-label="PdfDelta home"><img src="delta.svg" alt="" width="36" height="34">PdfDelta</a>
+        <nav class="nav-links" aria-label="Navigazione principale">
+          <button type="button" class="home-nav">Strumenti</button>
+          <button type="button" id="navFavorites">Preferiti</button>
+          <button type="button" id="navHelp">Come funziona</button>
+        </nav>
+        <div class="header-actions">
+          <button class="local-badge" id="localInfo"></button>
+          <button class="icon-button" id="themeToggle" aria-label="Cambia tema" title="Cambia tema"></button>
+        </div>
       </div>
     </header>
-
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <form method="dialog"><button class="dialog-close" aria-label="Chiudi">×</button></form>
+      <h2 id="guideTitle">Come funziona PdfDelta</h2>
+      <ol>
+        <li><strong>Apri o trascina i file</strong>Puoi scegliere uno strumento anche prima di aprire un file. Fino a 100 MB per file, 200 MB per sessione e 1.000 pagine.</li>
+        <li><strong>Lavora sulle pagine</strong>Seleziona le miniature per spostarle, ruotarle o duplicarle. Con Maiusc selezioni un intervallo. Con Invio apri l’anteprima.</li>
+        <li><strong>Scarica il risultato</strong>Le modifiche PDF restano nella scheda finché la tieni aperta. Scarica una copia prima di uscire. Gli altri formati si scaricano subito.</li>
+      </ol>
+      <p>Gli strumenti sono gratuiti. I documenti e le firme restano nel browser. L’account facoltativo sincronizza solo tema e preferiti.</p>
+      <a href="privacy.html" target="_blank" rel="noopener">File e privacy ↗</a>
+    </dialog>
+    <div id="dropHint" hidden>Rilascia qui i tuoi file</div>
     <main id="home" class="app-shell">
-      <section id="visualWorkspace" class="visual-workspace" aria-labelledby="wsTitle">
+      <p id="bootNotice" role="status">Apertura di PdfDelta…</p>
+      <noscript>Per elaborare i file nel browser, abilita JavaScript.</noscript>
+      <section id="visualWorkspace" hidden class="visual-workspace" aria-labelledby="wsTitle">
+        <button id="wsHome" hidden>Tutti gli strumenti</button>
         <div class="ws-heading">
           <div><p class="ws-kicker">Workspace PDF · Sul tuo dispositivo</p><h1 id="wsTitle">Il tuo documento</h1></div>
           <div class="ws-primary"><button id="wsImport" class="button button-dark" type="button">Aggiungi PDF</button><button id="wsExport" class="button button-dark" type="button" disabled>Esporta PDF</button></div>
@@ -63,11 +68,7 @@
         </div>
         <div class="ws-body">
           <aside class="ws-sidebar">
-            <h2>Documento</h2><p id="wsSummary">0 pagine · 0 selezionate</p>
-            <p>Seleziona le pagine. Trascina per riordinarle oppure usa i pulsanti Sposta.</p>
-            <button id="wsFromQueue" type="button">Apri PDF dalla coda</button>
-            <button id="wsContinue" type="button" disabled>Continua negli strumenti</button>
-            <button id="wsUseOutput" type="button" hidden>Apri ultimo risultato</button>
+            <p id="wsSummary">0 pagine · 0 selezionate</p>
             <details><summary>Informazioni sessione</summary><p>Fino a 1000 pagine e 200 MB complessivi. Le modifiche restano in memoria fino alla chiusura della pagina.</p><p>L'organizzazione ricrea le pagine: firme digitali e campi interattivi potrebbero non conservarsi. Mantieni l'originale.</p><button id="wsReset" type="button">Svuota sessione</button></details>
           </aside>
           <div class="ws-canvas-area">
@@ -79,66 +80,13 @@
         <div class="ws-status"><span id="wsStatus" role="status" aria-live="polite">I tuoi file restano qui. Nessun upload.</span><button id="wsCancel" type="button" hidden>Annulla operazione</button></div>
         <dialog id="wsPreview" aria-labelledby="wsPreviewTitle"><div class="ws-dialog-head"><h2 id="wsPreviewTitle">Confronto pagina</h2><button id="wsClosePreview" type="button">Chiudi</button></div><div class="ws-comparison"><figure><figcaption>Originale</figcaption><canvas id="wsOriginal"></canvas></figure><figure><figcaption>Modificata</figcaption><canvas id="wsCurrent"></canvas></figure></div></dialog>
       </section>
-      <section class="command-center" id="workspace" aria-labelledby="workspace-title">
-        <div class="command-head">
-          <div>
-            <p class="eyebrow">PdfDelta</p>
-            <h2 id="workspace-title">Strumenti per il tuo PDF</h2>
-            <p class="command-subtitle">Carica file. Scegli una card. Scarica. Nessun upload, nessun account.</p>
-          </div>
-          <div class="step-strip" aria-label="Flusso di lavoro">
-            <span class="step active">1 Carica</span>
-            <span class="step">2 Scegli</span>
-            <span class="step">3 Scarica</span>
-          </div>
-        </div>
-
-        <div class="command-grid">
-          <section class="upload-card" aria-labelledby="upload-title">
-            <div class="card-kicker">Step 1</div>
-            <h2 id="upload-title">Carica i file</h2>
-            <label class="dropzone" for="fileInput" id="dropzone">
-              <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt" multiple />
-              <span class="drop-icon" aria-hidden="true">+</span>
-              <strong>Seleziona o trascina qui</strong>
-              <small>PDF, JPG, PNG, TXT. Tutto resta nel browser.</small>
-            </label>
-            <ul class="file-list" id="fileList">
-              <li class="empty-state">Nessun file caricato.</li>
-            </ul>
-            <div class="queue-summary" id="queueSummary" hidden></div>
-            <button class="text-button" id="clearQueue" type="button">Svuota file</button>
-          </section>
-
-          <section class="choice-card" aria-labelledby="choice-title">
-            <div class="card-kicker">Step 2</div>
-            <h2 id="choice-title">Scegli il risultato</h2>
-            <div class="tool-launcher" id="smartSuggestions" aria-label="Azioni consigliate">
-              <button class="launcher-card primary" type="button" data-tool-shortcut="edit-pdf">
-                <span>Modifica</span>
-                <strong>Compila e firma</strong>
-              </button>
-              <button class="launcher-card" type="button" data-tool-shortcut="merge-mixed">
-                <span>Organizza</span>
-                <strong>Unisci file</strong>
-              </button>
-              <button class="launcher-card" type="button" data-tool-shortcut="pdf-to-jpg">
-                <span>Immagini</span>
-                <strong>PDF in JPG</strong>
-              </button>
-              <button class="launcher-card" type="button" data-tool-shortcut="images-to-pdf">
-                <span>Converti</span>
-                <strong>JPG/PNG in PDF</strong>
-              </button>
-            </div>
-          </section>
-
+      <div id="workspace" hidden>
+        <ul class="file-list" id="fileList"></ul>
+        <button class="text-button" id="clearQueue" type="button">Chiudi tutti i file</button>
           <section class="run-card" aria-labelledby="run-title" aria-live="polite">
-            <div class="card-kicker">Step 3</div>
+            <button type="button" id="dismissTool" aria-label="Chiudi strumento">×</button>
             <h2 id="run-title">Esegui</h2>
-            <div class="selected-tool" id="selectedTool">Scegli un'azione</div>
-            <div class="compatibility-note" id="compatibilityNote">Carica file o scegli una card consigliata.</div>
-            <div class="tool-brief" id="toolBrief" hidden></div>
+            <div class="compatibility-note" id="compatibilityNote">Apri un file o scegli uno strumento.</div>
             <div class="tool-options" id="toolOptions" hidden></div>
             <button class="button button-accent primary-action" id="runTool" type="button" disabled>
               <span aria-hidden="true">+</span>
@@ -146,10 +94,8 @@
             </button>
             <div class="result-panel" id="resultPanel" aria-live="polite"></div>
           </section>
-        </div>
-      </section>
-
-      <section class="tools-section" id="strumenti" aria-labelledby="tools-title">
+      </div>
+      <section class="tools-section" hidden id="strumenti" aria-labelledby="tools-title">
         <div class="section-head compact-head">
           <div>
             <p class="eyebrow">Catalogo</p>
@@ -162,21 +108,11 @@
               <input
                 id="toolSearch"
                 type="search"
-                placeholder="Unisci, firma, Word, JPG, metadati..."
+                placeholder="Unisci, firma, JPG…"
                 autocomplete="off"
               />
             </div>
           </div>
-        </div>
-
-        <div class="quick-actions" aria-label="Filtri rapidi">
-          <button class="chip active" type="button" data-filter="Tutti">Tutti</button>
-          <button class="chip" type="button" data-filter="Popolari">Popolari</button>
-          <button class="chip" type="button" data-filter="Attivo">Attivi</button>
-          <button class="chip" type="button" data-filter="Converti">Converti</button>
-          <button class="chip" type="button" data-filter="Modifica">Modifica</button>
-          <button class="chip" type="button" data-filter="Privacy">Privacy</button>
-          <button class="chip" type="button" data-filter="Roadmap">Roadmap</button>
         </div>
 
         <div class="category-bar" id="categoryBar" aria-label="Categorie strumenti"></div>
@@ -184,16 +120,16 @@
         <div class="tools-grid" id="toolsGrid"></div>
       </section>
 
-      <section class="editor-band" id="editor" aria-labelledby="editor-title">
+      <section class="editor-band" hidden id="editor" aria-labelledby="editor-title">
         <div class="section-head compact-head">
           <div>
-            <p class="eyebrow">Editor</p>
-            <h2 id="editor-title">Compila e firma</h2>
+                <h2 id="editor-title">Compila e firma</h2>
           </div>
           <p>Si apre solo dopo un PDF. Clicca sulla pagina per inserire testo, firma o disegno.</p>
         </div>
 
         <div class="editor-shell" id="editorPanel">
+          <div class="editor-controls">
           <div class="editor-toolbar" aria-label="Strumenti editor">
             <div class="segmented-control" id="editorModes">
               <button class="active" type="button" data-editor-mode="text">Testo</button>
@@ -202,7 +138,18 @@
             </div>
             <label class="editor-field">
               <span>Testo</span>
-              <input id="editorTextInput" type="text" value="Firmato da PdfDelta" />
+              <input id="editorTextInput" type="text" maxlength="180" placeholder="Scrivi qui…" autocomplete="off" />
+            </label>
+            <label class="editor-field" id="editorSizeField">
+              <span>Dimensione</span>
+              <select id="editorSize">
+                <option value="9">9 pt</option><option value="11" selected>11 pt</option>
+                <option value="14">14 pt</option><option value="18">18 pt</option>
+                <option value="24">24 pt</option><option value="32">32 pt</option>
+              </select>
+            </label>
+            <label class="editor-field" id="editorColorField">
+              <span>Colore</span><input type="color" id="editorColor" value="#17211f" />
             </label>
             <label class="editor-field" id="signatureFontField" hidden><span>Stile firma</span><select id="signatureFont"><option value="TimesRomanItalic">Classica</option><option value="HelveticaOblique">Essenziale</option><option value="CourierOblique">Dattiloscritta</option></select></label>
             <button type="button" id="signatureDraw" class="text-button">Disegna una firma</button>
@@ -226,15 +173,16 @@
           <div class="editor-status" id="editorStatus" role="status">Carica un PDF e scegli Compila e firma.</div>
           <div id="signaturePadPanel" hidden>
             <strong>La tua firma a mano</strong>
-            <p>Firma nel riquadro con mouse, dito o penna. Poi inseriscila nei punti del documento che vuoi.</p>
+            <p>Usa il mouse, il dito o la penna.</p>
             <canvas id="signaturePad" width="600" height="200" aria-label="Disegna qui la tua firma"></canvas>
             <div><button type="button" id="signaturePadClear">Ricomincia</button><button type="button" id="signaturePadUse" disabled>Usa questa firma</button><button type="button" id="signaturePadClose">Chiudi</button></div>
           </div>
+          </div>
           <div class="editor-stage" id="editorStage" tabindex="0" aria-label="Anteprima del documento. Annulla con Ctrl+Z, ripeti con Ctrl+Shift+Z.">
             <div class="editor-empty-state" id="editorEmptyState">
-              <strong>Carica un PDF per iniziare.</strong>
-              <span>Il documento comparirà qui solo quando serve. Nessuna area vuota gigante.</span>
-              <a class="button button-dark" href="#workspace">Carica PDF</a>
+              <strong>Apri un PDF per iniziare.</strong>
+
+              <a class="button button-dark" href="#home">Carica PDF</a>
             </div>
             <canvas id="pdfEditorCanvas"></canvas>
             <canvas id="editorInkCanvas"></canvas>
@@ -242,27 +190,13 @@
         </div>
       </section>
 
-      <section class="trust-band" id="gratis" aria-labelledby="free-title">
-        <div>
-          <p class="eyebrow">Gratis</p>
-          <h2 id="free-title">Zero upload. Zero premium.</h2>
-        </div>
-        <div class="trust-grid">
-          <span>File sul dispositivo</span>
-          <span>Download locale</span>
-          <span>Hosting statico free</span>
-          <span>Backend solo opzionale</span>
-        </div>
-      </section>
     </main>
-
     <footer class="footer">
       <span>PdfDelta</span>
-      <span>Gratis oggi, gratis domani.</span>
-      <a href="privacy.html">Privacy</a>
-      <a href="#home">Torna su</a>
+      <span>Gratuito, anche senza account</span>
+      <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+      <a href="#home">Torna su ↑</a>
     </footer>
-
     <script src="bootstrap.mjs" type="module"></script>
   </body>
 </html>

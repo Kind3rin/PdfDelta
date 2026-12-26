@@ -1,5 +1,7 @@
-import { PageHistory } from './workspace-model.mjs';
-import { readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
+import { PageHistory, pdfFilename } from './workspace-model.mjs';
+import { limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
+import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
+import { createDemo } from './demo.mjs';
 
 export function initWorkspace(bridge) {
   const host = document.querySelector('#visualWorkspace');
@@ -7,8 +9,14 @@ export function initWorkspace(bridge) {
   const history = new PageHistory();
   const sources = new Map();
   const selected = new Set();
-  let serial = 0, busy = false, cancel = false, generation = 0, limit = 60, lastOutput;
-  let renderTasks = [], baseline = '';
+  $('wsSummary').setAttribute('role', 'status');
+  const openReader = createPageReader(host, history, sources);
+  const compare = createComparison(host, sources);
+  const getFiles = () => [...new Set(history.pages.map(page => sources.get(page.source).file))];
+  const publishFiles = () => window.dispatchEvent(new CustomEvent('pdfdelta-history', { detail: getFiles() }));
+  let serial = 0, busy = false, cancel = false, generation = 0, limit = 60;
+  let baseline = '', selectedAnchor, outputName = '';
+  const renderTasks = new Set();
   let jobAbort;
   const status = message => { $('wsStatus').textContent = message; };
   const showError = message => {
@@ -18,18 +26,96 @@ export function initWorkspace(bridge) {
     $('wsError').focus({ preventScroll: true });
     $('wsError').scrollIntoView({ block: 'nearest', behavior: 'instant' });
   };
-  const title = () => sources.get(history.pages[0]?.source)?.file.name || 'Il tuo documento';
+  const title = () => outputName || sources.get(history.pages[0]?.source)?.file.name || 'Il tuo documento';
+  const nameRow = document.createElement('div');
+  nameRow.className = 'ws-name';
+  $('wsTitle').before(nameRow);
+  const rename = iconButton('edit', 'Rinomina il PDF da scaricare');
+  rename.id = 'wsRename';
+  const filename = document.createElement('input');
+  filename.id = 'wsFilename';
+  filename.setAttribute('aria-label', 'Nome del PDF da scaricare');
+  filename.maxLength = 100;
+  filename.autocomplete = 'off';
+  filename.hidden = true;
+  nameRow.append($('wsTitle'), rename, filename);
+  rename.onclick = () => {
+    filename.value = title().replace(/\.pdf$/i, '');
+    rename.hidden = $('wsTitle').hidden = true;
+    filename.hidden = false;
+    filename.focus();
+    filename.select();
+  };
+  filename.onblur = () => {
+    outputName = pdfFilename(filename.value) || outputName;
+    filename.hidden = true;
+    $('wsTitle').hidden = false;
+    $('wsTitle').textContent = title();
+    rename.hidden = !history.pages.length;
+  };
+  filename.onkeydown = event => {
+    if (event.isComposing || !['Enter', 'Escape'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'Escape') filename.value = '';
+    filename.blur();
+    rename.focus();
+  };
+  const duplicate = document.createElement('button');
+  duplicate.type = 'button';
+  duplicate.dataset.edit = 'duplicate';
+  duplicate.textContent = 'Duplica';
+  host.querySelector('[data-edit="remove"]').before(duplicate);
+  const exportSelection = document.createElement('button');
+  exportSelection.type = 'button';
+  exportSelection.id = 'wsExportSelection';
+  exportSelection.textContent = 'Scarica selezione';
+  $('wsCompare').after(exportSelection);
+
+  function comparisonTarget() {
+    for (const [position, current] of history.pages.entries()) {
+      if (selected.size && !selected.has(current.id)) continue;
+      const source = sources.get(current.source);
+      const rotation = source.rotations[current.index];
+      if (rotation !== current.rotation) return { position, current, previous: { ...current, rotation } };
+      const previous = source.before?.[current.index];
+      if (previous && sources.has(previous.source)) return { position, current, previous };
+    }
+    return null;
+  }
+
   function controls() {
     const locked = busy || bridge.isBusy();
     host.dataset.selected = String(selected.size > 0);
-    host.querySelectorAll('[data-edit]').forEach(button => { button.disabled = locked || !selected.size; });
+    host.querySelectorAll('[data-edit]').forEach(button => {
+      button.disabled = locked || !selected.size;
+      if (button.disabled) return;
+      const direction = { left: -1, right: 1 }[button.dataset.edit];
+      if (direction) button.disabled = !history.pages.some((page, i, pages) =>
+        selected.has(page.id) && pages[i + direction] && !selected.has(pages[i + direction].id));
+      if (button.dataset.edit === 'remove') {
+        button.disabled = selected.size === history.pages.length;
+        button.title = button.disabled ? 'Mantieni almeno una pagina nel documento.' : 'Rimuovi le pagine selezionate';
+      }
+    });
+    exportSelection.hidden = !selected.size;
+    exportSelection.disabled = locked || !selected.size;
+    rename.hidden = !history.pages.length || !filename.hidden;
+    rename.disabled = locked;
+    const allSelected = selected.size > 0 && selected.size === history.pages.length;
+    const selectLabel = $('wsSelectAll').querySelector('span') || $('wsSelectAll');
+    selectLabel.textContent = allSelected ? 'Deseleziona tutto' : 'Seleziona tutto';
     $('wsUndo').disabled = locked || !history.canUndo;
     $('wsRedo').disabled = locked || !history.canRedo;
-    for (const id of ['wsExport', 'wsContinue', 'wsSelectAll', 'wsCompare']) $(id).disabled = locked || !history.pages.length;
-    for (const id of ['wsImport', 'wsDemo', 'wsFromQueue', 'wsUseOutput', 'wsReset']) $(id).disabled = locked;
+    for (const id of ['wsExport', 'wsSelectAll']) $(id).disabled = locked || !history.pages.length;
+    const target = comparisonTarget();
+    $('wsCompare').disabled = locked || !target;
+    $('wsCompare').title = target ? `Confronta pagina ${target.position + 1}` : 'Ruota una pagina o applica una modifica per confrontarla.';
+    for (const id of ['wsImport', 'wsDemo', 'wsReset']) $(id).disabled = locked;
     $('wsFiles').disabled = locked;
     $('wsCancel').hidden = !busy;
-    $('wsSummary').textContent = `${history.pages.length} pagine · ${selected.size} selezionate`;
+    const pages = history.pages.length === 1 ? '1 pagina' : `${history.pages.length} pagine`;
+    const summary = `${pages} · ${selected.size === 1 ? '1 selezionata' : selected.size + ' selezionate'}`;
+    if ($('wsSummary').textContent !== summary) $('wsSummary').textContent = summary;
     window.dispatchEvent(new CustomEvent('pdfdelta-workspace-busy', { detail: busy }));
   }
   window.addEventListener('pdfdelta-busy', controls);
@@ -43,80 +129,170 @@ export function initWorkspace(bridge) {
     try { await action(); return true; } catch (error) { if (error.name === 'AbortError') status(error.message); else showError(error.message); return false; }
     finally { busy = false; controls(); }
   }
-  async function open(files, replace = false) {
-    return job(async () => {
-      const incoming = [...files];
-      if (!incoming.length) throw new Error('Seleziona almeno un PDF o caricalo dagli strumenti.');
-      const total = [...sources.values()].reduce((n, s) => n + s.file.size, 0) + incoming.reduce((n, f) => n + f.size, 0);
-      if (total > 200 * 1024 * 1024) throw new Error('La sessione supera 200 MB. Esporta e inizia una nuova sessione.');
-      let preparedTotal = total;
-      const staged = [], pages = replace ? [] : [...history.pages];
-      try {
-        for (const [i, original] of incoming.entries()) {
-          checkCancelled();
-          status(`Apertura documento ${i + 1} di ${incoming.length}: ${original.name}`);
-          const { file, document: doc } = await readEditableSource(original, { signal: jobAbort.signal });
-          checkCancelled();
-          preparedTotal += file.size - original.size;
-          if (preparedTotal > 200 * 1024 * 1024) throw new Error('Le copie modificabili superano 200 MB. Apri meno documenti insieme.');
-          if (pages.length + doc.getPageCount() > 1000) throw new Error('La sessione supporta fino a 1000 pagine.');
-          const task = window.pdfjsLib.getDocument({ data: await readBytes(file), owner: 'workspace' });
-          const reader = await task.promise;
-          const key = `source-${++serial}`;
-          staged.push({ key, file, doc, reader, task });
-          doc.getPages().forEach((page, index) => pages.push({ id: `${key}-${index}`, source: key, index, rotation: page.getRotation().angle }));
-        }
-        checkCancelled();
-        staged.forEach(s => sources.set(s.key, s));
-        const hadEdits = JSON.stringify(history.pages) !== baseline && history.pages.length > 0;
-        history.commit(pages); if (replace || !hadEdits) baseline = JSON.stringify(history.pages); selected.clear(); limit = 60;
-        await render();
-        status('Documento pronto. Seleziona le pagine per organizzarle.');
-      } catch (error) {
-        await Promise.allSettled(staged.filter(s => !sources.has(s.key)).map(s => s.task.destroy()));
-        throw error;
-      }
-    });
+  function open(files, replace = false, options = {}) {
+    return job(() => importFiles(files, replace, options));
   }
-  async function render() {
-    const epoch = ++generation;
-    renderTasks.forEach(task => task.cancel()); renderTasks = [];
+  async function importFiles(files, replace, { compare = false } = {}) {
+    const incoming = [...files];
+    if (!incoming.length) throw new Error('Seleziona almeno un PDF o caricalo dagli strumenti.');
+    const total = [...sources.values()].reduce((n, s) => n + s.file.size, 0) + incoming.reduce((n, f) => n + f.size, 0);
+    if (total > 200 * 1024 * 1024) throw new Error('La sessione supera 200 MB. Esporta e inizia una nuova sessione.');
+    let preparedTotal = total;
+    const staged = [], pages = replace ? [] : [...history.pages];
+    try {
+      for (const [i, original] of incoming.entries()) {
+        checkCancelled();
+        status(`Apertura documento ${i + 1} di ${incoming.length}: ${original.name}`);
+        const { file, document: doc } = await readEditableSource(original, { signal: jobAbort.signal });
+        checkCancelled();
+        preparedTotal += file.size - original.size;
+        if (preparedTotal > 200 * 1024 * 1024) throw new Error('Le copie modificabili superano 200 MB. Apri meno documenti insieme.');
+        if (pages.length + doc.getPageCount() > limits.pages) throw new Error('La sessione supporta fino a 1000 pagine.');
+        const rotations = doc.getPages().map(page => page.getRotation().angle);
+        const task = window.pdfjsLib.getDocument({ data: await readBytes(file), owner: 'workspace' });
+        const reader = await task.promise;
+        const key = `source-${++serial}`;
+        const before = compare && replace && incoming.length === 1 && history.pages.length === rotations.length
+          ? history.pages : null;
+        staged.push({ key, file, doc, reader, task, rotations, before });
+        rotations.forEach((rotation, index) => pages.push({ id: `${key}-${index}`, source: key, index, rotation }));
+      }
+      checkCancelled();
+      staged.forEach(s => sources.set(s.key, s));
+      const hadEdits = JSON.stringify(history.pages) !== baseline && history.pages.length > 0;
+      history.commit(pages);
+      if (replace || !hadEdits) baseline = JSON.stringify(history.pages);
+      selected.clear();
+      selectedAnchor = null;
+      limit = 60;
+      render();
+      status('Documento pronto. Seleziona le pagine per organizzarle.');
+    } catch (error) {
+      await Promise.allSettled(staged.filter(s => !sources.has(s.key)).map(s => s.task.destroy()));
+      throw error;
+    }
+  }
+  async function retainFiles(files) {
+    const active = getFiles();
+    if (busy || bridge.isBusy() || !files.length || !files.every(file => active.includes(file))) return false;
+    const keep = new Set(files);
+    history.commit(history.pages.filter(page => keep.has(sources.get(page.source).file)));
+    selected.clear();
+    selectedAnchor = null;
+    render();
+    status('File rimosso. Puoi annullare la modifica.');
+    return true;
+  }
+  // Keep the grid responsive even when a session contains hundreds of pages.
+  // Offscreen cards keep their accessible names but release their pixel buffers.
+  let observer;
+  function stopThumbnails() {
+    generation++;
+    observer?.disconnect();
+    renderTasks.forEach(task => task.cancel());
+    renderTasks.clear();
+  }
+  function render() {
+    stopThumbnails();
+    const epoch = generation;
     const retained = history.sourceIds;
     const obsolete = [...sources.entries()].filter(([id]) => !retained.has(id));
     obsolete.forEach(([id]) => sources.delete(id));
-    await Promise.allSettled(obsolete.map(([, source]) => source.task.destroy()));
-    if (epoch !== generation) return;
+    void Promise.allSettled(obsolete.map(([, source]) => source.task.destroy()));
     const grid = $('wsPages');
+    const cache = new Map();
+    for (const card of grid.querySelectorAll('[data-page]')) {
+      const canvas = card.querySelector('canvas');
+      if (!card.hasAttribute('data-loading')) cache.set(card.dataset.page, canvas);
+    }
     grid.replaceChildren();
     $('wsEmpty').hidden = history.pages.length > 0;
     $('wsTitle').textContent = title();
-    $('wsMore').hidden = history.pages.length <= limit;
-    controls();
-    for (const [position, item] of history.pages.slice(0, limit).entries()) {
+    const more = Math.min(history.pages.length - limit, 60);
+    $('wsMore').hidden = more <= 0;
+    if (more > 0) $('wsMore').textContent = more === 1 ? 'Mostra l’ultima pagina' : `Mostra altre ${more} pagine`;
+    if (!busy) controls();
+    const queue = new Set();
+    const nearby = new Set();
+    let drawing = false;
+    async function paint() {
+      if (drawing) return;
+      drawing = true;
+      while (queue.size && epoch === generation) {
+        const card = queue.values().next().value;
+        queue.delete(card);
+        const item = history.pages[Number(card.dataset.position)];
+        const canvas = card.querySelector('canvas');
+        try {
+          const page = await sources.get(item.source).reader.getPage(item.index + 1);
+          if (epoch !== generation || !nearby.has(card) || !card.hasAttribute('data-loading')) continue;
+          const viewport = viewportFor(page, 440, item.rotation);
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          const task = page.render({ canvasContext: canvas.getContext('2d'), viewport });
+          renderTasks.add(task);
+          try { await task.promise; } finally { renderTasks.delete(task); }
+          if (epoch === generation && nearby.has(card)) delete card.dataset.loading;
+          else canvas.width = canvas.height = 0;
+        } catch (error) {
+          if (epoch !== generation || error.name === 'RenderingCancelledException') continue;
+          card.title = 'Anteprima non disponibile. Riprova con il pulsante di ingrandimento.';
+          status(card.title);
+        }
+      }
+      drawing = false;
+    }
+    observer = new IntersectionObserver(entries => {
       if (epoch !== generation) return;
+      for (const { target: card, isIntersecting } of entries) {
+        if (isIntersecting) {
+          nearby.add(card);
+          if (card.hasAttribute('data-loading')) queue.add(card);
+        } else {
+          nearby.delete(card);
+          queue.delete(card);
+          if (history.pages.length > 60 && !card.hasAttribute('data-loading')) {
+            const canvas = card.querySelector('canvas');
+            canvas.width = canvas.height = 0;
+            card.dataset.loading = '';
+          }
+        }
+      }
+      void paint();
+    }, { rootMargin: '600px 0px' });
+    for (const [position, item] of history.pages.slice(0, limit).entries()) {
       const source = sources.get(item.source);
+      const cell = document.createElement('div');
+      cell.className = 'page-cell';
       const card = document.createElement('button');
       card.type = 'button'; card.className = 'page-tile'; card.dataset.page = item.id;
+      card.dataset.position = position;
       card.draggable = true;
       card.setAttribute('aria-pressed', String(selected.has(item.id)));
       card.setAttribute('aria-label', `Pagina ${position + 1}, ${source.file.name}, originale ${item.index + 1}`);
-      const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
+      card.title = 'Seleziona pagina · Maiusc per un intervallo · Invio per l’anteprima';
+      const reused = cache.get(item.id);
+      const canvas = reused || document.createElement('canvas');
+      cache.delete(item.id);
+      if (!reused || Number(canvas.dataset.rotation) !== item.rotation) {
+        canvas.width = canvas.height = 0;
+        canvas.dataset.rotation = item.rotation;
+        card.dataset.loading = '';
+      }
+      canvas.setAttribute('aria-hidden', 'true');
       const caption = document.createElement('span'); caption.className = 'page-caption';
       caption.textContent = `${position + 1}`;
       const label = document.createElement('small'); label.textContent = source.file.name;
-      card.append(canvas, caption, label); grid.append(card);
-      try {
-        const page = await source.reader.getPage(item.index + 1);
-        if (epoch !== generation) return;
-        const viewport = viewportFor(page, 440, item.rotation);
-        canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
-        const task = page.render({ canvasContext: canvas.getContext('2d'), viewport });
-        renderTasks.push(task);
-        await task.promise;
-      } catch (error) {
-        if (error.name !== 'RenderingCancelledException') { label.textContent = 'Anteprima non disponibile'; status(error.message); }
-      }
+      const expand = iconButton('expand', `Ingrandisci pagina ${position + 1}`);
+      expand.className = 'page-expand';
+      expand.setAttribute('aria-haspopup', 'dialog');
+      expand.onclick = () => openReader(position, expand);
+      card.append(canvas, caption, label);
+      cell.append(card, expand);
+      grid.append(cell);
+      observer.observe(card);
     }
+    cache.forEach(canvas => { canvas.width = canvas.height = 0; });
   }
   async function compose(pages = history.pages, filename = 'pdfdelta-workspace.pdf') {
     checkCancelled();
@@ -139,14 +315,7 @@ export function initWorkspace(bridge) {
     checkCancelled();
     return new File([bytes], filename, { type: 'application/pdf' });
   }
-  $('wsFiles').addEventListener('change', event => { void open(event.target.files); event.target.value = ''; });
-  host.addEventListener('dragover', event => { if ([...event.dataTransfer.types].includes('Files')) event.preventDefault(); });
-  host.addEventListener('drop', event => {
-    if (!event.dataTransfer.files.length) return;
-    event.preventDefault(); void open(event.dataTransfer.files);
-  });
   $('wsImport').onclick = () => $('wsFiles').click();
-  $('wsFromQueue').onclick = () => void open(bridge.getFiles());
   $('wsCancel').onclick = () => { cancel = true; jobAbort?.abort(); status('Annullamento in corso…'); };
   $('wsErrorRetry').onclick = () => $('wsFiles').click();
   function restoreHistory(redo = false) {
@@ -154,15 +323,15 @@ export function initWorkspace(bridge) {
     if (redo ? !history.canRedo : !history.canUndo) return;
     if (redo) history.redo(); else history.undo();
     selected.clear();
-    window.dispatchEvent(new CustomEvent('pdfdelta-history', {
-      detail: [...new Set(history.pages.map(page => sources.get(page.source).file))],
-    }));
-    void render();
+    selectedAnchor = null;
+    publishFiles();
+    render();
     status(redo ? 'Modifica ripristinata.' : 'Modifica annullata.');
   }
   $('wsUndo').onclick = () => restoreHistory();
   $('wsRedo').onclick = () => restoreHistory(true);
   $('wsSelectAll').onclick = () => {
+    selectedAnchor = null;
     if (selected.size === history.pages.length) selected.clear();
     else history.pages.forEach(p => selected.add(p.id));
     updateSelection();
@@ -175,89 +344,144 @@ export function initWorkspace(bridge) {
     const card = event.target.closest('[data-page]');
     if (!card || busy || bridge.isBusy()) return;
     const id = card.dataset.page;
-    selected.has(id) ? selected.delete(id) : selected.add(id);
+    const anchor = history.pages.findIndex(page => page.id === selectedAnchor);
+    if (event.shiftKey && anchor >= 0) {
+      const position = Number(card.dataset.position);
+      if (!event.ctrlKey && !event.metaKey) selected.clear();
+      for (let i = Math.min(position, anchor); i <= Math.max(position, anchor); i++) selected.add(history.pages[i].id);
+    } else {
+      selected.has(id) ? selected.delete(id) : selected.add(id);
+      selectedAnchor = selected.has(id) ? id : null;
+    }
     updateSelection();
   };
+  function afterEdit(previousFiles, message) {
+    const files = getFiles();
+    if (files.length !== previousFiles.length || files.some((file, i) => file !== previousFiles[i])) publishFiles();
+    const first = history.pages.findIndex(page => selected.has(page.id));
+    if (first >= limit) limit = 60 * Math.ceil((first + 1) / 60);
+    render();
+    status(message);
+  }
   host.querySelectorAll('[data-edit]').forEach(button => button.onclick = () => {
-    if (busy || bridge.isBusy()) return;
+    if (busy || bridge.isBusy() || !selected.size) return;
     try {
+      const previousFiles = getFiles();
+      let message = 'Modifica applicata. Puoi annullarla.';
       const action = button.dataset.edit;
       if (action === 'rotate') history.rotate(selected);
-      if (action === 'remove') { history.remove(selected); selected.clear(); }
+      if (action === 'remove') { history.remove(selected); selected.clear(); selectedAnchor = null; }
+      if (action === 'duplicate') {
+        const copies = history.duplicate(selected, limits.pages);
+        selected.clear();
+        copies.forEach(id => selected.add(id));
+        selectedAnchor = copies.values().next().value;
+        message = copies.size === 1 ? 'Pagina duplicata. La copia è selezionata.' : 'Pagine duplicate. Le copie sono selezionate.';
+      }
       if (action === 'left') history.move(selected, -1);
       if (action === 'right') history.move(selected, 1);
-      void render(); status('Modifica applicata. Puoi annullarla.');
+      afterEdit(previousFiles, message);
     } catch (error) { status(error.message); }
   });
-  let dragged;
-  $('wsPages').ondragstart = event => { if (busy) { event.preventDefault(); return; } dragged = event.target.closest('[data-page]')?.dataset.page; event.dataTransfer.setData('text/plain', dragged || ''); };
-  $('wsPages').ondragover = event => { if (dragged) event.preventDefault(); };
+  let dragged, marker;
+  function clearMarker() {
+    if (marker) delete marker.dataset.drop;
+    marker = null;
+  }
+  $('wsPages').ondragstart = event => {
+    if (busy || bridge.isBusy()) { event.preventDefault(); return; }
+    dragged = event.target.closest('[data-page]')?.dataset.page;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', dragged || '');
+  };
+  $('wsPages').ondragover = event => {
+    if (!dragged) return;
+    event.preventDefault();
+    clearMarker();
+    const cell = event.target.closest('.page-cell');
+    if (!cell || cell.querySelector('[data-page]').dataset.page === dragged) return;
+    const rect = cell.getBoundingClientRect();
+    marker = cell;
+    marker.dataset.drop = event.clientX > rect.left + rect.width / 2 ? 'after' : 'before';
+  };
+  $('wsPages').ondragleave = event => {
+    if (!$('wsPages').contains(event.relatedTarget)) clearMarker();
+  };
   $('wsPages').ondrop = event => {
     if (!dragged || busy || bridge.isBusy()) return;
-    event.preventDefault(); history.moveTo(dragged, event.target.closest('[data-page]')?.dataset.page); dragged = null; void render();
+    event.preventDefault();
+    if (marker) {
+      const previousFiles = getFiles();
+      history.moveTo(dragged, marker.querySelector('[data-page]').dataset.page, marker.dataset.drop === 'after');
+      afterEdit(previousFiles, 'Pagina spostata. Puoi annullare la modifica.');
+    }
+    dragged = null;
+    clearMarker();
   };
-  $('wsPages').ondragend = () => { dragged = null; };
-  $('wsExport').onclick = () => void job(async () => { const file = await compose(); checkCancelled(); bridge.download(file, file.name); status('PDF esportato. Le modifiche restano disponibili.'); });
-  $('wsContinue').onclick = () => void job(async () => {
-    bridge.useFile(await compose());
-    document.querySelector('#workspace').scrollIntoView({ behavior: 'smooth' });
-    status('Documento pronto negli strumenti. Il prossimo PDF prodotto potrà tornare qui.');
-  });
-  window.addEventListener('pdfdelta-output', event => {
-    if (!/\.pdf$/i.test(event.detail.filename)) return;
-    lastOutput = new File([event.detail.blob], event.detail.filename, { type: 'application/pdf' });
-    $('wsUseOutput').hidden = false;
-  });
-  $('wsUseOutput').onclick = () => void open([lastOutput], true);
-  $('wsMore').onclick = () => { limit += 60; void render(); };
-  $('wsReset').onclick = () => job(async () => {
-    ++generation; renderTasks.forEach(task => task.cancel());
+  $('wsPages').ondragend = () => { dragged = null; clearMarker(); };
+  function download(selectionOnly) {
+    if (busy || bridge.isBusy() || !history.pages.length || (selectionOnly && !selected.size)) return;
+    const pages = selectionOnly ? history.pages.filter(page => selected.has(page.id)) : history.pages;
+    const name = pdfFilename(title()) || 'documento.pdf';
+    const filename = selectionOnly ? name.replace(/\.pdf$/i, '-selezione.pdf') : name;
+    void job(async () => {
+      const file = await compose(pages);
+      checkCancelled();
+      bridge.download(file, filename);
+      status(selectionOnly ? 'Selezione scaricata. Il documento è rimasto intatto.' : 'PDF esportato. Le modifiche restano disponibili.');
+    });
+  }
+  $('wsExport').onclick = () => download(false);
+  exportSelection.onclick = () => download(true);
+  $('wsMore').onclick = () => { limit += 60; render(); };
+  const clear = () => job(async () => {
+    stopThumbnails();
     await Promise.allSettled([...sources.values()].map(s => s.task.destroy()));
     sources.clear(); history.entries = [[]]; history.cursor = 0; selected.clear();
-    lastOutput = null; $('wsUseOutput').hidden = true;
-    await render(); status('Sessione svuotata. Aggiungi un PDF per iniziare.');
+    selectedAnchor = null;
+    baseline = '';
+    outputName = '';
+    filename.value = '';
+    render(); status('Sessione svuotata. Aggiungi un PDF per iniziare.');
   });
-  $('wsDemo').onclick = () => void job(async () => {
-    const doc = await window.PDFLib.PDFDocument.create();
-    const font = await doc.embedFont(window.PDFLib.StandardFonts.Helvetica);
-    for (const [index, label] of ['Proposta di progetto', 'Obiettivi e attivita', 'Tempi e consegne'].entries()) {
-      const page = doc.addPage([595, 842]);
-      page.drawRectangle({ x: 0, y: 750, width: 595, height: 92, color: window.PDFLib.rgb(.12, .25, .36) });
-      page.drawText('DELTA / STUDIO', { x: 45, y: 788, size: 22, font, color: window.PDFLib.rgb(1, 1, 1) });
-      page.drawText(label, { x: 45, y: 680, size: 26, font });
-      page.drawText('Documento dimostrativo. Nessun dato personale.', { x: 45, y: 640, size: 12, font });
-      for (let line = 0; line < 8; line++) page.drawRectangle({ x: 45, y: 560 - line * 32, width: line % 3 === 0 ? 340 : 500, height: 8, color: window.PDFLib.rgb(.85, .88, .9) });
-      page.drawText(`${index + 1}`, { x: 500, y: 40, size: 14, font });
-    }
-    const file = new File([await doc.save()], 'Proposta-studio.pdf', { type: 'application/pdf' });
-    busy = false;
-    if (await open([file])) window.dispatchEvent(new CustomEvent('pdfdelta-demo', { detail: file }));
-  });
-  $('wsCompare').onclick = () => void job(async () => {
-    const item = history.pages.find(p => selected.has(p.id)) || history.pages[0];
-    if (!item) return;
-    const dialog = $('wsPreview');
-    dialog.showModal();
-    const page = await sources.get(item.source).reader.getPage(item.index + 1);
-    for (const [id, rotation] of [['wsOriginal', page.rotate], ['wsCurrent', item.rotation]]) {
-      const canvas = $(id); const viewport = viewportFor(page, 540, rotation);
-      canvas.width = viewport.width; canvas.height = viewport.height;
-      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-    }
-  });
-  $('wsClosePreview').onclick = () => $('wsPreview').close();
+  $('wsReset').onclick = clear;
+  $('wsDemo').onclick = async () => {
+    let file;
+    const success = await job(async () => {
+      file = await createDemo();
+      await importFiles([file], true);
+    });
+    if (success) window.dispatchEvent(new CustomEvent('pdfdelta-demo', { detail: file }));
+  };
+  $('wsCompare').onclick = () => {
+    const target = comparisonTarget();
+    if (target) void compare(target);
+  };
   host.addEventListener('keydown', event => {
-    if (busy || /INPUT|SELECT|TEXTAREA/.test(event.target.tagName)) return;
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-      event.preventDefault(); restoreHistory(event.shiftKey);
+    if (busy || bridge.isBusy() || event.target.closest('dialog,#editor') || event.target.isContentEditable || /INPUT|SELECT|TEXTAREA/.test(event.target.tagName)) return;
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && ['z', 'y'].includes(key)) {
+      event.preventDefault(); restoreHistory(key === 'y' || event.shiftKey);
+    } else if (key === 'enter' && event.target.matches('[data-page]')) {
+      event.preventDefault();
+      openReader(Number(event.target.dataset.position), event.target);
+    } else if (key === 'escape' && selected.size) {
+      selected.clear();
+      selectedAnchor = null;
+      updateSelection();
+    } else if ((event.ctrlKey || event.metaKey) && key === 'a' && event.target.closest('.ws-page-bar,#wsPages')) {
+      event.preventDefault();
+      history.pages.forEach(page => selected.add(page.id));
+      updateSelection();
     }
   });
-  void render();
+  render();
   return {
     isBusy: () => busy,
     open,
-    clear: () => $('wsReset').onclick(),
-    getFiles: () => [...new Set(history.pages.map(p => sources.get(p.source).file))],
+    clear,
+    retainFiles,
+    getFiles,
     hasEdits: () => JSON.stringify(history.pages) !== baseline,
     async materialize() { if (busy) throw new Error('Attendi il caricamento del documento.'); cancel = false; return compose(); },
     async materializeFiles() {

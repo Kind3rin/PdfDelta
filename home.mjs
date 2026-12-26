@@ -1,52 +1,129 @@
 import { tools } from './tool-catalog.mjs';
+import { icon, toolIcon } from './icons.mjs';
 
-export function createHome({ onTool, onUpload, onDemo, onResume }) {
-  const home = document.createElement('section'); home.id = 'toolHome'; home.setAttribute('aria-labelledby', 'homeTitle');
-  home.innerHTML = `<div class="home-hero"><div class="home-promise"><span></span> I tuoi file restano tuoi</div><h1 id="homeTitle">I tuoi PDF.<br>Tutto più semplice.</h1><p>Unisci, dividi, converti e firma.<br>Scegli cosa vuoi fare, al resto pensiamo qui.</p><div class="home-hero-actions"><button id="homeUpload" type="button">Apri un documento</button><button id="homeDemo" type="button">Prova con un esempio</button></div></div><div class="home-catalog-head"><h2>Cosa vuoi fare oggi?</h2><label class="home-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="homeSearch" type="search" placeholder="Cerca uno strumento" aria-label="Cerca uno strumento PDF"></label></div><div class="home-filters" role="group" aria-label="Categorie strumenti"></div><div class="home-grid"></div><p id="homeNoResults" hidden>Nessuno strumento trovato. Prova “firma”, “JPG” o “pagine”.</p><div class="home-bottom"><div><strong>Il tuo documento, sul tuo dispositivo.</strong><p>Account facoltativo. Nessun upload dei PDF. Puoi continuare a lavorare anche offline dopo la prima apertura.</p></div><button type="button" id="homeResume" hidden>Riprendi il documento</button></div>`;
-  const popular = ['merge','split','compress-scan','edit-pdf','pdf-to-jpg','images-to-pdf','pdf-to-word','extract-pages','rotate','page-numbers','watermark','clean-metadata'];
-  const scene=document.createElement('div'); scene.className='home-paper-scene'; scene.setAttribute('aria-hidden','true');
-  scene.innerHTML='<div class="home-paper back"></div><div class="home-paper front"><span>PdfDelta</span><strong>Fatto, in pochi clic.</strong><i></i><i></i><i></i><svg viewBox="0 0 180 55" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 40C35-10 50 0 30 40S20 0 62 27s15-3 34-9 6 33 30 3 5 20 43 8"/></svg><b>Il tuo prossimo PDF</b></div><div class="home-paper-check">✓</div>';
-  home.querySelector('.home-hero').append(scene);
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  scene.onpointermove=event=>{ if(motion.matches || event.pointerType==='touch') return; const r=scene.getBoundingClientRect(); scene.querySelector('.front').style.transform=`rotateY(${(event.clientX-r.x-r.width/2)/24}deg) rotateX(${-(event.clientY-r.y-r.height/2)/24}deg) rotate(-5deg)`; };
-  scene.onpointerleave=()=>{scene.querySelector('.front').style.transform='';};
-  const custom = {
-    merge:['Unisci PDF','Metti insieme più documenti, nell’ordine che vuoi.'], split:['Dividi PDF','Ottieni un PDF separato per ogni pagina.'],
-    'edit-pdf':['Compila e firma','Aggiungi testo e crea una firma da usare dove vuoi.'], 'compress-scan':['Comprimi scansioni','Riduci il peso dei PDF che contengono pagine scansionate.'],
-    'pdf-to-jpg':['PDF in JPG','Trasforma le pagine del PDF in immagini.'], 'images-to-pdf':['Immagini in PDF','Raccogli foto e immagini in un unico documento.'],
-    'pdf-to-word':['PDF in Word','Estrai il testo in un file Word modificabile.'], 'rotate':['Ruota PDF','Rimetti le pagine nel verso giusto.'],
-    'clean-metadata':['Pulisci metadati','Rimuovi autore, titolo e informazioni nascoste del file.']
-  };
-  const paths = {
-    merge:'M8 3v6H3m13-6v6h5M3 3l7 7m11-7-7 7M5 14v7h14v-7', split:'M9 3H3v6m18 0V3h-6M3 3l7 7m11-7-7 7M5 14v7h14v-7',
-    'edit-pdf':'m15 4 5 5M4 20l5-1L20 8a2 2 0 0 0-5-5L4 14z',
-    'compress-scan':'M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5',
-    'pdf-to-jpg':'M3 3h18v18H3zM3 16l5-5 4 4 3-3 6 6M7 7h2',
-    'images-to-pdf':'M5 3h10l4 4v14H5zM14 3v6h5M8 15h8m-4-4v8',
-    rotate:'M20 8a8 8 0 1 0 0 8M20 3v6h-6',
-    'clean-metadata':'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6'
-  };
-  const active = tools.filter(tool=>tool.status==='attivo');
+const active = tools.filter(tool => ['attivo', 'parziale'].includes(tool.status));
+const popular = [
+  'merge', 'split', 'compress-scan', 'edit-pdf', 'pdf-to-jpg', 'images-to-pdf',
+  'pdf-to-word', 'extract-pages', 'rotate', 'page-numbers', 'watermark', 'clean-metadata',
+].map(id => active.find(tool => tool.id === id));
+const labels = {
+  merge: ['Unisci PDF', 'Combina più file in un unico PDF.'],
+  split: ['Dividi PDF', 'Separa un PDF in singole pagine.'],
+  'compress-scan': ['Comprimi PDF', 'Riduci le dimensioni del tuo PDF.'],
+  'edit-pdf': ['Compila e firma', 'Aggiungi testo, disegni e firme.'],
+  'pdf-to-jpg': ['PDF in JPG', 'Trasforma le pagine in immagini JPG.'],
+  'images-to-pdf': ['Immagini in PDF', 'Riunisci foto JPG e PNG in un PDF.'],
+  'pdf-to-word': ['PDF in Word', 'Esporta il testo in un file DOCX.'],
+  'extract-pages': ['Estrai pagine', 'Salva solo le pagine che ti servono.'],
+  rotate: ['Ruota PDF', 'Cambia l’orientamento delle pagine.'],
+  'page-numbers': ['Numera pagine', 'Aggiungi i numeri alle pagine.'],
+  watermark: ['Filigrana', 'Inserisci un testo in sovrimpressione.'],
+  'clean-metadata': ['Pulisci metadati', 'Rimuovi autore, titolo e altri dettagli.'],
+};
+const normalize = text => text.toLocaleLowerCase('it').normalize('NFD').replace(/\p{M}/gu, '');
+
+export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
+  const home = document.createElement('section');
+  home.id = 'toolHome';
+  home.setAttribute('aria-labelledby', 'homeTitle');
+  home.innerHTML = `
+    <div class="home-hero">
+      <div class="hero-copy">
+        <h1 id="homeTitle">Il tuo spazio <em>PDF.</em></h1>
+        <p>Unisci, dividi, comprimi e firma i tuoi documenti. <br>Gratis, direttamente nel tuo browser.</p>
+        <div class="hero-actions">
+          <button id="homeUpload" class="button primary">${icon('upload')}Apri un documento</button>
+          <button id="homeDemo" class="button demo">${icon('play')}Prova con un esempio</button>
+          <button id="homeResume" class="button demo" hidden>Riprendi il documento ${icon('next')}</button>
+        </div>
+      </div>
+      <img class="paper-art" src="paper.svg" alt="" draggable="false">
+    </div>
+    <div id="catalogo">
+      <div class="home-catalog-head">
+        <h2>Strumenti PDF</h2>
+        <label class="home-search">${icon('search')}
+          <input id="homeSearch" type="search" placeholder="Cerca tra ${active.length} strumenti" aria-label="Cerca uno strumento PDF" autocomplete="off" aria-keyshortcuts="/">
+          <kbd>/</kbd>
+        </label>
+      </div>
+      <div class="home-filters" role="group" aria-label="Categorie strumenti"></div>
+      <span class="sr-only" id="homeCount" role="status"></span>
+      <div class="home-grid"></div>
+      <div id="homeNoResults" hidden><h3></h3><p></p><button class="button">Mostra tutti gli strumenti</button></div>
+      <button id="seeAll" class="button">Tutti i ${active.length} strumenti ${icon('next')}</button>
+    </div>`;
+  const $ = sel => home.querySelector(sel);
+  const filters = $('.home-filters'), search = $('#homeSearch'), grid = $('.home-grid');
   let category = 'Popolari';
-  const categories = ['Popolari','Tutti','Organizza','Converti','Modifica','Ottimizza','Privacy','Analisi'];
-  const filters = home.querySelector('.home-filters');
-  for (const name of categories) { const button=document.createElement('button'); button.type='button'; button.textContent=name; button.onclick=()=>{category=name; render();}; filters.append(button); }
-  function render() {
-    const query=home.querySelector('input').value.trim().toLocaleLowerCase('it');
-    filters.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.textContent===category)));
-    const list=(category==='Popolari' && !query ? popular.map(id=>active.find(tool=>tool.id===id)).filter(Boolean) : active).filter(tool=>(category==='Popolari'||category==='Tutti'||tool.category===category)&&(!query||[tool.name,tool.description,custom[tool.id]?.[0]].join(' ').toLocaleLowerCase('it').includes(query)));
-    const grid=home.querySelector('.home-grid'); grid.replaceChildren();
-    for(const tool of list) {
-      const card=document.createElement('button'); card.type='button'; card.className='home-tool'; card.dataset.homeTool=tool.id; card.dataset.category=tool.category;
-      const art=document.createElement('span'); art.className='home-tool-icon';
-      art.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[tool.id]||'M5 3h10l4 4v14H5zM14 3v6h5M8 13h8m-8 4h6'}"/></svg>`;
-      const title=document.createElement('h3'); title.textContent=custom[tool.id]?.[0]||tool.name;
-      const description=document.createElement('p'); description.textContent=custom[tool.id]?.[1]||tool.description;
-      card.append(art,title,description); card.onclick=()=>onTool({...tool,name:title.textContent,description:description.textContent}); grid.append(card);
-    }
-    home.querySelector('#homeNoResults').hidden=list.length>0;
+  const categories = ['Popolari', 'Tutti', 'Organizza', 'Converti', 'Modifica', 'Ottimizza', 'Privacy', 'Analisi', 'Preferiti'];
+  for (const name of categories) {
+    const button = document.createElement('button');
+    button.dataset.group = name;
+    button.innerHTML = (name === 'Preferiti' ? icon('star') : '') + name;
+    button.onclick = () => selectGroup(name);
+    filters.append(button);
   }
-  home.querySelector('input').oninput=render;
-  home.querySelector('#homeUpload').onclick=onUpload; home.querySelector('#homeDemo').onclick=onDemo; home.querySelector('#homeResume').onclick=onResume;
-  render(); return home;
+
+  function selectGroup(name, scroll = false) {
+    category = name;
+    search.value = '';
+    render();
+    if (scroll) $('#catalogo').scrollIntoView({ block: 'start' });
+  }
+  function render() {
+    const favorites = bridge.getPreferences().favorites;
+    const query = normalize(search.value.trim());
+    const list = (category === 'Popolari' && !query ? popular : active).filter(tool => {
+      if (category === 'Preferiti' && !favorites.includes(tool.id)) return false;
+      if (category !== 'Preferiti' && category !== 'Tutti' && category !== 'Popolari' && category !== tool.category) return false;
+      const keywords = normalize([tool.name, tool.description, tool.category, ...labels[tool.id] || []].join(' '));
+      return !query || query.split(/\s+/).every(word => keywords.includes(word));
+    });
+    for (const button of filters.children) button.setAttribute('aria-pressed', String(button.dataset.group === category));
+    grid.replaceChildren();
+    for (const tool of list) {
+      const [name, description] = labels[tool.id] || [tool.name, tool.description];
+      const card = document.createElement('article');
+      const saved = favorites.includes(tool.id);
+      card.className = 'home-card';
+      card.innerHTML = `
+        <button class="home-tool" data-home-tool="${tool.id}">
+          ${toolIcon(tool)}<strong>${name}</strong><span>${description}</span>
+        </button>
+        <button class="save-tool" data-save="${tool.id}" aria-pressed="${saved}"
+          aria-label="${saved ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'} · ${name}">${icon('star')}</button>`;
+      card.firstElementChild.onclick = () => onTool({ ...tool, name, description });
+      card.lastElementChild.onclick = () => {
+        bridge.toggleFavorite(tool.id);
+        (grid.querySelector(`[data-save="${tool.id}"]`) || filters.querySelector('[aria-pressed="true"]')).focus({ preventScroll: true });
+      };
+      grid.append(card);
+    }
+    const emptyFavorites = !query && category === 'Preferiti';
+    $('#homeCount').textContent = list.length + ' strumenti';
+    $('#homeNoResults').hidden = list.length > 0;
+    $('#homeNoResults h3').textContent = emptyFavorites ? 'I tuoi preferiti' : 'Nessuno strumento trovato';
+    $('#homeNoResults p').textContent = emptyFavorites ? 'Usa la stella su uno strumento per ritrovarlo qui.' : 'Prova con “firma”, “JPG” o “pagine”.';
+    $('#seeAll').hidden = category !== 'Popolari' || Boolean(query);
+  }
+  search.oninput = () => {
+    if (search.value.trim()) category = 'Tutti';
+    else category = 'Popolari';
+    render();
+  };
+  $('#homeUpload').onclick = onUpload;
+  $('#homeDemo').onclick = onDemo;
+  $('#homeResume').onclick = onResume;
+  $('#homeNoResults button').onclick = $('#seeAll').onclick = () => selectGroup('Tutti', true);
+  window.addEventListener('pdfdelta-favorites', render);
+  document.addEventListener('keydown', event => {
+    if (home.hidden || event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey ||
+        document.querySelector('dialog[open]') || event.target.matches('input, textarea, select')) return;
+    event.preventDefault();
+    search.focus();
+    search.select();
+  });
+  render();
+  return { home, selectGroup };
 }

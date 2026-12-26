@@ -1,3 +1,4 @@
+import { icon } from './icons.mjs';
 import { accountConfig } from './account-config.mjs';
 import { createPreferenceSync, createPreferenceJournal } from './account-preferences.mjs';
 import { tools } from './tool-catalog.mjs';
@@ -7,9 +8,11 @@ export async function initAccount(bridge, config = accountConfig) {
   const { createClient } = await import('./vendor/account-client.mjs');
   const client = createClient(config.url, config.key, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   const open = document.createElement('button'); open.type = 'button'; open.className = 'account-open'; open.textContent = 'Accedi';
-  document.querySelector('.header-actions').prepend(open);
+  document.querySelector('.header-actions').append(open);
+  const label = text => { open.innerHTML = icon('user') + '<span>' + text + '</span>'; open.setAttribute('aria-label', text); };
+  label('Accedi');
   const dialog = document.createElement('dialog'); dialog.className = 'account-dialog'; dialog.setAttribute('aria-labelledby', 'accountTitle');
-  dialog.innerHTML = '<button type="button" class="account-close" aria-label="Chiudi account">×</button><h2 id="accountTitle">Il tuo PdfDelta</h2><p>Ritrova tema e strumenti preferiti su ogni dispositivo. I tuoi PDF e le tue firme restano qui.</p><p class="account-identity"></p><button type="button" class="account-login">Continua con Google</button><button type="button" class="account-retry" hidden>Riprova sincronizzazione</button><button type="button" class="account-logout" hidden>Esci dall’account</button><p class="account-status" role="status"></p><small>Puoi usare tutti gli strumenti anche senza account. <a href="privacy.html">Privacy</a></small>';
+  dialog.innerHTML = '<button type="button" class="account-close" aria-label="Chiudi account">×</button><h2 id="accountTitle">Il tuo PdfDelta</h2><p>Ritrova tema e strumenti preferiti su ogni dispositivo. I tuoi PDF e le tue firme restano qui.</p><p class="account-identity"></p><button type="button" class="account-login">Continua con Google</button><button type="button" class="account-retry" hidden>Riprova sincronizzazione</button><button type="button" class="account-logout" hidden>Esci dall’account</button><p class="account-status" role="status"></p><small>Puoi usare tutti gli strumenti anche senza account. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></small>';
   document.body.append(dialog);
   const status = text => { dialog.querySelector('.account-status').textContent = text; };
   const sync = createPreferenceSync(client, new Set(tools.map(tool => tool.id)), status, createPreferenceJournal(localStorage));
@@ -30,7 +33,7 @@ export async function initAccount(bridge, config = accountConfig) {
     }
     if (user) bridge.applyPreferences(guest);
     user = next;
-    open.textContent = user ? 'Account' : 'Accedi';
+    label(user ? 'Account' : 'Accedi');
     dialog.querySelector('.account-identity').textContent = user?.email || '';
     dialog.querySelector('.account-login').hidden = !!user;
     dialog.querySelector('.account-logout').hidden = !user;

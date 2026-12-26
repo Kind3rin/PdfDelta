@@ -175,14 +175,18 @@ export const tools = [
   },
   {
     id: "compress-scan",
-    name: "Comprimi scansione",
+    name: "Comprimi PDF",
     category: "Ottimizza",
     badge: "Attivo",
     icon: "J",
     status: "attivo",
     accepts: ["pdf"],
-    description: "Ricrea PDF scansionati in JPEG locale. Ideale per allegati immagine.",
+    description: "Riduci il peso delle immagini mantenendo il testo selezionabile.",
     options: [
+      {
+        id: "method", type: "select", label: "Metodo", value: "auto",
+        choices: [["auto", "Automatico"], ["raster", "Scansione in JPEG"]],
+      },
       {
         id: "quality",
         label: "Compressione",
@@ -1149,7 +1153,7 @@ export const tools = [
   },
   {
     id: "audit",
-    name: "Audit accessibilità",
+    name: "Accessibilità di base",
     category: "Analisi",
     badge: "Parziale",
     icon: "A",

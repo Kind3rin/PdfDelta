@@ -1,12 +1,19 @@
 importScripts('./vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v59`;
+const CACHE_NAME = `${CACHE_PREFIX}v60`;
 const ASSETS = [
   "./",
   "./index.html",
   "./privacy.html",
   "./styles.css",
   "./app.js",
+  "./workspace-reader.mjs",
+  "./icons.mjs",
+  "./paper.svg",
+  "./delta.svg",
+  "./demo.mjs",
+  "./tool-progress.mjs",
+  "./pdf-compress.mjs",
   "./editor-renderer.mjs",
   "./editor-geometry.mjs",
   "./editor-history.mjs",
@@ -29,8 +36,8 @@ const ASSETS = [
   "./vendor/fonts/manrope-variable.ttf",
   "./vendor/pdfjs-assets.js",
   "./manifest.webmanifest",
-  "./README.md",
-  "./FREE_BACKEND_STRATEGY.md",
+  "./app-192.png",
+  "./app-512.png",
   "./vendor/pdf-lib.min.js",
   "./vendor/jszip.min.js",
   "./vendor/qrcode-generator.js",

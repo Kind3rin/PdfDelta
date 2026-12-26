@@ -19,7 +19,13 @@ The suite runs Chromium, Firefox and WebKit at desktop (1440×1050) and mobile
 because Playwright does not support Firefox's mobile emulation option. This is not
 physical-device testing and the WebKit runtime is not the Safari application.
 
-Covered journeys:
+The 25 cases run in six configurations for a total of 150 checks. Covered journeys include
+
+- Search from the keyboard, favorites, theme persistence, file drops and blank PDF generation.
+- Partial downloads, range selection, undo, lazy previews and before/after comparison.
+- Text and signature positioning, multiple PDF sources and mixed image/PDF order.
+- Compression with text, fields and attachments, raster output, size fallback,
+  cancellation and ZIP entries with colliding filenames.
 
 - Home → demonstration PDF → rotate → undo/redo → real download → upload the
   downloaded file in a fresh tab. Output page count, rotations and extracted text
