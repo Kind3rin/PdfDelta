@@ -1,0 +1,32 @@
+/* Only the paper handles its own two-finger gestures. The rest of the site
+   keeps browser zoom. The margins can still scroll a large page natively. */
+#studio #studioArea { touch-action: pan-x pan-y; overflow-anchor: none }
+#studio #studioSheet { touch-action: none }
+#studio .studio-stage[data-magnification]::after {
+  content: attr(data-magnification);
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 5px 11px;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  #studio .studio-stage[data-magnification]::after { top: 52px }
+  #studio .studio-bottom { padding-inline: 5px; gap: 2px }
+  #studio .studio-bottom :is(#studioPlus,#studioMinus) { display: flex }
+  #studio .studio-bottom button:not(#studioNum) {
+    min-width: clamp(32px, 9.7vw, 42px);
+    min-height: 40px;
+  }
+  #studio .studio-bottom #studioNum { padding-inline: 3px }
+  #studio .studio-bottom #studioUtilities { padding-left: 0 }
+  #studio .studio-bottom #studioFit { color: var(--muted) }
+}
