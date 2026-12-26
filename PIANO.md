@@ -8,10 +8,12 @@ Su richiesta dell’utente, il prodotto non prevede più la registrazione o la s
 
 ### Verifiche per il rilascio
 
-- [ ] Aprire un PDF e l’esempio, inserire e spostare testo e firma, ruotare e duplicare la pagina. Confrontare anteprima, cronologia e file scaricato, anche su pagine ruotate o ritagliate.
-- [ ] Passare più volte tra Studio, griglia e strumenti. Verificare che selezione, ordine e modifiche rimangano coerenti dopo annullamento, ripristino ed esportazione.
+- [x] Aprire un PDF e l’esempio, inserire e spostare testo e firma, ruotare e duplicare la pagina. Confrontare anteprima, cronologia e file scaricato, anche su pagine ruotate o ritagliate.
+- [x] Passare più volte tra Studio, griglia e strumenti. Verificare che selezione, ordine e modifiche rimangano coerenti dopo annullamento, ripristino ed esportazione.
 - [ ] Controllare i flussi senza rete, la separazione fra schede e il ripristino dei valori iniziali alla ricarica. Riaprire un modello da JSON e verificare che non contenga dati del PDF.
 - [ ] Verificare tastiera e focus, schermi stretti, accessibilità, integrazione continua, aggiornamento della cache e versione effettivamente servita da entrambi gli host.
+
+Prove locali della 3.0.0 con documenti sintetici. `npm run verify` ha superato i 77 test Node e le verifiche di esportazione e funzionamento offline. Le prove in [studio-sheet](tests/browser/studio-sheet.spec.mjs) e [studio-preservation](tests/browser/studio-preservation.spec.mjs) coprono testo, firma grafica, catalogo, passaggio alla filigrana, nomi, allegati, campi, segnalibri e ripristino. La conservazione del catalogo del PDF riguarda un documento singolo e completo, con le pagine nell’ordine originale. Il controllo automatico con axe ha esaminato 126 schermate in Chromium, con zero violazioni rilevate e alcune verifiche manuali da svolgere.
 
 Le prove con persone al primo utilizzo e dispositivi fisici restano aperte nella [fase 2](#fase-2--semplicità-e-identità-visiva). Le misure della serie 2.x si riferiscono ai flussi e alle interfacce di quelle versioni.
 
