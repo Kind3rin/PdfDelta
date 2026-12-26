@@ -29,7 +29,7 @@ manuale di ciascuno strumento su telefono e altri browser.
 | Inverti pagine | PDF | 3 pagine riaperte e renderizzate |
 | Duplica pagine | PDF | 2 pagine riaperte e renderizzate |
 | Ottimizza leggero | PDF | 1 pagine riaperte e renderizzate |
-| Comprimi scansione | PDF | 1 pagine riaperte e renderizzate |
+| Comprimi PDF | PDF | 1 pagine riaperte e renderizzate |
 | Migliora scansione | PDF | 1 pagine riaperte e renderizzate |
 | JPG/PNG in PDF | PDF | 1 pagine riaperte e renderizzate |
 | TXT in PDF | PDF | 1 pagine riaperte e renderizzate |
@@ -77,7 +77,7 @@ manuale di ciascuno strumento su telefono e altri browser.
 | Scala di grigi | PDF | 1 pagine riaperte e renderizzate |
 | Confronta testo | HTML | Contenuto testuale non vuoto |
 | Confronta visuale | HTML | Contenuto testuale non vuoto |
-| Audit accessibilità | TXT | Contenuto testuale non vuoto |
+| Accessibilità di base | TXT | Contenuto testuale non vuoto |
 | Conta parole | CSV | Contenuto testuale non vuoto |
 | Report documento | CSV | Contenuto testuale non vuoto |
 | Report coda | CSV | Contenuto testuale non vuoto |

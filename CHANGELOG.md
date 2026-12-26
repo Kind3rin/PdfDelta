@@ -1,0 +1,15 @@
+# Cronologia delle versioni
+
+## 2.0.0 · 26 dicembre 2026
+
+- Nuova pagina iniziale con ricerca da tastiera, preferiti ed esempio modificabile. Nuovo marchio, temi chiaro e scuro e icone per l'installazione.
+- Anteprime caricate a vista, lettore con zoom, duplicazione, selezione di intervalli, esportazione parziale e confronto prima/dopo.
+- Testo e firme spostabili, con dimensione, colore e cronologia. Corretto il caso in cui firmare un insieme di documenti conservava soltanto la prima sorgente.
+- Compressione automatica delle immagini idonee con controllo del risparmio. Interruzione delle operazioni supportate e gestione dei nomi duplicati negli archivi.
+- Distribuzione statica comune ai due host, test in tre motori, [benchmark ripetibile](docs/CASE-STUDY.md) e [mappa del codice](docs/CODEBASE-MAP.md).
+
+### Distribuzione e ripristino
+
+La build prepara `dist/site`. Il collegamento Git di Vercel avvia la pubblicazione su push di `main`. GitHub Pages attende le verifiche di Windows e la matrice browser su Linux.
+
+Per ripristinare il comportamento precedente, partire da un ramo aggiornato e usare `git revert` sui commit della versione, dal più recente al più vecchio. Il riferimento di partenza è [f49519c](https://github.com/Kind3rin/PdfDelta/commit/f49519c9f2035e8f06c703257e449a073c620ff0). Assegnare alla cache di `sw.js` una versione nuova, verificare gli asset e ripetere i test prima di integrare il ripristino. Controllare entrambi gli indirizzi in una sessione pulita e in una già visitata. Verificare anche riapertura offline, download e numero delle pagine. Questa versione non richiede migrazioni del database.

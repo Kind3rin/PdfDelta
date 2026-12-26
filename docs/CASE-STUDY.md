@@ -1,0 +1,77 @@
+# Quanto tempo serve per iniziare a modificare 96 pagine?
+
+Due rendiconti da unire, una pagina nel verso sbagliato e un ordine da correggere.
+Con due PDF sintetici da 48 pagine, i primi due fogli e i comandi erano pronti
+in **648 ms** contro i **2.374 ms** della versione iniziale, in mediana su questo PC.
+
+| Pagine in ingresso | Versione | Apertura | Esportazione | Riapertura |
+|---|---|---:|---:|---:|
+| 48 + 48 | `f49519c` | 2.374 ms | 643 ms | 2.106 ms |
+| 48 + 48 | Nuovo workspace | 648 ms | 336 ms | 481 ms |
+| 3 | `f49519c` | 487 ms | 223 ms | 523 ms |
+| 3 | Nuovo workspace | 379 ms | 152 ms | 398 ms |
+
+## Dove si perdeva tempo
+
+La [versione iniziale](https://github.com/Kind3rin/PdfDelta/blob/f49519c9f2035e8f06c703257e449a073c620ff0/workspace.mjs)
+aspettava il disegno in sequenza delle prime 60 miniature. Anche una sola
+rotazione richiedeva di ridisegnare l'intera griglia.
+
+Ora il [workspace](../workspace.mjs) usa `IntersectionObserver` per disegnare
+le miniature vicine all'area visibile. Riordinando i fogli riusa i canvas
+disponibili. Una rotazione invalida solo l'anteprima interessata. Parte del
+lavoro si sposta allo scorrimento, quando può comparire un breve ritardo.
+
+La [cronologia](../workspace-model.mjs) salva riferimenti alle pagine e rotazioni.
+PDF.js disegna le anteprime. Al download pdf-lib copia le pagine dai documenti
+in memoria, conservando il testo selezionabile. Unire i file può far perdere
+campi interattivi, allegati o firme digitali. Va conservato l'originale.
+
+## Un errore che il cronometro non vede
+
+Con due PDF da una pagina, l'editor mostrava solo il primo. Dopo aver
+applicato la firma, il secondo spariva dal risultato. Ora il
+[coordinatore](../workspace-flow.mjs) prepara un documento unico anche prima
+di qualsiasi modifica. Il [test di regressione](../tests/browser/multi-document.spec.mjs)
+firma il secondo foglio e verifica entrambe le pagine nel file scaricato.
+
+L'[architettura](CODEBASE-MAP.md) richiede solo hosting statico. I PDF restano
+nella scheda. Bisogna scaricarli prima di chiuderla, anche con l'account
+facoltativo che sincronizza solo tema e preferiti.
+
+## Condizioni della prova
+
+Misure del 26 dicembre 2026 su Windows ARM64 build 28000, NVIDIA RTX Spark N1X,
+19 GiB RAM, Node 26.14.0. Chromium headless 153.0.8010.12 a 1440 × 1000,
+movimento ridotto e service worker disattivato. Ogni mediana usa cinque
+prove consecutive in sessioni ospite separate dopo una di riscaldamento.
+
+I PDF sono leggeri (4.766 byte per il singolo PDF e 130.961 byte per la coppia).
+Sulle 96 pagine l'apertura ha richiesto 2.317–2.493 ms nella versione iniziale
+e 586–846 ms in quella nuova. Il confronto riguarda le due versioni complete,
+con le attese di Playwright e il carico variabile del computer. Restano da misurare
+scansioni pesanti, telefoni reali e tempi di completamento da parte degli utenti.
+
+## Prova riproducibile
+
+```sh
+npm ci
+npm run test:browsers:install -- chromium
+node scripts/benchmark-workspace.mjs
+```
+
+Lo [script](../scripts/benchmark-workspace.mjs) genera rendiconti A4 con
+20 righe e grafici vettoriali. Nell'app locale ruota il primo foglio di 90°,
+lo sposta al secondo posto, scarica il PDF e lo riapre in una nuova scheda.
+Verifica conteggio e rotazioni con pdf-lib, titolo univoco e totale di
+**ogni pagina** con PDF.js. Rifiuta richieste HTTP diverse da GET locali e
+segnala errori JavaScript non gestiti.
+
+Le misure partono con l'app già caricata. Apertura e riapertura comprendono
+il trasferimento del file da Playwright fino alla disponibilità delle prime
+due miniature e del pulsante di download. L'esportazione va dal comando di
+download alla lettura dei byte su disco. Le verifiche del contenuto sono
+escluse dai tempi. L'output JSON contiene i campioni e le mediane.
+
+Per ripetere la misura iniziale, copiare lo stesso script in `scripts/` in una
+copia separata del commit `f49519c` ed eseguire gli stessi tre comandi.

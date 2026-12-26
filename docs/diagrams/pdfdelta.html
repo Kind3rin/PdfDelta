@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-preset="classic">
+<html lang="it" data-theme="dark" data-preset="classic">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -31,14 +31,7 @@
       } catch (_) {}
     })();
   </script>
-  <!-- Async font load: a blackholed network must not block first paint.
-       The body font stack falls back to system monospace until it lands. -->
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-        rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  </noscript>
+  <!-- Local monospace stack keeps the diagram usable offline. -->
   <style>
     /* ==========================================================
        THEME VARIABLES — switch by toggling [data-theme] on <html>
@@ -3768,10 +3761,10 @@
         <div class="pulse-dot"></div>
         <h1>PdfDelta | Documenti sul dispositivo</h1>
       </div>
-      <p class="subtitle">Workspace visuale, strumenti PDF e distribuzione statica</p>
+      <p class="subtitle">Dai file alla copia finale, nel browser. Solo tema e preferiti si sincronizzano con l’account.</p>
     </div>
 
-    <script id="archify-guided-views-data" type="application/json">[{"id":"edit","label":"Modifica locale","focus":["files","workspace","engine","output"],"note":"I documenti vengono letti e trasformati nella memoria del browser."},{"id":"history","label":"Stato e strumenti","focus":["workspace","history","tools"],"note":"Cronologia pagine e coordinamento automatico tramite workspace-flow.mjs."},{"id":"delivery","label":"Distribuzione","focus":["hosting","cache","workspace"],"note":"GitHub Pages pubblica dopo CI; Vercel genera deploy dai push GitHub. I PDF restano nel browser."}]</script>
+    <script id="archify-guided-views-data" type="application/json">[{"id":"edit","label":"Dal file al download","focus":["files","flow","workspace","engine","output"],"note":"Il coordinatore mantiene l’ordine dei file. Il download conserva il documento corrente oppure copia le pagine modificate."},{"id":"history","label":"Anteprime e cronologia","focus":["workspace","history","reader","engine","worker"],"note":"Le miniature vicine allo schermo vengono disegnate per prime. Il lettore rispetta ordine e rotazione correnti."},{"id":"tools","label":"Modifiche e compressione","focus":["flow","tools","editor","compression","progress"],"note":"Gli strumenti ricevono le pagine correnti. La compressione automatica interviene sulle immagini compatibili e scarta il risultato se non è più piccolo."},{"id":"delivery","label":"Distribuzione e preferenze","focus":["hosting","cache","home","preferences","account"],"note":"La cache contiene solo risorse dell’app. L’accesso è facoltativo e i documenti restano nella scheda."}]</script>
     <div class="guided-views no-print" id="guided-views" hidden aria-label="Guided diagram views">
       <button id="guided-view-prev" type="button" aria-label="Previous guided view" title="Previous guided view ([)">&#8592;</button>
       <div class="guided-view-copy">
@@ -3813,9 +3806,9 @@
 
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="map">
-      <svg viewBox="0 0 1010 602" role="img" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="standard">
+      <svg viewBox="0 0 1160 602" role="img" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="standard">
         <title id="archify-diagram-title">PdfDelta | Documenti sul dispositivo</title>
-        <desc id="archify-diagram-description">Workspace visuale, strumenti PDF e distribuzione statica</desc>
+        <desc id="archify-diagram-description">Dai file alla copia finale, nel browser. Solo tema e preferiti si sincronizzano con l’account.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -3842,164 +3835,272 @@
 
 
         <!-- Connection paths (before components for correct z-order) -->
-        <path data-edge-from="files" data-edge-to="workspace" data-edge-key="0" data-edge-id="open-files" data-composition-points="180,332;260,332" d="M 180 332 L 260 332" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="workspace" data-edge-to="engine" data-edge-key="1" data-edge-id="local-transform" data-composition-points="420,332;520,332" d="M 420 332 L 520 332" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="engine" data-edge-to="output" data-edge-key="2" data-edge-id="export" data-composition-points="680,332;780,332" d="M 680 332 L 780 332" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="workspace" data-edge-to="history" data-edge-key="3" data-edge-id="undo-redo" data-composition-points="340,300;340,194" d="M 340 300 L 340 194" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="workspace" data-edge-to="tools" data-edge-key="4" data-edge-id="continue-tools" data-composition-points="340,364;340,470" d="M 340 364 L 340 470" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="engine" data-edge-to="worker" data-edge-key="5" data-edge-id="render-pages" data-composition-points="600,300;600,194" d="M 600 300 L 600 194" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="hosting" data-edge-to="cache" data-edge-key="6" data-edge-id="download-shell" data-composition-points="110,74;110,130" d="M 110 74 L 110 130" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="tools" data-edge-to="account" data-edge-key="7" data-edge-id="sync-preferences" data-composition-points="420,502;780,502" d="M 420 502 L 780 502" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="hosting" data-edge-to="cache" data-edge-key="0" data-edge-id="download-shell" data-composition-points="210,52;260,52" d="M 210 52 L 260 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="cache" data-edge-to="home" data-edge-key="1" data-edge-id="offline" data-composition-points="440,52;490,52" d="M 440 52 L 490 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="home" data-edge-to="preferences" data-edge-key="2" data-edge-id="favorites" data-composition-points="670,52;720,52" d="M 670 52 L 720 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="preferences" data-edge-to="account" data-edge-key="3" data-edge-id="sync-preferences" data-composition-points="900,52;950,52" d="M 900 52 L 950 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="demo" data-edge-to="files" data-edge-key="4" data-edge-id="sample" data-composition-points="210,192;260,192" d="M 210 192 L 260 192" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="files" data-edge-to="flow" data-edge-key="5" data-edge-id="open-files" data-composition-points="440,192;490,192" d="M 440 192 L 490 192" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="home" data-edge-to="flow" data-edge-key="6" data-edge-id="start" data-composition-points="580,84;580,160" d="M 580 84 L 580 160" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="flow" data-edge-to="tools" data-edge-key="7" data-edge-id="continue-tools" data-composition-points="670,192;720,192" d="M 670 192 L 720 192" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="tools" data-edge-to="editor" data-edge-key="8" data-edge-id="annotate" data-composition-points="900,192;950,192" d="M 900 192 L 950 192" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="flow" data-edge-to="workspace" data-edge-key="9" data-edge-id="organize" data-composition-points="580,224;580,300" d="M 580 224 L 580 300" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="workspace" data-edge-to="history" data-edge-key="10" data-edge-id="undo-redo" data-composition-points="490,332;440,332" d="M 490 332 L 440 332" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="history" data-edge-to="reader" data-edge-key="11" data-edge-id="preview" data-composition-points="260,332;210,332" d="M 260 332 L 210 332" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="tools" data-edge-to="compression" data-edge-key="12" data-edge-id="compress" data-composition-points="810,224;810,300" d="M 810 224 L 810 300" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="compression" data-edge-to="progress" data-edge-key="13" data-edge-id="progress-state" data-composition-points="900,332;950,332" d="M 900 332 L 950 332" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="workspace" data-edge-to="engine" data-edge-key="14" data-edge-id="local-transform" data-composition-points="580,364;580,440" d="M 580 364 L 580 440" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="engine" data-edge-to="worker" data-edge-key="15" data-edge-id="render-pages" data-composition-points="490,472;440,472" d="M 490 472 L 440 472" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="engine" data-edge-to="output" data-edge-key="16" data-edge-id="export" data-composition-points="670,472;720,472" d="M 670 472 L 720 472" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
 
         <!-- Components -->
-        <g id="node-files" data-node-id="files" data-node-label="File locali" tabindex="0" role="button" aria-label="Focus File locali, File API, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="File API" data-node-context="Architecture component">
-          <title>File locali · File API · Architecture component</title>
-          <rect x="40" y="300" width="140" height="64" rx="6" class="c-mask"/>
-          <rect x="40" y="300" width="140" height="64" rx="6" class="c-external" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 306) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+        <g id="node-hosting" data-node-id="hosting" data-node-label="Hosting statico" tabindex="0" role="button" aria-label="Focus Hosting statico, Pages o Vercel, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Pages o Vercel" data-node-context="Architecture component">
+          <title>Hosting statico · Pages o Vercel · Architecture component</title>
+          <rect x="30" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="30" y="20" width="180" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(36 26) scale(0.6875)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-detail-anchor x="110" y="330" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">File locali</text>
-        <text data-detail="context" x="110" y="346" class="t-muted" font-size="9" text-anchor="middle">File API</text>
+          <text data-detail-anchor x="120" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Hosting statico</text>
+          <text data-detail="context" x="120" y="66" class="t-muted" font-size="10" text-anchor="middle">Pages o Vercel</text>
         </g>
 
-        <g id="node-workspace" data-node-id="workspace" data-node-label="Home / Workspace" tabindex="0" role="button" aria-label="Focus Home / Workspace, home + workspace + flow, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="home + workspace + flow" data-node-context="Architecture component">
-          <title>Home / Workspace · home + workspace + flow · Architecture component</title>
-          <rect x="260" y="300" width="160" height="64" rx="6" class="c-mask"/>
-          <rect x="260" y="300" width="160" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(266 306) scale(0.6875)">
+        <g id="node-cache" data-node-id="cache" data-node-label="Cache dell’app" tabindex="0" role="button" aria-label="Focus Cache dell’app, sw.js, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="sw.js" data-node-context="Architecture component">
+          <title>Cache dell’app · sw.js · Architecture component</title>
+          <rect x="260" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="260" y="20" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(266 26) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-detail-anchor x="350" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Cache dell’app</text>
+          <text data-detail="context" x="350" y="66" class="t-muted" font-size="10" text-anchor="middle">sw.js</text>
+        </g>
+
+        <g id="node-home" data-node-id="home" data-node-label="Catalogo e ricerca" tabindex="0" role="button" aria-label="Focus Catalogo e ricerca, home.mjs · icons.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="home.mjs · icons.mjs" data-node-context="Architecture component">
+          <title>Catalogo e ricerca · home.mjs · icons.mjs · Architecture component</title>
+          <rect x="490" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="490" y="20" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(496 26) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="340" y="330" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Home / Workspace</text>
-        <text data-detail="context" x="340" y="346" class="t-muted" font-size="9" text-anchor="middle">home + workspace + flow</text>
+          <text data-detail-anchor x="580" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Catalogo e ricerca</text>
+          <text data-detail="context" x="580" y="66" class="t-muted" font-size="10" text-anchor="middle">home.mjs · icons.mjs</text>
         </g>
 
-        <g id="node-engine" data-node-id="engine" data-node-label="Motore locale" tabindex="0" role="button" aria-label="Focus Motore locale, PDF.js / qpdf WASM, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="PDF.js / qpdf WASM" data-node-context="Architecture component">
-          <title>Motore locale · PDF.js / qpdf WASM · Architecture component</title>
-          <rect x="520" y="300" width="160" height="64" rx="6" class="c-mask"/>
-          <rect x="520" y="300" width="160" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(526 306) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-detail-anchor x="600" y="330" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Motore locale</text>
-        <text data-detail="context" x="600" y="346" class="t-muted" font-size="9" text-anchor="middle">PDF.js / qpdf WASM</text>
-        </g>
-
-        <g id="node-output" data-node-id="output" data-node-label="Esporta PDF" tabindex="0" role="button" aria-label="Focus Esporta PDF, Originale o pdf-lib, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="Originale o pdf-lib" data-node-context="Architecture component">
-          <title>Esporta PDF · Originale o pdf-lib · Architecture component</title>
-          <rect x="780" y="300" width="160" height="64" rx="6" class="c-mask"/>
-          <rect x="780" y="300" width="160" height="64" rx="6" class="c-external" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(786 306) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
-          </g>
-          <text data-detail-anchor x="860" y="330" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Esporta PDF</text>
-        <text data-detail="context" x="860" y="346" class="t-muted" font-size="9" text-anchor="middle">Originale o pdf-lib</text>
-        </g>
-
-        <g id="node-history" data-node-id="history" data-node-label="Cronologia RAM" tabindex="0" role="button" aria-label="Focus Cronologia RAM, workspace-model.mjs, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="workspace-model.mjs" data-node-context="Architecture component">
-          <title>Cronologia RAM · workspace-model.mjs · Architecture component</title>
-          <rect x="250" y="130" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="250" y="130" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(256 136) scale(0.6875)">
-            <ellipse cx="8" cy="4" rx="5" ry="2"/>
-            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
-          </g>
-          <text data-detail-anchor x="340" y="160" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Cronologia RAM</text>
-        <text data-detail="context" x="340" y="176" class="t-muted" font-size="9" text-anchor="middle">workspace-model.mjs</text>
-        </g>
-
-        <g id="node-tools" data-node-id="tools" data-node-label="Strumenti" tabindex="0" role="button" aria-label="Focus Strumenti, app.js + catalogo, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="app.js + catalogo" data-node-context="Architecture component">
-          <title>Strumenti · app.js + catalogo · Architecture component</title>
-          <rect x="260" y="470" width="160" height="64" rx="6" class="c-mask"/>
-          <rect x="260" y="470" width="160" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(266 476) scale(0.6875)">
+        <g id="node-preferences" data-node-id="preferences" data-node-label="Tema e preferiti" tabindex="0" role="button" aria-label="Focus Tema e preferiti, account-preferences.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="account-preferences.mjs" data-node-context="Architecture component">
+          <title>Tema e preferiti · account-preferences.mjs · Architecture component</title>
+          <rect x="720" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="720" y="20" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 26) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="340" y="500" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Strumenti</text>
-        <text data-detail="context" x="340" y="516" class="t-muted" font-size="9" text-anchor="middle">app.js + catalogo</text>
+          <text data-detail-anchor x="810" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Tema e preferiti</text>
+          <text data-detail="context" x="810" y="66" class="t-muted" font-size="10" text-anchor="middle">account-preferences.mjs</text>
         </g>
 
-        <g id="node-worker" data-node-id="worker" data-node-label="PDF.js worker" tabindex="0" role="button" aria-label="Focus PDF.js worker, 6.3.289 / locale, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="6.3.289 / locale" data-node-context="Architecture component">
-          <title>PDF.js worker · 6.3.289 / locale · Architecture component</title>
-          <rect x="520" y="130" width="160" height="64" rx="6" class="c-mask"/>
-          <rect x="520" y="130" width="160" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(526 136) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+        <g id="node-account" data-node-id="account" data-node-label="Account facoltativo" tabindex="0" role="button" aria-label="Focus Account facoltativo, Google · Supabase, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Google · Supabase" data-node-context="Architecture component">
+          <title>Account facoltativo · Google · Supabase · Architecture component</title>
+          <rect x="950" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="950" y="20" width="180" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(956 26) scale(0.6875)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-detail-anchor x="600" y="160" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">PDF.js worker</text>
-        <text data-detail="context" x="600" y="176" class="t-muted" font-size="9" text-anchor="middle">6.3.289 / locale</text>
+          <text data-detail-anchor x="1040" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Account facoltativo</text>
+          <text data-detail="context" x="1040" y="66" class="t-muted" font-size="10" text-anchor="middle">Google · Supabase</text>
         </g>
 
-        <g id="node-cache" data-node-id="cache" data-node-label="Cache asset" tabindex="0" role="button" aria-label="Focus Cache asset, sw.js / allowlist, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="sw.js / allowlist" data-node-context="Architecture component">
-          <title>Cache asset · sw.js / allowlist · Architecture component</title>
-          <rect x="40" y="130" width="140" height="64" rx="6" class="c-mask"/>
-          <rect x="40" y="130" width="140" height="64" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(46 136) scale(0.6875)">
+        <g id="node-demo" data-node-id="demo" data-node-label="Esempio locale" tabindex="0" role="button" aria-label="Focus Esempio locale, demo.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="demo.mjs" data-node-context="Architecture component">
+          <title>Esempio locale · demo.mjs · Architecture component</title>
+          <rect x="30" y="160" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="30" y="160" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(36 166) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="120" y="190" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Esempio locale</text>
+          <text data-detail="context" x="120" y="206" class="t-muted" font-size="10" text-anchor="middle">demo.mjs</text>
+        </g>
+
+        <g id="node-files" data-node-id="files" data-node-label="File in memoria" tabindex="0" role="button" aria-label="Focus File in memoria, PDF · JPG · PNG · TXT, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · JPG · PNG · TXT" data-node-context="Architecture component">
+          <title>File in memoria · PDF · JPG · PNG · TXT · Architecture component</title>
+          <rect x="260" y="160" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="260" y="160" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(266 166) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-detail-anchor x="350" y="190" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">File in memoria</text>
+          <text data-detail="context" x="350" y="206" class="t-muted" font-size="10" text-anchor="middle">PDF · JPG · PNG · TXT</text>
+        </g>
+
+        <g id="node-flow" data-node-id="flow" data-node-label="Flusso dei file" tabindex="0" role="button" aria-label="Focus Flusso dei file, workspace-flow.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-flow.mjs" data-node-context="Architecture component">
+          <title>Flusso dei file · workspace-flow.mjs · Architecture component</title>
+          <rect x="490" y="160" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="490" y="160" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(496 166) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="580" y="190" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Flusso dei file</text>
+          <text data-detail="context" x="580" y="206" class="t-muted" font-size="10" text-anchor="middle">workspace-flow.mjs</text>
+        </g>
+
+        <g id="node-tools" data-node-id="tools" data-node-label="Strumenti" tabindex="0" role="button" aria-label="Focus Strumenti, app.js · tool-catalog.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="app.js · tool-catalog.mjs" data-node-context="Architecture component">
+          <title>Strumenti · app.js · tool-catalog.mjs · Architecture component</title>
+          <rect x="720" y="160" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="720" y="160" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 166) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="810" y="190" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Strumenti</text>
+          <text data-detail="context" x="810" y="206" class="t-muted" font-size="10" text-anchor="middle">app.js · tool-catalog.mjs</text>
+        </g>
+
+        <g id="node-editor" data-node-id="editor" data-node-label="Compila e firma" tabindex="0" role="button" aria-label="Focus Compila e firma, editor-*.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="editor-*.mjs" data-node-context="Architecture component">
+          <title>Compila e firma · editor-*.mjs · Architecture component</title>
+          <rect x="950" y="160" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="950" y="160" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(956 166) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="1040" y="190" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Compila e firma</text>
+          <text data-detail="context" x="1040" y="206" class="t-muted" font-size="10" text-anchor="middle">editor-*.mjs</text>
+        </g>
+
+        <g id="node-reader" data-node-id="reader" data-node-label="Zoom e confronto" tabindex="0" role="button" aria-label="Focus Zoom e confronto, workspace-reader.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-reader.mjs" data-node-context="Architecture component">
+          <title>Zoom e confronto · workspace-reader.mjs · Architecture component</title>
+          <rect x="30" y="300" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="30" y="300" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(36 306) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="120" y="330" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Zoom e confronto</text>
+          <text data-detail="context" x="120" y="346" class="t-muted" font-size="10" text-anchor="middle">workspace-reader.mjs</text>
+        </g>
+
+        <g id="node-history" data-node-id="history" data-node-label="Cronologia in RAM" tabindex="0" role="button" aria-label="Focus Cronologia in RAM, workspace-model.mjs, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="workspace-model.mjs" data-node-context="Architecture component">
+          <title>Cronologia in RAM · workspace-model.mjs · Architecture component</title>
+          <rect x="260" y="300" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="260" y="300" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(266 306) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-detail-anchor x="110" y="160" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Cache asset</text>
-        <text data-detail="context" x="110" y="176" class="t-muted" font-size="9" text-anchor="middle">sw.js / allowlist</text>
+          <text data-detail-anchor x="350" y="330" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Cronologia in RAM</text>
+          <text data-detail="context" x="350" y="346" class="t-muted" font-size="10" text-anchor="middle">workspace-model.mjs</text>
         </g>
 
-        <g id="node-hosting" data-node-id="hosting" data-node-label="Pages / Vercel" tabindex="0" role="button" aria-label="Focus Pages / Vercel, Hosting statico, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Hosting statico" data-node-context="Architecture component">
-          <title>Pages / Vercel · Hosting statico · Architecture component</title>
-          <rect x="40" y="10" width="140" height="64" rx="6" class="c-mask"/>
-          <rect x="40" y="10" width="140" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(46 16) scale(0.6875)">
-            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+        <g id="node-workspace" data-node-id="workspace" data-node-label="Pagine e miniature" tabindex="0" role="button" aria-label="Focus Pagine e miniature, workspace.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace.mjs" data-node-context="Architecture component">
+          <title>Pagine e miniature · workspace.mjs · Architecture component</title>
+          <rect x="490" y="300" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="490" y="300" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(496 306) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="110" y="40" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Pages / Vercel</text>
-        <text data-detail="context" x="110" y="56" class="t-muted" font-size="9" text-anchor="middle">Hosting statico</text>
+          <text data-detail-anchor x="580" y="330" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Pagine e miniature</text>
+          <text data-detail="context" x="580" y="346" class="t-muted" font-size="10" text-anchor="middle">workspace.mjs</text>
         </g>
 
-        <g id="node-account" data-node-id="account" data-node-label="Account opzionale" tabindex="0" role="button" aria-label="Focus Account opzionale, Supabase / solo preferenze, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Supabase / solo preferenze" data-node-context="Architecture component">
-          <title>Account opzionale · Supabase / solo preferenze · Architecture component</title>
-          <rect x="780" y="470" width="190" height="64" rx="6" class="c-mask"/>
-          <rect x="780" y="470" width="190" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(786 476) scale(0.6875)">
-            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+        <g id="node-compression" data-node-id="compression" data-node-label="Compressione locale" tabindex="0" role="button" aria-label="Focus Compressione locale, pdf-compress.mjs, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-compress.mjs" data-node-context="Architecture component">
+          <title>Compressione locale · pdf-compress.mjs · Architecture component</title>
+          <rect x="720" y="300" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="720" y="300" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(726 306) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="875" y="500" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Account opzionale</text>
-        <text data-detail="context" x="875" y="516" class="t-muted" font-size="9" text-anchor="middle">Supabase / solo preferenze</text>
+          <text data-detail-anchor x="810" y="330" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Compressione locale</text>
+          <text data-detail="context" x="810" y="346" class="t-muted" font-size="10" text-anchor="middle">pdf-compress.mjs</text>
         </g>
 
-        <!-- Connection labels -->
+        <g id="node-progress" data-node-id="progress" data-node-label="Stato e annullamento" tabindex="0" role="button" aria-label="Focus Stato e annullamento, tool-progress.mjs, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="tool-progress.mjs" data-node-context="Architecture component">
+          <title>Stato e annullamento · tool-progress.mjs · Architecture component</title>
+          <rect x="950" y="300" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="950" y="300" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(956 306) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="1040" y="330" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Stato e annullamento</text>
+          <text data-detail="context" x="1040" y="346" class="t-muted" font-size="10" text-anchor="middle">tool-progress.mjs</text>
+        </g>
 
+        <g id="node-worker" data-node-id="worker" data-node-label="Worker nel browser" tabindex="0" role="button" aria-label="Focus Worker nel browser, PDF.js · qpdf WASM, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="PDF.js · qpdf WASM" data-node-context="Architecture component">
+          <title>Worker nel browser · PDF.js · qpdf WASM · Architecture component</title>
+          <rect x="260" y="440" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="260" y="440" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(266 446) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-detail-anchor x="350" y="470" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Worker nel browser</text>
+          <text data-detail="context" x="350" y="486" class="t-muted" font-size="10" text-anchor="middle">PDF.js · qpdf WASM</text>
+        </g>
 
+        <g id="node-engine" data-node-id="engine" data-node-label="Motore locale" tabindex="0" role="button" aria-label="Focus Motore locale, pdf-engine.mjs · pdf-lib, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-engine.mjs · pdf-lib" data-node-context="Architecture component">
+          <title>Motore locale · pdf-engine.mjs · pdf-lib · Architecture component</title>
+          <rect x="490" y="440" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="490" y="440" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(496 446) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-detail-anchor x="580" y="470" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Motore locale</text>
+          <text data-detail="context" x="580" y="486" class="t-muted" font-size="10" text-anchor="middle">pdf-engine.mjs · pdf-lib</text>
+        </g>
 
-
-
-
-
-
+        <g id="node-output" data-node-id="output" data-node-label="Scarica PDF" tabindex="0" role="button" aria-label="Focus Scarica PDF, Tutto o selezione, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="Tutto o selezione" data-node-context="Architecture component">
+          <title>Scarica PDF · Tutto o selezione · Architecture component</title>
+          <rect x="720" y="440" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="720" y="440" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(726 446) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-detail-anchor x="810" y="470" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Scarica PDF</text>
+          <text data-detail="context" x="810" y="486" class="t-muted" font-size="10" text-anchor="middle">Tutto o selezione</text>
+        </g>
 
         <!-- Legend -->
         <g data-legend-bridge>
-          <text x="40" y="573" class="t-primary" font-size="9" font-weight="600">Legend</text>
+          <text x="40" y="573" class="t-primary" font-size="9" font-weight="600">Legenda</text>
           <g data-legend-kind="external">
             <rect x="40" y="578" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
-            <text x="60" y="586" class="t-muted" font-size="8">External</text>
+            <text x="60" y="586" class="t-muted" font-size="8">File locali</text>
           </g>
           <g data-legend-kind="frontend">
             <rect x="144" y="578" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
-            <text x="164" y="586" class="t-muted" font-size="8">Frontend</text>
+            <text x="164" y="586" class="t-muted" font-size="8">Interfaccia</text>
           </g>
           <g data-legend-kind="backend">
             <rect x="248" y="578" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
-            <text x="268" y="586" class="t-muted" font-size="8">Backend</text>
+            <text x="268" y="586" class="t-muted" font-size="8">Logica locale</text>
           </g>
           <g data-legend-kind="database">
             <rect x="347" y="578" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
-            <text x="367" y="586" class="t-muted" font-size="8">Database</text>
+            <text x="367" y="586" class="t-muted" font-size="8">Stato locale</text>
           </g>
           <g data-legend-kind="cloud">
             <rect x="451" y="578" width="14" height="9" rx="2" class="c-cloud" stroke-width="1"/>
@@ -4173,44 +4274,43 @@
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>Flusso</h3>
+          <h3>Organizzare le pagine</h3>
         </div>
         <ul>
-          <li>&bull; Aggiungi, seleziona, riordina e ruota pagine</li>
-          <li>&bull; Scegli azioni nello stesso workspace</li>
-          <li>&bull; Risultati applicati automaticamente; scarica alla fine</li>
+          <li>&bull; Selezione multipla, rotazione e duplicazione</li>
+          <li>&bull; Anteprime su richiesta e confronto delle modifiche</li>
+          <li>&bull; Esportazione completa o delle sole pagine selezionate</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot emerald"></div>
-          <h3>Memoria locale</h3>
+          <h3>Sul dispositivo</h3>
         </div>
         <ul>
-          <li>&bull; Cronologia pagine e aggiunte: 50 modifiche</li>
-          <li>&bull; 100 MB per file, 200 MB per sessione workspace</li>
-          <li>&bull; Anteprima limitata; coordinate annotate con rotazione e ritaglio</li>
-          <li>&bull; Nessuna persistenza dei documenti</li>
+          <li>&bull; Fino a 100 MB per file e 200 MB per sessione</li>
+          <li>&bull; 1.000 pagine e 50 passi di cronologia</li>
+          <li>&bull; La scheda conserva i PDF e le firme fino alla chiusura</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot rose"></div>
-          <h3>Limiti dichiarati</h3>
+          <h3>Limiti</h3>
         </div>
         <ul>
-          <li>&bull; Nessuna firma digitale o censura sicura</li>
-          <li>&bull; Ricreare pagine può perdere campi e firme</li>
-          <li>&bull; 3 motori testati; Safari e telefoni reali da verificare</li>
+          <li>&bull; Rasterizzare rende il testo non selezionabile</li>
+          <li>&bull; Ricostruire le pagine può rimuovere i campi e invalidare firme digitali</li>
+          <li>&bull; Il disegno della firma ha solo valore grafico</li>
         </ul>
       </div>
     </div>
 
     <!-- Footer -->
     <p class="footer">
-      Architecture diagram &bull; Built with Archify<span class="no-print"> &bull; Hover to trace &bull; <kbd>R</kbd> route &bull; Click to focus &bull; <kbd>+</kbd>/<kbd>&minus;</kbd> zoom &bull; <kbd>M</kbd> radar &bull; <kbd>[</kbd>/<kbd>]</kbd> views &bull; <kbd>P</kbd> play story &bull; <kbd>T</kbd> theme &bull; <kbd>E</kbd> export</span>
+      Diagramma di architettura &bull; Modello Archify, contenuti aggiornati manualmente<span class="no-print"> &bull; Hover to trace &bull; <kbd>R</kbd> route &bull; Click to focus &bull; <kbd>+</kbd>/<kbd>&minus;</kbd> zoom &bull; <kbd>M</kbd> radar &bull; <kbd>[</kbd>/<kbd>]</kbd> views &bull; <kbd>P</kbd> play story &bull; <kbd>T</kbd> theme &bull; <kbd>E</kbd> export</span>
     </p>
   </div>
 

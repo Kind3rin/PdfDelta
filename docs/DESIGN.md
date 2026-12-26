@@ -1,67 +1,27 @@
-# Direzione visiva — PdfDelta
+# Progettare attorno al documento
 
-Il documento è il centro dell'applicazione. Il design deve rendere evidenti apertura,
-modifica e download anche a chi non conosce la terminologia PDF.
+Chi arriva può partire dal file o dal risultato che vuole ottenere. Le due strade convergono nella stessa sessione. **Prova con un esempio** genera un documento modificabile, così si può esplorare il prodotto senza un PDF a portata di mano.
 
-## Token
+## Gerarchia visiva
 
-- Carta: #ffffff, superficie pulita per comandi e documenti.
-- Tavolo: #edf0f5, fondo delle anteprime distinto dalla carta.
-- Inchiostro: #202936, testo principale.
-- Secondario: #657084, istruzioni e metadati.
-- Azione: #3659d9, download, selezione e focus.
-- Conferma: #247458, stato locale senza una nuova card.
-- Manrope variabile locale, pesi 400/500/600/700. Titoli 24–42 px, UI 14 px.
+Il marchio a triangolo richiama la piega della carta dell'illustrazione. Il rosso segnala il comando principale e la selezione. Ogni pagina selezionata ha anche un segno di spunta e lo stato `aria-pressed`. Le pagine restano bianche in entrambi i temi.
 
-## Struttura
+| Ruolo | Tema chiaro |
+| --- | --- |
+| Fondo e superficie | `#fafafb` · `#ffffff` |
+| Tavolo delle pagine | `#eff0f3` |
+| Testo e istruzioni | `#1d1d24` · `#646570` |
+| Azione e testo accentato | `#de2e32` · `#cd222b` |
+| Conferma | `#157452` |
 
-Desktop: titolo del documento e download nella stessa riga; strumenti in una
-colonna stretta a sinistra, pagine grandi su un piano grigio a destra. Allineamento
-a sinistra per i comandi, miniature centrate nelle rispettive celle.
+[styles.css](../styles.css) definisce le variabili dei due temi e carica Manrope in locale. [workspace.css](../workspace.css) governa griglia, lettore ed editor. Le icone sono SVG con etichette testuali o nomi accessibili sui pulsanti.
 
-```text
-Marchio                                      File sul dispositivo
-Documento                                    Aggiungi | Scarica
-Strumenti       Pagine             Annulla | Seleziona | Confronta
-Compila         [pagina] [pagina] [pagina]
-Comprimi
-Converti
-Altri strumenti
-```
+## Interazioni da conservare
 
-Mobile: intestazione compatta, azioni in due colonne, due miniature per riga.
-Un solo scorrimento della pagina, nessun riquadro documento con scrollbar annidata.
-L'editor mantiene i comandi sopra il foglio.
+- La ricerca si apre con `/`. Si può favorire uno strumento anche come ospite.
+- Sulla griglia, Maiusc estende la selezione. I pulsanti di spostamento offrono un'alternativa al trascinamento. Scaricare la selezione mantiene la sessione.
+- L'anteprima ha zoom e navigazione con le frecce. Alla chiusura il focus torna al comando di apertura.
+- Nell'editor, testo e firme si possono spostare. La cronologia delle aggiunte è separata dalla cronologia delle pagine. Le scorciatoie di annullamento rispettano i campi di testo.
+- Su schermi stretti le azioni si dispongono su più righe. Verificare anche la pagina a zoom elevato, il tema scuro, gli errori di importazione e i nomi lunghi.
 
-## Revisione contro il brief
-
-Eliminati pulsanti indistinti a tutta larghezza desktop, cornici annidate e nomi
-file ripetuti sotto ogni pagina. Le icone aiutano il riconoscimento ma mantengono
-etichette testuali. Il blu identifica un'azione o una selezione, non decora titoli.
-La home presenta 12 strumenti frequenti, ricerca e filtri per categoria. Ogni
-scheda indica un risultato concreto e apre il caricamento per quella operazione.
-Il documento già aperto può essere ripreso dal catalogo senza perdere la sessione.
-
-## Home e movimento
-
-Titolo ampio, Manrope locale, fondo chiaro e icone colorate per categoria rendono
-riconoscibili le operazioni prima di caricare un file. Quattro colonne desktop,
-tre tablet e due mobile; nessuna funzione futura presentata come disponibile.
-L'illustrazione dei fogli reagisce al puntatore con prospettiva CSS. Non richiede
-WebGL né nuove librerie: il movimento è decorativo, disabilitato con la preferenza
-di movimento ridotto e assente sui dispositivi touch. Hover e focus mantengono
-etichette leggibili. Il documento di esempio permette di provare il flusso.
-
-La revisione visiva ha ridotto l'altezza del blocco introduttivo per anticipare gli
-strumenti. Le schermate desktop e mobile sono prove di rendering, non una
-validazione da parte di utenti non tecnici.
-
-## Verifica
-
-Controllare apertura a root e index.html, stato vuoto, documento caricato, selezione,
-catalogo, editor, tema scuro e larghezze 390/768/1440/1920 px. Verificare geometricamente
-colonne desktop e dimensioni delle miniature: l'assenza di overflow da sola non basta.
-
-Questi controlli geometrici sono nella suite `verify-workspace.cjs`. Snapshot locali
-in `dist/verification/` (ignorate da Git). Tema scuro ed editor verificati anche nel
-browser interattivo. Le miniature usano rendering a 440 px per rimanere nitide.
+[Anteprima del workspace](workspace.png) · [Controlli sui browser](BROWSER-VERIFICATION.md)

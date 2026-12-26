@@ -1,4 +1,43 @@
-# Graph Report - .  (2026-09-05)
+# PdfDelta · Dipendenze del browser
+
+## Verifica locale del 26 dicembre 2026
+
+Il controllo ha trovato **21 moduli applicativi** e **28 collegamenti interni**.
+Il perimetro comprende i file JS e MJS alla radice elencati nella cache di
+[`sw.js`](../sw.js). Sono esclusi vendor, strumenti di sviluppo, test e lo stesso
+service worker. Node ha letto le dipendenze statiche con `vm.SourceTextModule`.
+Gli import dinamici con percorsi letterali e il costruttore del worker sono
+stati controllati nel sorgente. Tutti i moduli di destinazione figurano
+nell'elenco della cache.
+
+| Sorgente | Destinazioni interne | Tipo |
+|---|---|---|
+| `bootstrap.mjs` | `pdf-engine`, `app.js`, `workspace`, `workspace-flow`, `account` | 5 import dinamici |
+| `pdf-engine.mjs` | `pdf-unlock` | 1 import dinamico |
+| `pdf-unlock.mjs` | `pdf-unlock-worker` | 1 worker |
+| `app.js` | `icons`, `tool-catalog`, `editor-renderer`, `editor-geometry`, `editor-history`, `pdf-compress`, `tool-progress` | 7 import statici |
+| `workspace.mjs` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo` | 4 import statici |
+| `workspace-reader.mjs` | `pdf-engine`, `icons` | 2 import statici |
+| `workspace-flow.mjs` | `home`, `icons` | 2 import statici |
+| `home.mjs` | `tool-catalog`, `icons` | 2 import statici |
+| `account.mjs` | `icons`, `account-config`, `account-preferences`, `tool-catalog` | 4 import statici |
+
+Le destinazioni senza estensione sono file `.mjs`. La tabella descrive
+le dipendenze tra file. Le chiamate attraverso `workspaceBridge`, le variabili
+globali e gli eventi DOM sono descritti nella [mappa del codice](CODEBASE-MAP.md).
+
+## Archivio Graphify del 5 settembre 2026
+
+Il report originale riguarda il commit `c6911c9a`. In questa revisione
+Graphify era assente sia dagli strumenti installati sia dalla cache locale.
+I conteggi storici includono simboli e inferenze, quindi non sono confrontabili
+con la tabella degli import. Per rigenerarli seguire la
+[procedura Graphify](CODEBASE-MAP.md#graphify).
+
+<details>
+<summary>Report storico integrale</summary>
+
+## Graph Report - .  (2026-09-05)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
@@ -176,3 +215,5 @@ _Questions this graph is uniquely positioned to answer:_
   _Cohesion score 0.08250355618776671 - nodes in this community are weakly interconnected._
 - **Should `isToolCompatible` be split into smaller, more focused modules?**
   _Cohesion score 0.12043010752688173 - nodes in this community are weakly interconnected._
+
+</details>

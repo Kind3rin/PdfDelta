@@ -1,201 +1,167 @@
-# PdfDelta — mappa del codice
+# PdfDelta · Mappa del codice
 
-## Architettura attuale
+[Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md)
 
-[Apri il diagramma Archify](diagrams/pdfdelta.html).
-Sorgente versionata: `diagrams/pdfdelta.architecture.json`.
-Direzione visiva e criteri responsive: [DESIGN.md](DESIGN.md).
+## Percorso di un documento
 
-| Modulo | Responsabilità |
+`index.html` carica le librerie locali. `bootstrap.mjs` prepara prima il motore,
+poi l'applicazione e il workspace. L'account viene inizializzato separatamente
+per lasciare disponibili gli strumenti anche senza connessione al servizio.
+
+| Punto di ingresso | Responsabilità |
 | --- | --- |
-| `bootstrap.mjs` | Carica motore, applicazione e workspace nell'ordine richiesto |
-| `pdf-engine.mjs` | PDF.js 6.3.289, worker, risorse locali, input PDF e rilascio lettori |
-| `workspace-model.mjs` | Cronologia immutabile di descrittori pagina, rotazione e riordino |
-| `workspace.mjs` | Sessione, miniature, selezione, import atomico ed esportazione |
-| `workspace-flow.mjs` | Flusso unico, catalogo su richiesta, editor integrato e sincronizzazione strumenti/documento |
-| `tool-catalog.mjs` | Catalogo dichiarativo degli strumenti |
-| `home.mjs` | Catalogo iniziale, ricerca, categorie, esempio e illustrazione interattiva; workspace-flow conserva l'operazione scelta durante l'import |
-| `app.js` | Coda, opzioni, editor e handler delle operazioni esistenti |
-| `sw.js` | Shell offline versionata e cache limitata agli asset dichiarati |
-| `scripts/vendor-pdfjs.mjs` | Copia riproducibile del pacchetto con verifica integrità |
+| [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
+| [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
+| [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
+| [demo.mjs](../demo.mjs) | Generazione con pdf-lib di una proposta di tre pagine con testo selezionabile, aperta come un normale PDF |
+| [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
+| [workspace.mjs](../workspace.mjs) | Sorgenti e lettori in memoria, selezione, miniature, nome del download ed esportazione completa o parziale |
+| [workspace-model.mjs](../workspace-model.mjs) | Ordine, rotazioni, duplicazione e cronologia dei descrittori di pagina |
+| [workspace-reader.mjs](../workspace-reader.mjs) | Lettura a pagina intera, zoom, navigazione da tastiera e confronto prima/dopo |
+| [app.js](../app.js) | Stato dei file e degli strumenti, opzioni, gestori delle operazioni, editor ed emissione dei risultati |
 
-I descrittori conservano sorgente, indice e rotazione: annullare non richiede
-ricomprimere il PDF. Se cambia l'organizzazione, l'export copia le pagine con pdf-lib;
-un singolo documento senza modifiche alle pagine viene scaricato senza riscrittura,
-conservando moduli, metadati e allegati. PDF.js serve per anteprime e lettura.
+### Importazione e memoria
 
-Il coordinatore prepara un File dalle pagine modificate prima di eseguire uno strumento.
-L'evento `pdfdelta-output` applica automaticamente il risultato PDF al workspace;
-il download finale è esplicito. Il catalogo vive in un dialogo, l'editor accanto alle azioni.
-File cifrati vengono rifiutati dal motore di modifica, senza ignorare la cifratura.
+[Il motore](../pdf-engine.mjs) legge i byte, controlla il formato e apre il
+documento con pdf-lib. Configura PDF.js 6.3.289 con worker e risorse locali,
+senza valutazione dinamica né XFA. Lo [script di aggiornamento](../scripts/vendor-pdfjs.mjs)
+verifica l'integrità del pacchetto e genera il manifesto delle risorse.
 
-I task PDF.js del workspace hanno vita di sessione e vengono distrutti quando la
-sessione è svuotata; quelli degli strumenti sono rilasciati dopo l'operazione,
-eccetto il lettore dell'editor attivo. I documenti non vengono salvati in cache.
+Se il PDF è cifrato, [pdf-unlock.mjs](../pdf-unlock.mjs) avvia un
+[worker dedicato](../pdf-unlock-worker.mjs) con qpdf WASM. Per i PDF apribili
+senza password il motore verifica la copia modificabile in RAM e la utilizza
+anche per gli strumenti. La copia può differire dai byte cifrati originali.
+Se serve una password di apertura, l'importazione segnala il problema.
+Il worker ha un timeout di 60 secondi e un limite di 512 MiB per lo heap WASM.
+[Versione, licenze e limiti di qpdf](../vendor/qpdf/README.md).
 
-La cronologia espone l'insieme delle sorgenti ancora raggiungibili; il workspace
-rilascia quelle escluse dopo una nuova modifica o il superamento dei 50 passi.
-Il primo import è lo stato base. Il download conserva il file completo anche dopo
-undo quando i descrittori pagina coincidono con la sorgente originale.
+L'importazione prepara le sorgenti prima di aggiornare la cronologia. I limiti
+sono 100 MiB per file, 200 MiB complessivi e 1.000 pagine nel workspace. Anche le
+sorgenti conservate per annullare una modifica incidono sul limite dei PDF.
+Queste soglie riguardano i file. Il browser usa altra memoria per lettori,
+immagini decodificate, copie temporanee e canvas.
+
+### Miniature e cronologia
+
+- La griglia mostra gruppi di 60 pagine. `IntersectionObserver` avvia il disegno
+  delle miniature vicine all'area visibile. I canvas riutilizzabili seguono
+  la pagina quando cambia posizione. Nei documenti oltre 60 pagine, i canvas
+  lontani dall'area visibile vengono svuotati.
+- `viewportAtScale()` limita il rendering a 16 milioni di pixel e 8.192 pixel
+  per lato, contando gli arrotondamenti. Anche il JPG lungo verifica l'area
+  cumulativa prima della composizione. Il lettore annulla il disegno superato
+  e rilascia il canvas alla chiusura.
+- La prima importazione è lo stato iniziale. La cronologia conserva fino
+  a 50 modifiche. I lettori delle sorgenti uscite dalla cronologia vengono
+  rilasciati. `pdfdelta-history` riallinea l'elenco file senza riaprire i PDF.
+- Il confronto mostra la rotazione originaria o la pagina nella stessa posizione
+  prima dell'ultima trasformazione, quando il numero di pagine coincide e la
+  sorgente precedente è ancora disponibile. È un confronto visivo per indice.
+
+### Strumenti e salvataggio
+
+`pdfdelta-files` segnala i cambiamenti alla coda. Il coordinatore mantiene
+la posizione di foto e TXT quando sostituisce le sorgenti PDF. Prima di
+eseguire uno strumento, `workspaceBridge.beforeRun` attende gli import in corso.
+Editor, riordino per intervalli, stampa N-up e libretto ricevono un solo PDF
+anche se l'utente ha appena aperto più documenti. Gli strumenti che richiedono
+sorgenti distinte e l'unione PDF più immagini possono preparare un PDF per
+sorgente mediante `materializeFiles()`.
+
+`pdfdelta-busy` e `pdfdelta-workspace-busy` coordinano il blocco dei comandi e
+`aria-busy`. [tool-progress.mjs](../tool-progress.mjs) gestisce l'avanzamento
+per file, pagina, immagine o archivio dove il gestore fornisce i relativi dati.
+L'annullamento è cooperativo. Può interrompere un rendering PDF.js o fermare
+il flusso di JSZip. Il codice sincrono deve raggiungere il controllo successivo.
+
+[La compressione](../pdf-compress.mjs) offre tre percorsi.
+
+- **Automatica**. Ricodifica in JPEG le immagini RGB a 8 bit compatibili,
+  evitando maschere, parametri di decodifica speciali e riduzioni trascurabili.
+  Conserva il testo nel documento. La ricodifica delle immagini è con perdita.
+- **Struttura**. Riscrive gli oggetti PDF senza ricodificare le immagini.
+- **Raster**. Ricrea ogni pagina come immagine. Si perdono testo selezionabile
+  e campi interattivi.
+
+Un risultato di compressione viene accettato solo se più piccolo. Il riscontro
+di un dizionario con `ByteRange` interrompe la compressione per evitare di
+riscrivere un possibile documento firmato. Per più file, l'eventuale ZIP
+comprende anche le sorgenti invariate.
+
+`pdfdelta-output` con `apply` attiva l'importazione del nuovo PDF. L'utente
+scarica il documento quando ha finito. Altri formati come immagini e ZIP si
+scaricano direttamente. Se le pagine coincidono con una singola sorgente
+corrente, `compose()` ne riusa i byte. Unione, riordino e modifiche alle
+pagine possono richiedere la ricostruzione e perdere campi, allegati o firme.
+
+### Editor
+
+[editor-renderer.mjs](../editor-renderer.mjs) pubblica solo l'ultima richiesta
+di disegno. [editor-geometry.mjs](../editor-geometry.mjs) gestisce posizione,
+selezione di testi e firme e coordinate PDF con rotazione, ritaglio e scala.
+[editor-history.mjs](../editor-history.mjs) conserva fino a 50 modifiche alle
+aggiunte, separatamente dalla cronologia delle pagine. Il salvataggio copia le
+annotazioni prima delle attese asincrone. La firma digitata o disegnata è grafica.
+
+## Persistenza e distribuzione
+
+[sw.js](../sw.js) mette in cache solo le risorse dichiarate. I file e le firme
+rimangono in memoria nella scheda. [account.mjs](../account.mjs) gestisce
+l'accesso facoltativo. [account-preferences.mjs](../account-preferences.mjs)
+filtra tema e preferiti, serializza le scritture e riprende quelle in sospeso
+dal registro locale per utente, quando lo storage è disponibile.
+[Dettagli sugli account](ACCOUNTS.md).
+
+`npm run build` esegue l'audit dei costi e [prepara il sito](../scripts/build-site.mjs)
+in `dist/site`. Copia i file alla radice dichiarati nel service worker,
+`sw.js`, `_headers`, `.nojekyll` e la directory `vendor`. Test, diagrammi e
+documentazione tecnica rimangono nel repository.
+
+Il [workflow](../.github/workflows/verify.yml) richiede i job `verify` e
+`browsers` prima del deploy Pages da `main`. Vercel usa lo stesso comando
+di build con una [configurazione separata](../vercel.json). `_headers` riguarda Cloudflare Pages.
+`index.html` include una CSP tramite meta. I controlli delle intestazioni
+sul sito pubblicato restano distinti dai test locali.
+
+## Verifiche
+
+- [Output degli strumenti](OUTPUT-VERIFICATION.md) e [validatore](../tests/output-validator.mjs).
+- [Suite Playwright](../tests/browser/) con caricamento, download, riapertura,
+  editor, strumenti multifile, compressione e anteprime. Le viewport mobili
+  simulano le dimensioni dello schermo. Restano da verificare i dispositivi
+  reali, i documenti complessi e l'usabilità con persone non tecniche.
+- [Benchmark riproducibile](../scripts/benchmark-workspace.mjs) con controllo
+  del testo e delle rotazioni dopo il download.
 
 ## Graphify
 
-Estrazione AST locale con Graphify 0.9.18, senza API o estrazione semantica dei
-documenti. Vendor, output dei test e HTML dei diagrammi esclusi tramite
-`.graphifyignore`. Il grafo è rigenerabile e rimane ignorato da Git.
+Il [report](GRAPH_REPORT.md) distingue le dipendenze verificate con Node
+dall'estrazione storica di Graphify. Per rigenerare il grafo del codice con
+la versione di riferimento, dalla radice del progetto eseguire
 
 ```powershell
 uv tool run --from graphifyy==0.9.18 graphify extract . --code-only --force
 uv tool run --from graphifyy==0.9.18 graphify cluster-only . --no-label
 ```
 
-Output: `graphify-out/graph.json`, `graph.html`, `GRAPH_REPORT.md`.
-Snapshot versionata: [report Graphify](GRAPH_REPORT.md), estratto dal codice del ciclo.
-La mappa rileva `downloadBlob`, `getPdfFiles`, `savePdfBytes` e `loadPdf` tra i
-principali punti condivisi degli strumenti. Non prova da sola flussi dinamici o
-assenza di difetti: le relazioni inferite restano distinte da quelle estratte.
+`.graphifyignore` esclude dipendenze vendorizzate, `dist`, diagrammi e
+`graphify-out`. Il grafo completo resta fuori da Git. Verificare commit,
+perimetro ed eventuali relazioni inferite prima di aggiornare il report.
 
 ## Archify
 
-Con Archify installato, usare il suo `bin/archify.mjs`:
+Il [diagramma](diagrams/pdfdelta.html) rappresenta i flussi logici. Il modello
+HTML di Archify 2.11.0 è stato aggiornato manualmente insieme al [JSON](diagrams/pdfdelta.architecture.json).
+Il controllo locale in Chromium ha confrontato 18 componenti, 17 connessioni,
+4 viste guidate e 3 schede con il sorgente, senza richieste a origini esterne.
+La CLI Archify non era disponibile per la validazione del profilo standard.
+Con Archify installato, impostare `ARCHIFY_BIN` sul suo file `bin/archify.mjs`.
 
 ```powershell
-node <archify>/bin/archify.mjs validate architecture docs/diagrams/pdfdelta.architecture.json --quality standard
-node <archify>/bin/archify.mjs render architecture docs/diagrams/pdfdelta.architecture.json docs/diagrams/pdfdelta.html
-node <archify>/bin/archify.mjs check docs/diagrams/pdfdelta.html
+node $env:ARCHIFY_BIN validate architecture docs/diagrams/pdfdelta.architecture.json --quality standard
+node $env:ARCHIFY_BIN render architecture docs/diagrams/pdfdelta.architecture.json docs/diagrams/pdfdelta.html
+node $env:ARCHIFY_BIN check docs/diagrams/pdfdelta.html
 ```
 
-Il diagramma descrive i componenti attuali. Non include servizi cloud ipotetici.
-Profilo standard: validazione con zero errori e zero avvisi.
-
-## Verifiche e limiti
-
-[Copertura degli output](OUTPUT-VERIFICATION.md): 74 strumenti attivi, un caso
-sintetico per ciascuno. La CI fallisce se uno strumento attivo manca dalla verifica.
-Il validatore dei risultati è separato dagli handler in `tests/output-validator.mjs`.
-
-- Modello: ordine, selezioni non contigue, undo/redo, cancellazione e rotazioni.
-- Workspace Chrome: PDF esportato riaperto e controllato per pagine, ordine,
-  rotazione e testo; import fallito/annullato conserva il documento precedente.
-- Offline: nuova apertura dell'app e rendering del documento di esempio con rete disattivata.
-- Gli stessi controlli workspace/export/offline passano anche su GitHub Pages.
-- Preview 1440×1050 e 390×844, nessun overflow orizzontale; non sono prove su telefono reale.
-- Redesign: aggiunte 768×1024 e 1920×1080, controlli sulle colonne desktop,
-  altezza delle miniature e assenza di scorrimento annidato. Verifica manuale nel browser dell'editor e del tema scuro.
-- Avvio offline da `index.html#visualWorkspace`, font locale incluso; i frammenti URL
-  non escludono più gli asset della shell dalla cache. Query e documenti restano esclusi.
-- Suite strumenti esistenti separata dalla verifica degli output del workspace.
-- Corpus esteso, altri browser, accessibilità completa e performance su file
-  complessi restano nel piano; non dichiarare certificazione enterprise.
-
-GitHub Pages distribuisce l'artefatto del commit main dopo il job `verify`.
-Il job `deploy` dipende dai test, esclude le pull request e archivia soltanto
-i file versionati con `git archive HEAD`. `_headers` si applica
-su Cloudflare, non su Pages: `index.html` include quindi una CSP meta per script,
-worker e risorse locali. WASM è consentito per i decoder, JavaScript eval no.
-La CSP meta non sostituisce header come frame-ancestors o X-Content-Type-Options.
-# Sincronizzazione della cronologia
-
-L'editor conserva una firma a mano vettoriale in memoria di sessione: il riquadro
-di creazione normalizza i tratti e ogni inserimento ne copia i punti nel documento.
-I tratti sono esportati su ogni pagina selezionata.
-La firma a mano viene scalata alla dimensione scelta e riposizionata entro la
-pagina con un margine. Un ordine progressivo condiviso tra firme, testo e tratti
-permette di rimuovere l'ultimo inserimento senza cancellare gli altri elementi.
-Le firme digitate conservano
-lo stile scelto (Times Italic, Helvetica Oblique, Courier Oblique) nel PDF.
-Vercel usa `vercel.json` e il repository Git collegato; AGENTS.md rende persistenti
-le regole dell'obiettivo. Il collegamento locale `.vercel` e i token sono esclusi da Git.
-
-Il workspace emette `pdfdelta-history` dopo Annulla/Ripeti, anche da tastiera.
-`workspace-flow.mjs` aggiorna gli input degli strumenti e l'elenco file con le
-sorgenti ripristinate, preservando gli input non PDF. Non riapre i PDF:
-ordine e rotazioni restano quelli della cronologia. Il ripristino è bloccato
-mentre uno strumento sta elaborando. La suite browser verifica entrambe le
-direzioni della cronologia e il download del documento originale completo.
-
-Gli strumenti con più input (esclusa l'unione) ricevono i PDF modificati
-separatamente tramite `materializeFiles()`. Ogni sorgente mantiene nome,
-ordine relativo e rotazioni delle pagine; una sorgente intatta restituisce il
-File originale. Immagini e TXT restano disponibili agli strumenti misti.
-Il confronto visuale viene verificato su due documenti, uno ruotato e uno intatto.
-
-`pdfdelta-busy` comunica inizio/fine elaborazione: il workspace aggiorna i
-comandi delle pagine, mentre il coordinatore rende temporaneamente inerti
-strumenti, editor e gestione file, impostando `aria-busy`. I gestori di
-aggiunta, cancellazione e cambio strumento proteggono anche lo stato applicativo.
-La regressione browser sospende la preparazione per tentare azioni concorrenti
-e verifica lo sblocco sia dopo un report riuscito sia dopo un errore controllato.
-
-`pdfdelta-workspace-busy` estende la stessa protezione alle operazioni del
-workspace, inclusi importazione ed esportazione. Il bridge consulta `isBusy`
-del workspace prima di accettare nuove esecuzioni o modifiche agli input.
-Il pulsante di annullamento resta disponibile durante le operazioni del
-workspace. La suite mobile verifica gli input invariati e l'output dopo
-tentativi concorrenti in entrambe le fasi.
-
-L'esportazione controlla l'annullamento sia all'ingresso di `compose()` sia
-immediatamente prima del download, coprendo anche il ritorno del File originale.
-La suite browser usa inoltre 120 pagine sintetiche per verificare anteprime,
-interruzione della ricostruzione e nuovo export; una fixture da 1001 pagine
-verifica il rifiuto oltre il limite senza sostituire la sessione.
-
-`viewportAtScale()` centralizza il limite raster (16 milioni di pixel, 8192
-per lato) anche per gli strumenti che usano `renderPdfPageCanvas()`. Il limite
-include l'arrotondamento alle dimensioni intere del canvas e mantiene le
-proporzioni; riduce la risoluzione richiesta solo quando necessario. Le
-dimensioni fisiche delle pagine esportate non cambiano. La compressione libera
-il canvas dopo aver incorporato ogni immagine. Una scansione sintetica ad alta
-risoluzione verifica cap e contenuto dell'output, senza sostituire test su telefoni reali.
-
-`pdfToLongJpg()` controlla l'ingombro cumulativo prima di renderizzare: evita
-canvas finali oltre i limiti e non conserva tutte le pagine raster in memoria.
-Dopo il controllo, renderizza e copia una pagina alla volta, liberandola subito.
-Test browser dedicati verificano il rifiuto prima delle allocazioni e un JPG
-con pagine di dimensioni diverse (ordine, centratura, colori e altezza con separatore).
-
-## Account opzionali
-
-account.mjs coordina il dialog e Supabase Auth; account-preferences.mjs filtra il
-payload e serializza le scritture. account-config.mjs contiene solo identificatori
-pubblici e flag di attivazione. bootstrap carica l'integrazione separatamente dal
-motore: un errore account non ferma PDF e workspace. Vedi [ACCOUNTS.md](ACCOUNTS.md).
-
-Il controller account include un journal delle preferenze non confermate: versione
-per modifica, chiave per proprietario, cancellazione solo dopo conferma corrente.
-La coda HTTP resta seriale; il journal sopravvive alla navigazione, quando lo storage
-locale è disponibile. I test di recupero non richiedono credenziali o rete cloud.
-
-Il salvataggio dell'editor usa lo stato busy condiviso con strumenti e workspace.
-L'evento pdfdelta-busy rende inerti i pannelli durante la preparazione; il finally
-ripristina le azioni anche dopo un errore. Le annotazioni sono copiate prima del
-primo await, così l'output corrisponde agli inserimenti presenti al clic.
-
-editor-renderer.mjs isola la concorrenza delle anteprime: revisione crescente,
-cancellazione del render precedente e disegno su canvas temporaneo. Solo l'ultima
-richiesta può pubblicare il risultato; ogni canvas temporaneo viene liberato nel
-finally. app.js aggiorna dimensioni e overlay insieme alla pagina completata e
-impedisce nuovi inserimenti finché l'anteprima non è pronta.
-
-editor-geometry.mjs inverte la matrice del viewport PDF.js per esportare le
-annotazioni visuali. Rotazione, origine del ritaglio e scala della pagina vengono
-applicate a punti, dimensioni e orientamento, senza ricreare o rasterizzare pagine.
-
-## Copie modificabili e recupero import
-
-readEditableSource in pdf-engine.mjs restituisce documento e File coerenti. Solo
-quando pdf-lib identifica cifratura, pdf-unlock.mjs avvia un Worker qpdf locale con
-password vuota; l'output è una copia in RAM, poi riletto e validato da pdf-lib.
-workspace-flow sostituisce anche la coda degli strumenti con la copia preparata.
-L'originale sul disco non cambia; il download senza altre modifiche restituisce
-questa copia modificabile per i documenti normalizzati, non i byte cifrati originali.
-
-pdf-unlock-worker.mjs usa MEMFS, non storage o rete. Istanza per job, timeout60s,
-annullamento e limite heap512MiB; non è un limite RSS. Vedi vendor/qpdf/README.md
-per provenienza, licenze e limiti della versione. La riscrittura può invalidare
-firme digitali preesistenti: mantenere sempre il file originale.
-
-editor-history.mjs conserva delta delle aggiunte per 50 operazioni. Il confronto
-originale agisce solo sull'overlay; export e annotazioni restano intatti.
-La suite tests/browser verifica tre motori e due viewport per motore, con download
-realmente riaperti. tests/fixtures/pdf contiene esclusivamente dati sintetici.
+Dopo una rigenerazione controllare le viste e mantenere i font di sistema.
+Il modello originale include riferimenti a Google Fonts da rimuovere.

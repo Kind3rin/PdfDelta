@@ -1,6 +1,23 @@
-# PdfDelta — percorso verso qualità enterprise
+# PdfDelta — piano di prodotto
 
-Aggiornato: 2026-09-05. Stato: primo workspace visuale e motore aggiornato; non enterprise-ready.
+## Versione 2.0.0 · 26 dicembre 2026
+
+Gli strumenti restano gratuiti e i documenti vengono elaborati sul dispositivo.
+La demo modificabile, i download, la cronologia, il lettore e l'editor condividono
+un'unica sessione. Il [caso di studio](docs/CASE-STUDY.md) misura il lavoro su
+96 pagine e descrive la correzione della perdita della seconda sorgente.
+
+| Area | Evidenza | Lavoro ancora aperto |
+| --- | --- | --- |
+| Affidabilità | [74 casi sugli output](docs/OUTPUT-VERIFICATION.md), test del modello e del recupero | File complessi, memoria sotto pressione, separazione degli handler rimasti in app.js |
+| Interfaccia | [150 verifiche nei browser](docs/BROWSER-VERIFICATION.md), temi, touch simulato, selezione, editor e confronto | Hardware mobile, lettori di schermo e prove di usabilità con persone |
+| Elaborazione | Compressione delle immagini con controllo del risparmio, ZIP, avanzamento e annullamento su operazioni supportate | Preset, esiti per singolo file, OCR, censura verificata e cancellazione degli altri strumenti |
+| Portfolio | [Demo](https://pdfdelta.vercel.app/), [architettura](docs/CODEBASE-MAP.md), benchmark e [rilascio](CHANGELOG.md) | Misure su scansioni pesanti, feedback degli utenti e valutazione delle funzioni aziendali |
+
+Il piano di lungo periodo resta aperto. Le sezioni storiche riportano le
+condizioni e i numeri osservati nei cicli precedenti.
+
+## Contesto delle iterazioni precedenti
 
 Le regole persistenti dell'obiettivo sono in AGENTS.md e valgono anche per nuove sessioni.
 Priorità da feedback reale: firma digitata con più stili e firma a mano riutilizzabile.
@@ -59,8 +76,8 @@ La firma disegnata attuale non equivale a un servizio di firma digitale.
   Catalogo, motore e modello workspace estratti; handler storici ed editor ancora in app.js.
 - [x] Riaprire gli output PDF/ZIP/DOCX nei test e verificarne contenuto e struttura.
   Tutti i 74 strumenti attivi hanno un caso sintetico. Validazione PDF/ZIP/DOCX/immagini e controlli semantici mirati; varianti, corpus complesso e tutti i report restano da ampliare.
-- [ ] CI riproducibile, timeout dei test e verifiche Firefox/WebKit/mobile.
-  Workflow Windows/Node 22 aggiunto; Chrome locale e viewport mobile verificati. Altri browser restano da provare.
+- [x] CI riproducibile, timeout dei test e verifiche Chromium, Firefox e WebKit con viewport desktop e mobile.
+  Windows e Linux con Node 22. Prove fisiche su smartphone ancora aperte.
 - [ ] Limiti risorse, rilascio canvas/documenti, file malformati/cifrati e concorrenza.
 - [ ] Verificare header in hosting: `_headers` non configura GitHub Pages.
 
@@ -100,9 +117,9 @@ il budget cloud è zero. Office fedele resta un problema tecnico da risolvere.
 
 ## Fase 4 — portfolio e distribuzione
 
-- [ ] Demo con file sintetici, case study architetturale e benchmark riproducibili.
-- [ ] Versioni, changelog, rollback, inventario e licenze dipendenze.
-- [ ] Dati trattati, limiti, browser supportati e aggiornamenti offline documentati.
+- [x] Demo con file sintetici, caso di studio architetturale e benchmark riproducibili.
+- [x] Versioni, changelog, procedura di ripristino, inventario e licenze delle librerie distribuite.
+- [x] Dati trattati, limiti, motori browser verificati e aggiornamenti offline documentati.
 - [ ] Valutare separatamente SSO, ruoli, audit centralizzato, SLA e assistenza:
   richiedono una decisione prodotto e operativa.
 

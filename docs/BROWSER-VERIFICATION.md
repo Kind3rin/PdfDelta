@@ -1,33 +1,23 @@
-# Verifica browser — 5 settembre 2026
+# Verifica dei flussi nel browser
 
-Suite locale Windows: 18/18 passati, senza retry o skip. Report completo generato
-in dist/browser-report e allegato dalla CI per ogni motore.
+Il 26 dicembre 2026 la suite locale su Windows ha completato **150 prove su 150**. Ogni motore ha eseguito gli stessi 25 casi in due dimensioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
-| Motore | Desktop | Viewport mobile/touch | Apertura esempio desktop/mobile | Export desktop/mobile |
-| --- | --- | --- | --- | --- |
-| Chromium | Passato | Passato | 377 / 318 ms | 183 / 288 ms |
-| Firefox | Passato | Passato | 380 / 604 ms | 81 / 74 ms |
-| WebKit | Passato | Passato | 494 / 427 ms | 161 / 149 ms |
+| Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
+| --- | ---: | ---: |
+| Chromium | 25/25 | 25/25 |
+| Firefox | 25/25 | 25/25 |
+| WebKit | 25/25 | 25/25 |
 
-I tempi sono una singola osservazione sulla fixture di tre pagine e su questo PC,
-non un benchmark generale né un confronto competitivo. Firefox locale ha richiesto
-avvio fuori dalla sandbox. WebKit Playwright non prova Safari su dispositivi Apple.
+## Cosa viene controllato
 
-Per ogni motore e viewport: home/esempio, selezione e rotazione, annulla/ripeti,
-download reale e riapertura dello stesso file; import fallito con errore visibile,
-focus e recupero; PDF cifrato apribile senza password, modifica e export con testo
-leggibile; rifiuto di un PDF con password senza perdere il documento già aperto.
+- Ricerca, preferiti, tema, esempio e creazione senza file iniziale.
+- Importazione, errori recuperabili, tutela della sessione e riapertura di un download reale.
+- Selezione, ordine, rotazioni, duplicazione, anteprima, confronto e riciclo delle miniature.
+- Testo e firme dopo il trascinamento. La prova con due sorgenti verifica che firmare il secondo foglio conservi anche il primo.
+- Compressione, risparmio effettivo, conservazione del testo nel caso automatico, alternativa raster, interruzione e nomi duplicati negli archivi.
 
-Il test con restrizioni verifica anche l'assenza di richieste esterne durante il
-flusso. Le fixture sono generate, non sono il PDF personale segnalato dall'utente.
-Test unitari distinti verificano campo modulo, titolo e riferimento dell'allegato
-dopo la sola decrittazione. Ricostruire/riordinare pagine ha limiti separati sui dati
-a livello documento, già descritti nella mappa del codice.
+I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente i 74 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
 
-Regressioni aggiuntive in Chrome: 74 strumenti e suite workspace/editor/offline,
-con firme esportate, cronologia delle aggiunte, rimozione annullabile e confronto
-originale. Queste regressioni estese non sono tutte replicate sui tre motori.
+## Limiti
 
-Restano da verificare Safari reale, telefoni fisici, utenti non tecnici e un corpus
-più ampio di documenti reali. La CI esegue nuovamente la matrice su Linux a ogni push;
-GitHub Pages attende quei risultati. Vercel avvia il deploy direttamente dal push.
+Il profilo stretto simula tocchi. Firefox usa una finestra ridotta senza emulazione mobile completa. Restano da verificare Safari su iPhone, Android su hardware reale, lettori di schermo e accesso Google con un account reale. I test automatizzati dell'account usano dati simulati. Una prova con utenti alle prime armi servirà a misurare gli errori e il tempo necessario per completare il lavoro.
