@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('#visualWorkspace')).toHaveAttribute('data-flow', 'ready');
 });
 
-test('keyboard search, guest favorites, color theme and all visible tools persist correctly', async ({ page }) => {
+test('keyboard search, favorites and theme work only for the current page', async ({ page }) => {
   const categories = page.locator('.home-filters select');
   if (page.viewportSize().width <= 940) {
     await categories.selectOption('Organizza');
@@ -31,7 +31,6 @@ test('keyboard search, guest favorites, color theme and all visible tools persis
   await page.locator('[data-save="edit-pdf"]').click();
   await expect(page.locator('[data-save="edit-pdf"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#themeToggle').click();
-  await page.reload();
   await page.locator('[data-group="Preferiti"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('[data-home-tool]')).toHaveCount(1);
@@ -39,6 +38,15 @@ test('keyboard search, guest favorites, color theme and all visible tools persis
   await expect(page.locator('#homeNoResults')).toContainText('Usa la stella');
   expect(await page.locator('.home-filters button').evaluateAll(nodes =>
     nodes.every(node => node.scrollWidth <= node.clientWidth + 1))).toBe(true);
+  await search.fill('firma');
+  await page.locator('[data-save="edit-pdf"]').click();
+  await expect(page.locator('[data-save="edit-pdf"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+  await page.reload();
+  await page.locator('[data-group="Preferiti"]').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('[data-home-tool]')).toHaveCount(0);
+  await expect(page.locator('#homeNoResults')).toContainText('Usa la stella');
 });
 
 test('create a blank PDF without an upload and download the requested page count', async ({ page }) => {

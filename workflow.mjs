@@ -2,17 +2,11 @@ import { createBatchReader } from './pdf-engine.mjs';
 import { icon } from './icons.mjs';
 import { examples, maxFiles, maxPresets, maxTotal, operations, outputName, processPdf, stepFor, validatePreset } from './workflow-model.mjs';
 
-const key = 'pdfdelta-workflows-v1';
+// Keep only validated recipes across dialog openings on the current page.
+// Files, results and queues belong to each dialog, never to the recipe list.
+let saved = [];
 const size = n => new Intl.NumberFormat('it', { maximumFractionDigits: 1 }).format(n >= 1048576 ? n / 1048576 : n / 1024) + (n >= 1048576 ? ' MB' : ' KB');
 const count = n => `${n} PDF`;
-
-function loadPresets() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) || '[]');
-    if (!Array.isArray(saved) || saved.length > maxPresets) return [];
-    return saved.map(validatePreset);
-  } catch { return []; }
-}
 
 function download(file) {
   const link = document.createElement('a');
@@ -79,11 +73,11 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
         <label class="wf-add-step">${icon('plus')}<select id="wfStep" aria-label="Aggiungi passaggio"></select></label>
         <details id="wfManage">
           <summary>Salva o importa un modello</summary>
-          <p>Il modello include i passaggi e il testo della filigrana. I PDF restano esclusi.</p>
+          <p>I modelli si cancellano quando ricarichi o chiudi la pagina. Per conservarli esporta il JSON. Include i passaggi e il testo della filigrana, senza PDF.</p>
           <label for="wfName">Nome del modello</label>
           <input id="wfName" maxlength="50" autocomplete="off" placeholder="Es. Invio preventivi">
           <div class="wf-tools">
-            <button id="wfSave">Salva qui</button>
+            <button id="wfSave">Tieni in memoria</button>
             <button id="wfExport">Esporta JSON</button>
             <button id="wfImport">Importa JSON</button>
             <button id="wfDelete" hidden>Elimina</button>
@@ -114,7 +108,7 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
   document.body.append(dialog);
   const $ = id => dialog.querySelector('#wf' + id);
   const queue = [];
-  let saved = loadPresets(), steps = [], active, picked = -1;
+  let steps = [], active, picked = -1;
   const ready = () => queue.filter(item => item.output);
   const notice = (text, error = false) => {
     $('Notice').textContent = text;
@@ -132,7 +126,7 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
     $('Add').classList.toggle('wf-compact', !!queue.length);
     $('Demo').hidden = !onExample || !!queue.length;
     $('Delete').hidden = picked < examples.length;
-    $('Save').textContent = picked >= examples.length && saved[picked - examples.length]?.name === $('Name').value.trim() ? 'Aggiorna' : 'Salva qui';
+    $('Save').textContent = picked >= examples.length && saved[picked - examples.length]?.name === $('Name').value.trim() ? 'Aggiorna' : 'Tieni in memoria';
   }
 
   function displayItem(item) {
@@ -308,8 +302,6 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
   }
   function store(next) {
     if (next.length > maxPresets) throw new Error('Hai raggiunto 20 modelli. Elimina un modello prima di salvarne un altro.');
-    try { localStorage.setItem(key, JSON.stringify(next)); }
-    catch { throw new Error('Memoria locale non disponibile. Puoi esportare il modello in JSON.'); }
     saved = next;
   }
   $('Save').onclick = () => {
@@ -322,11 +314,11 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
       next[target] = entry;
       store(next);
       selectPreset(examples.length + target);
-      notice('Modello salvato su questo dispositivo.');
+      notice('Modello in memoria fino alla chiusura o alla ricarica della pagina.');
     } catch (error) { notice(error.message, true); }
   };
   $('Delete').onclick = () => {
-    if (picked < examples.length || !confirm('Eliminare questo modello dal dispositivo?')) return;
+    if (picked < examples.length || !confirm('Eliminare questo modello dalla memoria della scheda?')) return;
     try {
       store(saved.filter((_, i) => i !== picked - examples.length));
       selectPreset(0);
@@ -349,7 +341,7 @@ export function openWorkflow({ files = [], onApply, onExample, confirmExport = (
       const content = JSON.parse(await file.text());
       if (!dialog.open || active) return;
       selectPreset(-1, validatePreset(content));
-      notice('Modello importato. Per conservarlo usa “Salva qui”.');
+      notice('Modello importato. Per riusarlo in questa scheda scegli “Tieni in memoria”.');
     } catch { notice('Modello non valido. Scegli un file JSON esportato da PdfDelta.', true); }
   };
 

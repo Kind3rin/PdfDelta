@@ -1,60 +1,31 @@
-# PdfDelta - strategia backend zero costi
+# PdfDelta · Architettura gratuita e locale
 
-Aggiornato: 2026-06-15.
+PdfDelta 3.0 funziona come sito statico. Per usare gli strumenti bastano
+il browser e i file scelti dalla persona. Non occorrono registrazione,
+identificativi utente, chiavi API o un database.
 
-## Scelta attuale
+## Dove sono i dati
 
-PdfDelta deve restare statico per le funzioni core PDF.
+| Dati | Dove si trovano | Durata |
+| --- | --- | --- |
+| PDF, immagini, firme, risultati OCR e anteprime | Memoria della pagina | Fino alla rimozione o alla fine della sessione |
+| Tema, preferiti, vista del catalogo e modelli di automazione | Memoria della singola scheda | Fino alla ricarica o alla chiusura |
+| PDF, archivi e modelli JSON esportati | Destinazione scelta per il download | Gestita dalla persona |
+| Codice, stili, font e risorse OCR | Cache dell’app sul dispositivo | Dipende dalla versione e dal browser |
 
-- Hosting corrente sicuro: GitHub Pages.
-- Hosting statico alternativo: Cloudflare Pages Free.
-- Backend core PDF: non necessario e non consigliato.
-- File utente: mai caricati su server.
+Il servizio di hosting riceve le richieste delle risorse statiche.
+La conversione dei documenti, la firma e il riconoscimento del testo
+avvengono sul dispositivo. I file e le preferenze non vengono sincronizzati.
 
-## Backend consentito solo se resta a costo 0
+## Distribuzione
 
-Cloudflare Workers Free puo essere usato solo per funzioni non critiche:
+La build pubblica solo il contenuto di `dist/site`. La stessa distribuzione
+può essere servita da GitHub Pages, Vercel o Cloudflare Pages. Le librerie
+del prodotto e i caratteri sono inclusi nella distribuzione. L’OCR carica
+il motore e le lingue necessarie dalla stessa origine.
 
-- feature flags pubbliche;
-- configurazione ADS non invasiva;
-- endpoint status/versione;
-- redirect o short link senza file utente;
-- telemetry anonima e disattivabile, solo se non richiede storage paid.
+Per valutare una nuova funzione verificare il costo, il comportamento
+senza rete e quali dati conserva. I limiti dei servizi gratuiti non
+autorizzano l’attivazione di piani a pagamento.
 
-Regola: se il backend supera il limite free, deve fermarsi o degradare. Non deve mai diventare una fattura.
-
-## Backend vietato per ora
-
-- conversione Office server-side;
-- OCR cloud o AI;
-- storage file;
-- database;
-- code/queue;
-- immagini/video CDN paid;
-- repair PDF con binari server;
-- funzioni che richiedono carta di credito o piano paid.
-
-## Perche non spostare i PDF su backend
-
-Le conversioni PDF pesanti richiedono CPU, RAM, storage temporaneo e spesso binari nativi. Su piani free questo diventa fragile, lento o a rischio upgrade. La posizione competitiva di PdfDelta resta:
-
-- privacy by default;
-- costo operativo zero;
-- nessun account;
-- nessun limite artificiale premium;
-- funzioni locali oneste.
-
-## Candidati futuri sicuri
-
-1. Worker per `version.json` e messaggi di manutenzione.
-2. Worker per configurazione ADS, senza tracking invasivo.
-3. Worker per redirect documentazione.
-4. Pages statico con asset ottimizzati e service worker.
-
-Tutto il resto deve restare client-side o bloccato.
-
-## Account facoltativi (5 settembre 2026)
-
-Supabase Free, progetto pdfdelta in eu-central-1: autenticazione e tabella account_preferences con tema e identificatori degli strumenti preferiti. RLS per proprietario, nessun accesso anonimo alla tabella, nessun bucket documenti. Il database è un'eccezione autorizzata al divieto precedente: non elabora PDF e non condiziona gli strumenti locali.
-
-L'accesso pubblico è disattivato fino alla configurazione e verifica del provider OAuth. Nessuna promessa di SLA enterprise sul piano gratuito; limiti e sospensione del servizio opzionale non devono impedire le operazioni PDF.
+[Regole di costo](ZERO_COST_POLICY.md) · [File e privacy](privacy.html)

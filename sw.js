@@ -7,7 +7,7 @@ const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v69');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v70');
 const PAGES = [
   "./",
   "./index.html",
@@ -108,10 +108,6 @@ const BUNDLE = [
   "./split-preview.css",
   "./split.css",
   "./home.mjs",
-  "./account.mjs",
-  "./account-config.mjs",
-  "./account-preferences.mjs",
-  "./vendor/account-client.mjs",
   "./workspace-model.mjs",
   "./workspace.css",
   "./vendor/fonts/manrope-variable.woff2",
@@ -224,8 +220,8 @@ self.addEventListener("fetch", (event) => {
   // Cache only the application shell, never documents or other applications.
   const assetUrl = new URL(event.request.url);
   assetUrl.hash = '';
-  // Only top-level app pages may reuse the clean offline HTML. The browser
-  // keeps the full URL for OAuth. Never persist search parameters in Cache Storage.
+  // Only app pages may reuse offline HTML. Keep the original URL in the
+  // address bar without persisting search parameters in Cache Storage.
   if (event.request.mode === 'navigate') {
     assetUrl.search = '';
     if (!PAGE_URLS.has(assetUrl.href)) return;

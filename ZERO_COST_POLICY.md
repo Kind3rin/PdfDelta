@@ -1,55 +1,32 @@
-# PdfDelta - Zero cost policy
+# PdfDelta · Regole di costo
 
-## Regola principale
+Il progetto deve restare utilizzabile a costo zero. Le funzionalità
+disponibili non richiedono account, registrazione, abbonamenti o crediti.
 
-Il progetto deve poter vivere a costo assoluto `0`.
+## Distribuzione consentita
 
-## Hosting approvato
+- Sito statico su GitHub Pages, Cloudflare Pages Free o Vercel Hobby.
+- Sottodominio gratuito fornito dall’hosting.
+- Risorse statiche locali, comprese librerie open source e modelli OCR
+  con licenze compatibili.
+- Elaborazione nel browser anche tramite worker e WebAssembly.
 
-- GitHub Pages.
-- Cloudflare Pages Free.
-- Vercel Hobby, hosting statico collegato a GitHub (autorizzato dall'utente).
-- Sottodominio gratuito `*.github.io`.
-- Sottodominio gratuito `*.pages.dev`.
-- Sito statico puro.
+La build si esegue con `npm run build` e produce `dist/site`. Il sito
+funziona senza variabili d’ambiente o credenziali utente. Per i controlli
+locali usare `npm test` e `node audit-zero-cost.js`.
 
-## Vietato
+## Limiti
 
-- Workers Paid.
-- Pages Functions o Workers se diventano necessari per funzioni PDF core.
-- R2, D1, KV, Stream, Images, Argo, Load Balancing, Queues.
-- API AI o OCR cloud.
-- API di conversione Office.
-- Database a pagamento o contenenti documenti utente.
-- Storage file.
-- Dominio custom finche l'obiettivo e zero euro.
+- Nessun backend di autenticazione, identificativo utente, database
+  di preferenze o sincronizzazione fra dispositivi.
+- Nessun invio di documenti a servizi remoti per conversione, OCR,
+  riparazione, firma o archiviazione.
+- Nessuna persistenza automatica di documenti, preferenze o modelli.
+  I download scelti dalla persona restano sul dispositivo.
+- Nessun servizio, dominio o passaggio di piano a pagamento senza
+  autorizzazione esplicita.
 
-## Consentito
+La cache offline conserva le risorse dell’app. Se un browser elimina la
+cache, serve una connessione per scaricarle nuovamente.
 
-- Supabase Free facoltativo per autenticazione, tema e strumenti preferiti (autorizzato il 5 settembre 2026). Nessun PDF, firma o nome di documento nel database. Nessun upgrade automatico a piani a pagamento.
-
-- HTML/CSS/JS statico.
-- Librerie open source caricate dal browser.
-- Librerie frontend vendorizzate come asset statici locali.
-- Elaborazione file locale nel browser.
-- Backend opzionale solo per feature non critiche e con limite free duro.
-- ADS futuri se non richiedono spesa e non bloccano funzioni.
-
-## Policy prodotto
-
-Le funzioni che dipendono da servizi a pagamento restano fuori dal catalogo attivo.
-Sono ammessi motori WebAssembly e modelli locali con licenze compatibili, distribuiti come risorse statiche. Per l’OCR l’app scarica solo il motore e le lingue richieste. I documenti e i testi riconosciuti restano nel browser.
-
-Feature privacy-heavy consentite devono girare nel browser. Esempio: la sanitizzazione raster usa rendering locale PDF.js e ricostruzione locale pdf-lib, senza upload o compute server.
-
-## Deploy Cloudflare Pages
-
-- Build command: vuoto.
-- Output directory: `/`.
-- Functions: non usare.
-- Environment variables: nessuna.
-- Custom domain: non necessario.
-
-## Backend opzionale
-
-Vedi `FREE_BACKEND_STRATEGY.md`. Nessun PDF utente deve passare da backend free.
+[Architettura gratuita e locale](FREE_BACKEND_STRATEGY.md)

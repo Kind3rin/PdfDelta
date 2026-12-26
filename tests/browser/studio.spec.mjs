@@ -72,8 +72,10 @@ test('Enter in a size search opens the picker once and carries the file limit to
 test('list preference, shortcuts and conversion direction survive layout changes', async ({ page }) => {
   await page.goto(url());
   await page.locator('.view-switch [aria-label="Elenco"]').click();
-  await page.reload();
   await expect(page.locator('.home-grid')).toHaveClass(/as-list/);
+  await page.reload();
+  await expect(page.locator('.view-switch [aria-label="Griglia"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.view-switch [aria-label="Elenco"]').click();
   const search = page.locator('#homeSearch');
   await page.keyboard.press('/');
   await expect(search).toBeFocused();
@@ -89,6 +91,7 @@ test('list preference, shortcuts and conversion direction survive layout changes
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#141519');
   for (const width of [320, 390, 580, 760, 940, 941, 1280]) {
     await page.setViewportSize({ width, height: 768 });
+    await expect(page.locator('.home-grid')).toHaveClass(/as-list/);
     await expect(page.locator(width > 940 ? '.topbar #homeSearch' : '#toolHome #homeSearch')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }

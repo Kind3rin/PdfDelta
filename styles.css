@@ -56,23 +56,23 @@ button,.button {
   background: transparent; border: 0; border-radius: 9px; font-size: 14px; font-weight: 700;
   letter-spacing: -.012em; padding: 0; cursor: pointer; transition: background .16s, color .16s, border-color .16s, box-shadow .16s;
 }
-.button,.icon-button,.header-actions button,.nav-links button,.dialog-close,.account-close {
+.button,.icon-button,.header-actions button,.nav-links button,.dialog-close {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none; line-height: 1.25;
 }
 .button { background: var(--surface); padding: 11px 18px; border: 1px solid var(--edge); min-height: 44px }
-.button:enabled:hover,.icon-button:hover,.dialog-close:hover,.account-close:hover { background: var(--soft); border-color: var(--subtle) }
-.primary,#wsExport,.button-accent,.account-login {
+.button:enabled:hover,.icon-button:hover,.dialog-close:hover { background: var(--soft); border-color: var(--subtle) }
+.primary,#wsExport,.button-accent {
   color: white; background: var(--accent); border: 1px solid #cf212733;
   box-shadow: inset 0 1px 0 #ffffff28, 0 2px 4px #b51c221a;
 }
-.primary:enabled:hover,#wsExport:enabled:hover,.button-accent:enabled:hover,.account-login:hover { background: var(--hover); border-color: var(--hover) }
+.primary:enabled:hover,#wsExport:enabled:hover,.button-accent:enabled:hover { background: var(--hover); border-color: var(--hover) }
 button:disabled { opacity: .46; cursor: default; box-shadow: none }
 button:active:not(:disabled) { translate: 0 1px }
 a { color: inherit; text-underline-offset: 3px }
 a:hover { color: var(--accent-ink) }
 :focus-visible { outline: 3px solid #3e81de; outline-offset: 3px }
 .icon { width: 19px; height: 19px; flex: none; vertical-align: middle }
-.icon-button,.dialog-close,.account-close { width: 38px; height: 38px }
+.icon-button,.dialog-close { width: 38px; height: 38px }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 #bootNotice { padding: 18vh 5vw; text-align: center; display: grid; justify-items: center; gap: 16px }
 #bootNotice a { color: var(--accent-ink); min-width: 120px }
@@ -107,15 +107,11 @@ a:hover { color: var(--accent-ink) }
 .nav-links button:hover,.local-badge:hover { color: var(--accent-ink) }
 .nav-links .icon { width: 18px; height: 18px }
 .header-actions { margin-left: auto; gap: 14px }
-.nav-links + .header-actions:not(:has(.account-open))::after { content: ''; width: 107px }
 .local-badge { min-height: 40px; font-size: 13px; font-weight: 600; color: var(--muted) }
 .local-badge .icon { color: var(--green) }
 .local-badge::after { content: ''; width: 1px; background: var(--line); height: 22px; margin-left: 13px }
 #themeToggle .icon { width: 20px; height: 20px }
 :root:not([data-theme=dark]) .icon-sun,[data-theme=dark] .icon-moon { display: none }
-.account-open { border-radius: 30px; background: var(--ink); color: var(--surface); padding: 11px 18px }
-.account-open:hover { opacity: .84 }
-.account-open .icon { width: 17px; height: 17px }
 .footer { gap: 24px; color: var(--muted); font-size: 13px; margin-top: 54px; padding: 24px 0 34px; border-top: 1px solid var(--line) }
 .footer span:first-child { font-size: 16px; font-weight: 800; color: var(--ink); letter-spacing: -.04em }
 .footer span:nth-child(2) { margin-right: auto }
@@ -163,7 +159,7 @@ body:has(#toolHome[hidden]) .search-slot { display: none }
 .hero-copy h1 em { margin-inline: .03em .05em }
 body:has(#toolHome:not([hidden])) .header-actions { margin-left: 0 }
 body:has(#toolHome:not([hidden])) .nav-links { margin-left: auto }
-.account-open,.local-badge { white-space: nowrap }
+.local-badge { white-space: nowrap }
 .brand img { width: 34px; height: 34px }
 .search-slot { width: min(36vw, 530px); grid-area: search }
 .home-search {
@@ -300,7 +296,7 @@ button[aria-pressed=true] .icon-star { color: #b97400; fill: #ffbc37 }
 dialog { padding: 32px; border: 1px solid var(--line); width: min(475px, 94vw); border-radius: 20px; color: var(--ink); background: var(--surface); box-shadow: 0 22px 100px #12121630 }
 body:has(dialog[open]) { overflow: hidden }
 dialog::backdrop { background: #16172060; backdrop-filter: blur(4px) }
-.dialog-close,.account-close { position: absolute; top: 14px; right: 14px; font-size: 26px; font-weight: 500; z-index: 2 }
+.dialog-close { position: absolute; top: 14px; right: 14px; font-size: 26px; font-weight: 500; z-index: 2 }
 dialog h2 { padding-right: 28px }
 dialog p,dialog li { margin: 14px 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
 dialog ol { padding-left: 20px; margin: 22px 0 }
@@ -308,9 +304,8 @@ dialog li { padding-left: 8px }
 dialog li::marker { color: var(--accent-ink); font-weight: 800 }
 dialog li strong { display: block; color: var(--ink); margin-bottom: 5px; font-size: 16px }
 dialog a { color: var(--accent-ink); font-weight: 650 }
-.account-login,.account-logout,.account-retry,.tool-progress button { padding: 12px 15px; display: block; width: 100% }
-.account-logout,.account-retry,.tool-progress button { border: 1px solid var(--line); margin-top: 10px }
-.account-logout:hover,.account-retry:hover,.tool-progress button:hover { background: var(--soft) }
+.tool-progress button { padding: 12px 15px; display: block; width: 100%; border: 1px solid var(--line); margin-top: 10px }
+.tool-progress button:hover { background: var(--soft) }
 .tool-progress progress { display: block; width: 100%; accent-color: var(--accent); margin: 20px 0 }
 .legal-page { width: min(740px, 90%); margin: 64px auto }
 .legal-page article { margin: 28px 0; border-top: 1px solid var(--line); padding-top: 24px }
@@ -414,9 +409,6 @@ dialog a { color: var(--accent-ink); font-weight: 650 }
   .footer span:first-child { margin-right: auto }
 }
 @media (max-width: 580px) {
-  .account-open { padding: 10px 12px; font-size: 13px }
-  .nav-links + .header-actions:not(:has(.account-open))::after { width: 66px }
-  .account-open .icon { display: none }
   .home-hero {
     position: relative; grid-template-columns: 1fr; gap: 0; padding-block: 23px 13px;
   }

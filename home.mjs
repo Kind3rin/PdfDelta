@@ -99,11 +99,8 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
     grid.classList.toggle('as-list', list);
     views.forEach((button, index) => button.setAttribute('aria-pressed', String(index === Number(list))));
   }
-  try { view(localStorage.getItem('pdfdelta-catalog-view') === 'list'); } catch { /* Optional preference */ }
-  views.forEach((button, index) => button.onclick = () => {
-    view(Boolean(index));
-    try { localStorage.setItem('pdfdelta-catalog-view', index ? 'list' : 'grid'); } catch { /* Private browsing */ }
-  });
+  view(false);
+  views.forEach((button, index) => button.onclick = () => view(Boolean(index)));
   let category = 'Popolari';
   const categories = ['Popolari', 'Tutti', 'Organizza', 'Converti', 'Modifica', 'Ottimizza', 'Privacy', 'Analisi', 'Preferiti'];
   const compact = document.createElement('select');
@@ -196,7 +193,7 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
       for (const button of grid.querySelectorAll('[data-save]')) showFavorite(button, favorites.includes(button.dataset.save));
       return;
     }
-    // The favorites list can change locally or after account synchronization.
+    // Keep focus on the next available control when a favorite is removed.
     const focused = document.activeElement;
     const index = Array.from(grid.children).indexOf(focused?.closest('article'));
     render();

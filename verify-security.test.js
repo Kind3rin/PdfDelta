@@ -48,7 +48,7 @@ function worker({ cached, response, offline = false, quota = false, build = '', 
     },
     caches: {
       has: async () => existing,
-      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68', 'pdfdelta-static-v69'],
+      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68', 'pdfdelta-static-v69', 'pdfdelta-static-v70'],
       delete: async (key) => deleted.push(key),
       open: async () => cache,
     },
@@ -84,7 +84,7 @@ function worker({ cached, response, offline = false, quota = false, build = '', 
 test('activation preserves caches owned by other apps', async () => {
   const sw = worker();
   await sw.activate();
-  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68']);
+  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68', 'pdfdelta-static-v69']);
 });
 
 test('development install reloads every asset, including the early catalog modules', async () => {

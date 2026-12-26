@@ -65,7 +65,7 @@ test('batch skips failures, supports retry and produces a ZIP with distinct clea
   expect(await page.locator('#workflow').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
-test('named model is opt-in, exports no file data, rejects unknown keys and reimports', async ({ page }) => {
+test('named model stays in memory, exports no file data, rejects unknown keys and reimports', async ({ page }) => {
   await page.locator('#homeWorkflow').click();
   await page.locator('#wfFiles').setInputFiles(await input('privato.pdf'));
   await page.locator('#wfStep').selectOption('rotate');
@@ -76,14 +76,19 @@ test('named model is opt-in, exports no file data, rejects unknown keys and reim
   const recipe = JSON.parse((await download(page, '#wfExport')).toString());
   expect(recipe.steps[1]).toEqual({ type: 'rotate', value: '270' });
   expect(JSON.stringify(recipe)).not.toContain('privato');
-  expect(await page.evaluate(() => localStorage.getItem('pdfdelta-workflows-v1'))).toBeNull();
   await page.locator('#wfSave').click();
-  await expect(page.locator('#wfNotice')).toContainText('salvato');
-  await page.reload();
+  await expect(page.locator('#wfNotice')).toContainText('in memoria');
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+  await page.locator('#workflow .dialog-close').click();
+  await expect(page.locator('#workflow')).toHaveCount(0);
   await page.locator('#homeWorkflow').click();
   await page.locator('#wfPreset').selectOption('3');
   await expect(page.locator('[data-step="rotate"] select')).toHaveValue('270');
   await expect(page.locator('#wfQueue li')).toHaveCount(0);
+  await page.reload();
+  await page.locator('#homeWorkflow').click();
+  await expect(page.locator('#wfPreset option[value="3"]')).toHaveCount(0);
+  await expect(page.locator('#wfPreset')).not.toContainText(recipe.name);
   const importJson = data => page.locator('#wfJson').setInputFiles({
     name: 'recipe.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
   });
@@ -91,6 +96,7 @@ test('named model is opt-in, exports no file data, rejects unknown keys and reim
   await expect(page.locator('#wfNotice')).toContainText('non valido');
   await importJson(recipe);
   await expect(page.locator('#wfNotice')).toContainText('importato');
+  await expect(page.locator('[data-step="rotate"] select')).toHaveValue('270');
 });
 
 test('A4, watermark, numbering and rotation produce readable pages and apply to the workspace', async ({ page }) => {

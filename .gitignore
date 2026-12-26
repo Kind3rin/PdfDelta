@@ -24,4 +24,3 @@ graphify-out/
 
 .vercel
 .env*
-supabase/.temp/

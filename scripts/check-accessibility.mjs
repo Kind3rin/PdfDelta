@@ -57,7 +57,6 @@ async function checkViewport(browser, width, height) {
   async function load(path) {
     await page.goto(origin + path);
     await page.locator('#visualWorkspace[data-flow="ready"]').waitFor({ state: 'attached' });
-    await page.locator('.account-open').waitFor();
   }
   let release;
   const gate = new Promise(resolve => { release = resolve; });

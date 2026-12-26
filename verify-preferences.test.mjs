@@ -1,145 +1,97 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createPreferenceSync } from './account-preferences.mjs';
 
-const theme = 'pdfdelta-theme';
-const stars = 'pdfdelta-favorites';
-const changed = 'pdfdelta-preferences';
 const defaults = { theme: 'light', favorites: [] };
-let instance = 0;
 const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+let instance = 0;
 test.afterEach(() => {
   if (original) Object.defineProperty(globalThis, 'window', original);
   else delete globalThis.window;
 });
 
-// Each module URL stands for a fresh page. The second import within that
-// page shares its state, just as bootstrap and app do in the browser.
-async function page(entries = {}, failure) {
+// A new module URL represents a fresh page. The two imports within a page
+// share the module, just as the early catalog and the workspace do.
+async function page() {
   const target = new EventTarget();
   globalThis.window = target;
-  const dataset = {};
-  const button = new EventTarget();
+  const dataset = {}, meta = new Map(), button = new EventTarget();
+  const events = [], accesses = [];
   target.document = {
     documentElement: { dataset },
-    querySelector(selector) { return selector === '#themeToggle' ? button : null; },
-  };
-  const values = new Map(Object.entries(entries));
-  const storage = {
-    getItem(key) {
-      if (failure === 'read') throw new Error('Storage disabled');
-      return values.get(key) ?? null;
-    },
-    setItem(key, value) {
-      if (failure === 'write') throw new Error('Quota exceeded');
-      values.set(key, value);
+    querySelector(selector) {
+      if (selector === '#themeToggle') return button;
+      if (selector === 'meta[name="theme-color"]') return { setAttribute: (key, value) => meta.set(key, value) };
+      return null;
     },
   };
-  Object.defineProperty(target, 'localStorage', { get() {
-    if (failure === 'access') throw new Error('Blocked storage');
-    return storage;
-  } });
+  for (const key of ['localStorage', 'sessionStorage', 'indexedDB']) {
+    Object.defineProperty(target, key, { get() {
+      accesses.push(key);
+      throw new Error('Storage disabled');
+    } });
+  }
+  target.addEventListener('pdfdelta-favorites', event => events.push(event));
   const url = './preferences.mjs?test=' + ++instance;
-  const module = await import(url);
-  const events = [];
-  for (const type of [stars, changed]) target.addEventListener(type, () => events.push(type));
-  return { ...module, url, values, events, dataset, toggle: () => button.dispatchEvent(new Event('click')) };
+  return { ...await import(url), url, events, accesses, dataset, meta, toggle: () => button.dispatchEvent(new Event('click')) };
 }
 
-test('home and workspace share a single selection and theme listener without the engine', async () => {
+test('catalog and workspace share a single listener, theme and favorites entirely in memory', async () => {
   const p = await page();
   const home = p.initPreferences();
   assert.deepEqual(home.getPreferences(), defaults);
-  assert.equal(p.values.size, 0);
   home.toggleFavorite('merge');
   const app = await import(p.url);
   assert.equal(app.initPreferences(), home);
-  assert.equal(app.preferences, p.preferences);
-  assert.deepEqual(app.preferences.getPreferences().favorites, ['merge']);
   p.toggle();
-  assert.equal(p.dataset.theme, 'dark');
-  assert.equal(p.values.get(theme), 'dark');
-  assert.equal(p.values.get(stars), '["merge"]');
-  assert.deepEqual(p.events, [stars, changed, changed]);
-  const next = await page(Object.fromEntries(p.values));
-  next.initPreferences();
-  assert.deepEqual(next.preferences.getPreferences(), { theme: 'dark', favorites: ['merge'] });
-  assert.deepEqual(next.events, []);
-  next.preferences.toggleFavorite('merge');
-  next.toggle();
-  assert.equal(next.values.get(stars), '[]');
-  assert.equal(next.values.get(theme), 'light');
-  assert.deepEqual(next.preferences.getPreferences(), defaults);
+  assert.deepEqual(app.preferences.getPreferences(), { theme: 'dark', favorites: ['merge'] });
+  assert.equal(p.meta.get('content'), '#141519');
+  app.preferences.toggleFavorite('merge');
+  p.toggle();
+  assert.equal(p.meta.get('content'), '#f7f6f2');
+  assert.deepEqual(home.getPreferences(), defaults);
+  assert.equal(p.events.length, 2);
+  assert.deepEqual(p.accesses, []);
 });
 
-test('malformed or unexpected storage data does not become an active preference', async () => {
-  for (const invalid of ['{', 'null', '5', '"merge"', '{"merge":true}']) {
-    const p = await page({ [stars]: invalid, [theme]: 'unknown' });
-    assert.deepEqual(p.initPreferences().getPreferences(), defaults);
-    assert.deepEqual(p.events, []);
-  }
-  const p = await page({ [stars]: '["split",null,"split","private.pdf",{},"merge"]', [theme]: 'dark' });
-  assert.deepEqual(p.initPreferences().getPreferences(), { theme: 'dark', favorites: ['split', 'merge'] });
-  p.preferences.toggleFavorite('private.pdf');
-  assert.deepEqual(p.events, []);
-  p.preferences.toggleFavorite('split');
-  assert.equal(p.values.get(stars), '["merge"]');
-});
-
-for (const failure of ['access', 'read', 'write']) {
-  test('storage failure during ' + failure + ' leaves session changes intact when app initializes', async () => {
-    const p = await page({}, failure);
-    p.initPreferences();
-    p.preferences.toggleFavorite('rotate');
-    p.toggle();
-    const app = await import(p.url);
-    app.initPreferences();
-    assert.deepEqual(app.preferences.getPreferences(), { theme: 'dark', favorites: ['rotate'] });
-    assert.deepEqual(p.events, [stars, changed, changed]);
-    app.preferences.applyPreferences({ theme: 'light', favorites: ['split'] });
-    assert.deepEqual(p.preferences.getPreferences(), { theme: 'light', favorites: ['split'] });
-    assert.equal(p.dataset.theme, 'light');
-    assert.deepEqual(p.events, [stars, changed, changed, stars]);
-  });
-}
-
-test('preference snapshots and restored guest values are isolated from caller mutations', async () => {
+test('a fresh page starts with no favorites and the default theme', async () => {
   const p = await page();
-  const value = { theme: 'dark', favorites: ['split', 'split', 'bad', 'merge'], file: 'private.pdf' };
-  p.preferences.applyPreferences(value);
-  value.favorites.pop();
-  const bridge = { ...p.initPreferences() };
-  const snapshot = bridge.getPreferences();
-  snapshot.theme = 'light';
-  snapshot.favorites.length = 0;
-  assert.deepEqual(p.preferences.getPreferences(), { theme: 'dark', favorites: ['split', 'merge'] });
-  assert.deepEqual(Object.fromEntries(p.values), { [stars]: '["split","merge"]', [theme]: 'dark' });
-  assert.deepEqual(p.events, [stars]);
-  bridge.applyPreferences({ theme: 'bad', favorites: 'merge' });
-  assert.deepEqual(p.preferences.getPreferences(), defaults);
+  p.initPreferences().toggleFavorite('split');
+  p.toggle();
+  assert.deepEqual(p.preferences.getPreferences(), { theme: 'dark', favorites: ['split'] });
+  assert.deepEqual(p.accesses, []);
+  const next = await page();
+  assert.deepEqual(next.initPreferences().getPreferences(), defaults);
+  assert.deepEqual(next.accesses, []);
 });
 
-test('remote restore and logout refresh both views without uploading the restored values', async () => {
-  const p = await page({ [stars]: '["merge"]' });
-  const bridge = p.initPreferences();
-  const guest = bridge.getPreferences();
-  const writes = [];
-  const remote = { theme: 'dark', favorites: ['split'] };
-  const client = { from: () => ({
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: remote }) }) }),
-    upsert: async value => { writes.push(value); return {}; },
-  }) };
-  const sync = createPreferenceSync(client, new Set(['split', 'merge']), () => {});
-  let saved;
-  window.addEventListener(changed, () => { saved = sync.save(bridge.getPreferences()); });
-  await sync.connect('test-user', guest, bridge.applyPreferences);
-  assert.deepEqual(bridge.getPreferences(), remote);
-  assert.equal(saved, undefined);
-  bridge.toggleFavorite('merge');
-  await saved;
-  assert.deepEqual(writes, [{ user_id: 'test-user', theme: 'dark', favorites: ['split', 'merge'] }]);
-  sync.disconnect();
-  bridge.applyPreferences(guest);
-  assert.deepEqual(bridge.getPreferences(), { theme: 'light', favorites: ['merge'] });
-  assert.deepEqual(p.events, [stars, stars, changed, stars]);
+test('unknown tools and edits to a returned snapshot never alter the selection', async () => {
+  const p = await page();
+  const prefs = p.initPreferences();
+  prefs.toggleFavorite('unknown');
+  prefs.toggleFavorite('merge');
+  const snapshot = prefs.getPreferences();
+  snapshot.theme = 'dark';
+  snapshot.favorites.push('rotate');
+  assert.deepEqual(prefs.getPreferences(), { theme: 'light', favorites: ['merge'] });
+  assert.equal(p.events.length, 1);
+  assert.deepEqual(p.accesses, []);
+});
+
+const source = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+
+test('the application permits only same-origin and local blob connections', () => {
+  for (const file of ['index.html', '_headers']) {
+    const policy = source(file);
+    assert.deepEqual([...policy.matchAll(/connect-src\s+([^;]+)/g)].map(m => m[1]), ["'self' blob:"], file);
+    assert.match(policy, /form-action 'none'/, file);
+  }
+});
+
+test('first-party runtime modules do not store user state across reloads', () => {
+  const modules = [...source('sw.js').matchAll(/"\.\/([\w.-]+\.m?js)"/g)].map(match => match[1]);
+  for (const name of ['preferences.mjs', 'workflow.mjs', 'home.mjs']) assert.ok(modules.includes(name));
+  for (const name of [...modules, 'sw.js', 'index.html', 'privacy.html']) {
+    assert.doesNotMatch(source(name), /\b(?:localStorage|sessionStorage|indexedDB|document\.cookie)\b/, name);
+  }
 });

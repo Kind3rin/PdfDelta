@@ -84,9 +84,6 @@ const runtimeFiles = new Set([
   "workflow.mjs",
   "workflow-model.mjs",
   "workflow.css",
-  "account.mjs",
-  "account-config.mjs",
-  "account-preferences.mjs",
   "workspace-model.mjs",
   "tool-catalog.mjs",
   "workspace.css",
@@ -137,9 +134,7 @@ for (const file of files) {
   if (!textExtensions.has(path.extname(file))) continue;
   const content = fs.readFileSync(file, "utf8");
   for (const pattern of blockedRuntimePatterns) {
-    const accountBoundary = ['account-config.mjs', 'index.html', '_headers'].includes(rel) && pattern.source === 'supabase';
-    const checked = accountBoundary ? content.replaceAll('https://vpkctxqeopuxqedhyzia.supabase.co', '') : rel === 'privacy.html' ? content.replace('Google comunica a Supabase', 'Google comunica al provider') : content;
-    if (pattern.test(checked)) failures.push(`${rel}: pattern bloccato ${pattern}`);
+    if (pattern.test(content)) failures.push(`${rel}: pattern bloccato ${pattern}`);
   }
 }
 

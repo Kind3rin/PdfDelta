@@ -434,15 +434,14 @@ async function main() {
       const merge = emitted[0].filename;
       await checkOutput('merge', 0);
 
-      localStorage.removeItem('pdfdelta-favorites');
       document.querySelector('[data-category="Tutti"]').click();
       document.querySelector('[data-favorite="merge"]').click();
-      const storedFavorites = JSON.parse(localStorage.getItem('pdfdelta-favorites') || '[]');
+      const currentFavorites = workspaceBridge.getPreferences().favorites;
       document.querySelector('[data-category="Preferiti"]').click();
       const favoriteCards = [...document.querySelectorAll('[data-tool]')].map(card => card.dataset.tool);
       document.querySelector('[data-category="Tutti"]').click();
       const favorites = {
-        stored: storedFavorites.includes('merge'),
+        inMemory: currentFavorites.includes('merge') && !localStorage.length && !sessionStorage.length,
         filtered: favoriteCards.length === 1 && favoriteCards[0] === 'merge'
       };
 
@@ -677,7 +676,7 @@ async function main() {
     if (value.guidedUx.selected !== value.merge || value.guidedUx.runText !== "Unisci e scarica" ||
       !value.guidedUx.singleAction || value.guidedUx.pages !== 2 ||
       value.guidedUx.files.join() !== "a.pdf,b.pdf") failures.push("UX guidata non riuscita");
-    if (!value.favorites.stored || !value.favorites.filtered) failures.push("preferiti locali non riusciti");
+    if (!value.favorites.inMemory || !value.favorites.filtered) failures.push("preferiti in memoria non riusciti");
     if (!value.mixedMerge.includes("pdfdelta-unito-misto.pdf")) failures.push("merge PDF+immagini non riuscito");
     if (!value.editor.result.includes("-compilato-firmato.pdf") || !value.editor.pageInfo.includes("1 / 1")) failures.push("editor compila e firma non riuscito");
     if (!value.qr.includes("-qr.pdf")) failures.push("QR non riuscito");

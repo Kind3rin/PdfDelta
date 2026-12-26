@@ -73,9 +73,6 @@ async function start() {
       const workspace = initWorkspace(workspaceBridge);
       const actions = initFlow(workspaceBridge, workspace, catalog, () => ensure(compression));
       catalog.connect(actions);
-      // Sign-in must check for unsaved documents before navigating away.
-      import('./account.mjs').then(({ initAccount }) => initAccount(workspaceBridge))
-        .catch(() => console.warn('Account non disponibile. Strumenti locali pronti.'));
       if ('serviceWorker' in navigator && location.protocol !== 'file:') {
         navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
       }
