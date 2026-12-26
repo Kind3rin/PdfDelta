@@ -8,6 +8,16 @@
 
 ## Provalo in un minuto
 
+**[Prepara il dossier del festival Forma](https://pdfdelta.vercel.app/?demo=office)**. Controlla il totale di 4.990,00 € nel preventivo Word e nel foglio Excel. Nella presentazione lascia solo la seconda diapositiva con il grafico delle ore. Spostala all’inizio con le frecce e premi **Unisci in PDF**. Il dossier avrà tre pagine. **Scarica ZIP** salva i tre documenti separati con le stesse scelte.
+
+<p>
+  <img src="docs/office-import-word.png" width="30%" alt="Preventivo con il totale di 4.990 euro">
+  <img src="docs/office-import-excel.png" width="30%" alt="Area di stampa del preventivo Excel">
+  <img src="docs/office-import-slides.png" width="30%" alt="Grafico delle ore di lavoro su sei settimane">
+</p>
+
+Puoi provare anche i singoli esempi [DOCX](https://pdfdelta.vercel.app/?demo=docx), [XLSX](https://pdfdelta.vercel.app/?demo=xlsx) e [PPTX](https://pdfdelta.vercel.app/?demo=pptx). Con i tuoi file controlla **Cosa può cambiare**. Caratteri, grafici e impaginazione possono differire. Il [convertitore locale](docs/OFFICE.md) accetta fino a dieci file, 25 MiB ciascuno e 100 MiB in tutto.
+
 **[Scansiona un ordine e la sua ricevuta](https://pdfdelta.vercel.app/?demo=scanner)**. Guarda i quattro angoli del foglio inclinato e premi **Risultato**. Apri la seconda miniatura e confronta i totali. Scarica le due pagine insieme o scegli **Riconosci testo** per cercare le voci nel PDF.
 
 <p>
@@ -27,16 +37,6 @@ Su telefono scegli **Scansiona** per scattare una foto. Puoi importare fino a 20
 </p>
 
 Con **Proteggi PDF** puoi scaricare fino a dieci PDF separati, entro 100 MiB, con la stessa password. I nomi restano leggibili nello ZIP. Per ottenere un solo PDF protetto scegli **PDF con password** nel menu accanto a **Unisci e scarica**. Serve un lettore compatibile con AES-256. [Guida e limiti dei lettori](docs/PROTECTION.md).
-
-**[Prepara il dossier del festival Forma](https://pdfdelta.vercel.app/?demo=office)**. Sfoglia il preventivo Word, controlla il totale nel foglio Excel e apri le diapositive. Con **Scarica ZIP** ottieni tre PDF separati. Con **Apri 3 PDF** puoi spostare la presentazione all’inizio e scaricare un solo PDF di quattro pagine.
-
-<p>
-  <img src="docs/office-import-word.png" width="30%" alt="Preventivo con il totale di 4.990 euro">
-  <img src="docs/office-import-excel.png" width="30%" alt="Foglio di calcolo ingrandito con ore e tariffe">
-  <img src="docs/office-import-slides.png" width="30%" alt="Diapositiva di apertura del festival in modalità scura">
-</p>
-
-Puoi provare anche i singoli esempi [DOCX](https://pdfdelta.vercel.app/?demo=docx), [XLSX](https://pdfdelta.vercel.app/?demo=xlsx) e [PPTX](https://pdfdelta.vercel.app/?demo=pptx). Con i tuoi file controlla **Cosa può cambiare**. Caratteri, grafici e impaginazione possono differire. Il [convertitore locale](docs/OFFICE.md) accetta fino a dieci file, 25 MiB ciascuno e 100 MiB in tutto.
 
 **[Dividi il dossier dello Studio Laguna](https://pdfdelta.vercel.app/?demo=dividi)**. Scegli **Segnalibri** per ottenere proposta, preventivo e nota spese. Tocca le forbici per cambiare un taglio. Con **Dimensione** puoi invece indicare il peso massimo di ogni allegato. Il browser misura le parti prima di scaricarle. Su telefono apri **Nomi e file** per rinominarle o scaricarne una sola.
 

@@ -1,5 +1,11 @@
 # PdfDelta — piano di prodotto
 
+## 2.9.0 · Controllo dei documenti Office prima di condividerli
+
+La [demo](https://pdfdelta.vercel.app/?demo=office) riunisce un preventivo, un foglio di calcolo e una presentazione. Ordine dei documenti e pagine scelte si applicano allo ZIP, al PDF unico e all’editor. Il [confronto con la versione precedente](docs/CASE-STUDY.md) documenta tre correzioni sui medesimi ingressi. I controlli comprendono le varianti di pagina di Word, la gestione delle aree di stampa di Excel e i grafici con dati salvati di PowerPoint.
+
+Nella prova locale con dieci documenti, le tredici pagine conservano testo, dimensioni e ordine nelle tre uscite. I test includono il recupero dopo il fallimento di una conversione con area di stampa non valida. Le verifiche automatiche di accessibilità coprono 93 schermate. Restano da estendere i casi di impaginazione complessa e la verifica su dispositivi fisici e con utenti non tecnici descritta nella fase 2.
+
 ## 2.8.0 · Dalla fotocamera al documento
 
 [Scanner PDF](docs/SCANNER.md) riconosce i bordi di un foglio e corregge la prospettiva. Si possono regolare gli angoli con la lente o da tastiera, riordinare gli scatti e passare al riconoscimento del testo. Le pagine possono essere aggiunte a un documento esistente, conservando la cronologia.

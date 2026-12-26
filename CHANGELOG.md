@@ -1,5 +1,12 @@
 # Cronologia delle versioni
 
+## 2.9.0 · 26 dicembre 2026
+
+- **[Office in PDF](https://pdfdelta.vercel.app/?demo=office)** permette di spostare interi documenti, escludere singole pagine e scaricare direttamente il PDF unito. L’editor e lo ZIP conservano la stessa selezione.
+- Word conserva intestazioni, piè di pagina, loghi e numerazione in più sezioni. Excel rispetta le aree di stampa e gestisce titoli ripetuti e formato del foglio. PowerPoint disegna grafici a colonne, barre, linee e torta 2D dai dati salvati nella presentazione.
+- L’importazione di un foglio si ferma se l’area di stampa è illeggibile. Se cambi impostazione, una copia precedente con più celle viene scartata prima del nuovo tentativo.
+- La [prova del festival Forma](docs/CASE-STUDY.md) confronta i risultati con la 2.8.0. Il controllo offline verifica il contenuto delle quattro pagine nel PDF unito, nei documenti separati e dopo il passaggio nell’editor.
+
 ## 2.8.0 · 26 dicembre 2026
 
 - **[Scanner PDF](https://pdfdelta.vercel.app/?demo=scanner)** cerca i quattro bordi di un foglio fotografato e corregge la prospettiva. La lente aiuta a regolare gli angoli prima di scegliere il filtro di ogni pagina.

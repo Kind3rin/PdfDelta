@@ -11,6 +11,20 @@ in **648 ms** contro i **2.374 ms** della versione iniziale, in mediana su quest
 | 3 | `f49519c` | 487 ms | 223 ms | 523 ms |
 | 3 | Nuovo workspace | 379 ms | 152 ms | 398 ms |
 
+## Quali dati arrivano nel PDF
+
+Ho aperto gli stessi tre [documenti del festival Forma](OFFICE.md) con i convertitori di `3ea5856` e della versione 2.9.0. Ho poi unito le pagine nell’editor e riletto entrambi i PDF in PDFium. I due file avevano quattro pagine e il totale corretto. Contare le pagine sarebbe bastato a nascondere tre errori.
+
+| Controllo sul PDF unito | 2.8.0 | 2.9.0 |
+| --- | --- | --- |
+| Piè di pagina di Word | Assente | Pagina 1 di 1 |
+| Riga 9 di Excel, fuori da A1:D7 | “Nota interna” inclusa | Esclusa |
+| Grafico nella seconda diapositiva | Assente | Sei categorie e valori 8, 14, 18, 14, 10, 6 |
+
+Nella prima versione del campione il lettore trovava la numerazione anche nel PDF di Word, ma una figura bianca la copriva. Il modello ora riserva spazio al piè di pagina. Il controllo visivo sulle pagine esportate da Word e PowerPoint integra la lettura del testo. La [prova automatica](../tests/browser/office-import.spec.mjs) confronta anche l’ordine dei documenti dopo aver escluso una diapositiva.
+
+[![Conversione delle ore settimanali in un grafico PDF](office-import-desktop.png)](https://pdfdelta.vercel.app/?demo=office)
+
 ## Da una fotografia a un importo ricercabile
 
 La [demo dello scanner](https://pdfdelta.vercel.app/?demo=scanner) ricrea due fogli inclinati sul tavolo. Su una ricevuta con totale di **4.990,00 €**, in Chromium e Firefox l’OCR leggeva 1.990,00 € dopo la conversione diretta delle foto in PDF. Dopo il ritaglio automatico, la correzione della prospettiva e il bilanciamento della carta, tutti e tre i motori hanno restituito il totale corretto. WebKit ha interpretato il simbolo dell’euro sull'altro foglio come una lettera.

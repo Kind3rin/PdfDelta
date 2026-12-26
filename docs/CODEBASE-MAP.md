@@ -1,4 +1,4 @@
-# PdfDelta 2.8.0 · Mappa del codice
+# PdfDelta 2.9.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -37,6 +37,7 @@ voci hanno stato `bloccato` e rimangono escluse dalla home.
 | [comparison-report.mjs](../comparison-report.mjs) | Report HTML locale delle pagine diverse e di quelle da verificare |
 | [app.js](../app.js) | Stato dei file e degli strumenti, opzioni, gestori delle operazioni, editor ed emissione dei risultati |
 | [office-dialog.mjs](../office-dialog.mjs) | Coda Office, anteprime PDF, avvisi per documento, download e apertura dei risultati |
+| [office-results.mjs](../office-results.mjs) | Conteggio e copia delle pagine incluse, anche in un PDF unico |
 | [office-import.mjs](../office-import.mjs) | Caricamento del convertitore DOCX, XLSX o PPTX e generazione di un PDF per sorgente |
 | [office-package.mjs](../office-package.mjs) | Lettura controllata dei componenti ZIP, dei file XML e delle relazioni interne |
 | [office-export.mjs](../office-export.mjs) | Analisi delle pagine selezionate e scelta del generatore Word, Excel o PowerPoint |
@@ -261,13 +262,18 @@ apre [la finestra Office](../office-dialog.mjs) per file scelti o trascinati,
 per lo strumento `office-to-pdf` e per gli esempi `?demo=docx`, `?demo=xlsx`
 e `?demo=pptx`. [office-examples.mjs](../office-examples.mjs) usa il preventivo
 per gli esempi Word ed Excel e due diapositive panoramiche per PowerPoint.
-Il foglio dell’esempio Excel si chiama **Preventivo Forma**.
+I tre file contengono rispettivamente un piè di pagina, un’area di stampa
+nel foglio **Preventivo Forma** e un grafico a colonne con sei settimane.
 
 La coda accoglie fino a dieci file, 25 MiB per file e 100 MiB complessivi.
 La conversione procede in sequenza. Un errore in un documento lascia
 disponibili le altre copie. Il totale dei PDF preparati è limitato a 100 MiB.
-La finestra usa PDF.js per l’anteprima. Consente il download singolo o ZIP
-e, tramite `add(results)`, l’apertura dei PDF pronti nel workspace.
+La finestra usa PDF.js per l’anteprima e conserva le pagine escluse per
+ciascun documento. [office-results.mjs](../office-results.mjs) riusa la copia
+integrale se il risultato è un solo PDF senza esclusioni. Negli altri casi
+copia le pagine selezionate in un documento nuovo con pdf-lib. La selezione
+vale per il download singolo, lo ZIP, l’unione in un PDF e l’apertura nel
+workspace tramite `add(inputs)`. Il PDF unico ammette 1.000 pagine e 100 MiB.
 
 [office-package.mjs](../office-package.mjs) controlla la directory ZIP,
 esclude macro e controlli attivi riconosciuti, limita i dati espansi a
@@ -279,14 +285,16 @@ immagini locali, annullamento, avvisi e un limite di 500 pagine per PDF.
 
 | Sorgente | Come viene ricostruita la pagina |
 | --- | --- |
-| [DOCX](../import-docx.mjs) | Testo visibile, stili di paragrafo, elenchi, tabelle e immagini compatibili. Numerazioni, colonne e oggetti mobili possono cambiare. |
-| [XLSX](../import-xlsx.mjs) | Fogli visibili in A4 con orientamento automatico o scelto dall’utente. Le formule usano solo i risultati memorizzati. [Prove e limiti](IMPORT-XLSX.md). |
-| [PPTX](../import-pptx.mjs) | Diapositive visibili con testo, forme, immagini e tabelle compatibili. Animazioni, SmartArt e grafici complessi restano esclusi. |
+| [DOCX](../import-docx.mjs) | Paragrafi, elenchi, tabelle e immagini compatibili. [Intestazioni e piè di pagina](../import-docx-headers.mjs) seguono le sezioni, con varianti per prima pagina e pagine pari. I campi di numerazione usano le pagine risultanti. [Prove e limiti](IMPORT-DOCX.md). |
+| [XLSX](../import-xlsx.mjs) | Fogli visibili in A4. Il lettore rispetta le [aree di stampa](../import-xlsx-print.mjs) o, su richiesta, tutte le celle visibili. Le formule usano solo i risultati memorizzati. [Prove e limiti](IMPORT-XLSX.md). |
+| [PPTX](../import-pptx.mjs) | Diapositive visibili con testo, forme, immagini e tabelle. [Grafici vettoriali](../import-pptx-chart.mjs) a colonne, barre, linee o torta dai dati salvati nel grafico. Restano esclusi animazioni, SmartArt e grafici complessi. [Prove e limiti](IMPORT-PPTX.md). |
 
 [Interfaccia di importazione](../tests/browser/office-import.spec.mjs) ·
 [Test Word](../tests/browser/import-docx.spec.mjs) ·
+[Test delle sezioni](../tests/browser/import-docx-headers.spec.mjs) ·
 [Test Excel](../tests/browser/import-xlsx.spec.mjs) ·
-[Test PowerPoint](../tests/browser/import-pptx.spec.mjs).
+[Test PowerPoint](../tests/browser/import-pptx.spec.mjs) ·
+[Test dei grafici](../tests/browser/import-pptx-chart.spec.mjs).
 
 ## Da PDF a Office
 
@@ -530,11 +538,11 @@ parametri dell’indirizzo. I [test di avvio](../tests/browser/startup.spec.mjs)
 simulano risorse in ritardo, un CSS irraggiungibile e un errore 503
 temporaneo su `reader-search.css` e JSZip.
 
-Nella build il service worker installa **129 URL**. Il file `cmaps.bin`
+Nella build il service worker installa **133 URL**. Il file `cmaps.bin`
 raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
 dei singoli file `.bcmap` estraendo gli intervalli indicati dal manifesto
 delle dimensioni. I file individuali rimangono disponibili nella build
-e vengono installati separatamente in sviluppo, per un totale di 296 URL.
+e vengono installati separatamente in sviluppo, per un totale di 300 URL.
 Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
@@ -595,7 +603,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.8 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.9 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

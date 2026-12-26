@@ -1,12 +1,12 @@
-# PdfDelta 2.8.0 · Dipendenze del browser
+# PdfDelta 2.9.0 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.8.0.
-Dai **62 moduli applicativi** elencati in [sw.js](../sw.js) risultano
-**116 coppie di moduli collegate**. Il conteggio per tipo comprende 89
+Verifica locale del 26 dicembre 2026 sui sorgenti della 2.9.0.
+Dai **66 moduli applicativi** elencati in [sw.js](../sw.js) risultano
+**121 coppie di moduli collegate**. Il conteggio per tipo comprende 94
 dipendenze statiche, 27 chiamate a `import()` e due avvii di worker qpdf.
 Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
 senza cicli. La raggiungibilità comprende percorsi opzionali come l’account
@@ -17,9 +17,13 @@ e gli strumenti interattivi.
 | `bootstrap` | — | `app.js`, `workspace`, `workspace-flow`, `account` |
 | `app.js` | `icons`, `tool-catalog`, `editor-renderer`, `editor-geometry`, `editor-history`, `pdf-compress`, `tool-progress` | `office-export`, `comparison-report` |
 | `office-export` | `pdf-engine`, `office-page` | `office-docx`, `office-xlsx`, `office-pptx` |
-| `office-dialog` | `icons`, `pdf-engine`, `office-import`, `tool-progress`, `workspace-model` | `office-examples` |
+| `office-dialog` | `icons`, `pdf-engine`, `office-import`, `office-results`, `tool-progress`, `workspace-model` | `office-examples` |
 | `office-examples` | `demo`, `office-export` | — |
+| `office-results` | `pdf-engine` | — |
 | `office-import` | `office-package`, `workspace-model` | `import-docx`, `import-xlsx`, `import-pptx` |
+| `import-docx` | `import-docx-headers` | — |
+| `import-xlsx` | `import-xlsx-print` | — |
+| `import-pptx` | `import-pptx-chart` | — |
 | `office-page` | `pdf-engine` | — |
 | `office-docx` | `tool-progress`, `office-tables` | — |
 | `office-xlsx` | `office-tables`, `tool-progress` | — |
@@ -57,7 +61,7 @@ I nomi senza estensione indicano file `.mjs`. La tabella mostra solo le
 sorgenti con collegamenti interni. Node legge gli import statici con
 `vm.SourceTextModule`. Il controllo aggiunge gli `import()` con percorso
 letterale e gli avvii dei worker, verifica le destinazioni nella cache e
-percorre il grafo a partire da `bootstrap.mjs`. Le 118 occorrenze includono
+percorre il grafo a partire da `bootstrap.mjs`. Le 123 occorrenze includono
 due coppie ripetute. Il coordinatore carica `protect-export` in due flussi
 e `pdf-protect` usa lo stesso modulo per il controllo delle firme e il worker.
 
@@ -83,8 +87,18 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
   attivano `openOffice()` con un esempio prodotto sul dispositivo.
   La finestra chiama `convertOffice()` di `office-import.mjs` per ogni
   documento. I tre moduli `import-*.mjs` ricevono il contesto condiviso
-  e aggiungono le pagine con pdf-lib. Il componente che apre la finestra
-  fornisce i callback `download` e `add`. Quest’ultimo chiama `workspace.open()`.
+  e aggiungono le pagine con pdf-lib. I moduli dedicati gestiscono
+  [intestazioni e piè di pagina](../import-docx-headers.mjs),
+  [aree di stampa](../import-xlsx-print.mjs) e
+  [grafici vettoriali](../import-pptx-chart.mjs). I grafici usano solo i
+  dati presenti nel proprio XML, senza passare per il convertitore Excel.
+- **Selezione dei risultati Office.** `convertOffice()` restituisce anche
+  il numero di pagine. La finestra mantiene le esclusioni per documento.
+  [office-results.mjs](../office-results.mjs) usa i limiti di `pdf-engine`
+  e `window.PDFLib` per ricomporre la selezione. `officeResult()` serve
+  il download dei singoli file, lo ZIP, l’unione e il passaggio al
+  workspace. Il coordinatore fornisce i callback `download` e `add`.
+  Quest’ultimo chiama `workspace.open()`.
 - **Password.** Il workspace passa `requestPassword` a `readEditableSource()`.
   La finestra riceve la funzione di apertura dal motore PDF. In uscita
   `protectCopies()` verifica le firme delle sorgenti e passa al worker un
@@ -140,12 +154,13 @@ e verificato l’esistenza dei percorsi nel progetto.
 | --- | ---: | --- |
 | `PAGES` | 3 | Radice, `index.html` e `privacy.html` |
 | `STATIC` | 3 | Manifesto e due icone di installazione |
-| `BUNDLE` | 290 | 203 risorse PDF.js e 87 voci esplicite, inclusi i 62 moduli, 14 CSS, qpdf e il client account |
-| `ASSETS` | **296** | URL distinti dell’app, installati singolarmente in sviluppo |
-| `INSTALL_ASSETS` nella build | **129** | 128 URL comuni e un file contenente le 168 CMap di PDF.js |
-| `ASSET_URLS` | **301** | I 296 URL dell’app più cinque risorse OCR recuperabili su richiesta |
+| `BUNDLE` | 294 | 203 risorse PDF.js e 91 voci esplicite, inclusi i 66 moduli, 14 CSS, qpdf e il client account |
+| `ASSETS` | **300** | URL distinti dell’app, installati singolarmente in sviluppo |
+| `INSTALL_ASSETS` nella build | **133** | 132 URL comuni e un file contenente le 168 CMap di PDF.js |
+| `ASSET_URLS` | **305** | I 300 URL dell’app più cinque risorse OCR recuperabili su richiesta |
 
-Lo scanner aggiunge cinque moduli, `scanner.css` e `scanner-crop.css`.
+L’installazione comprende i quattro nuovi moduli Office. Lo scanner
+usa cinque moduli, `scanner.css` e `scanner-crop.css`.
 Tutte e sette le risorse sono incluse nell’installazione. Il rilevamento
 e la rettifica delle foto funzionano senza scaricare il motore OCR.
 
@@ -168,18 +183,18 @@ le richieste di una specifica sessione.
 ## Graphify
 
 Estrazione locale con `graphifyy==0.9.18` in modalità `--code-only` e
-raggruppamento `--no-label`. Il corpus include i 62 moduli della tabella,
+raggruppamento `--no-label`. Il corpus include i 66 moduli della tabella,
 comprese le destinazioni, e `sw.js`. Restano esclusi librerie distribuite,
 test, script di build, CSS, pagine HTML e documentazione.
 
 | Misura | Valore |
 | --- | ---: |
-| File di codice | 63 |
-| Nodi | 737 |
-| Relazioni | 2.154 |
-| Relazioni estratte | 1.934 |
-| Relazioni inferite | 220 |
-| Comunità nell’ultima esecuzione | 21 |
+| File di codice | 67 |
+| Nodi | 786 |
+| Relazioni | 2.306 |
+| Relazioni estratte | 2.069 |
+| Relazioni inferite | 237 |
+| Comunità nell’ultima esecuzione | 30 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
 (68), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).

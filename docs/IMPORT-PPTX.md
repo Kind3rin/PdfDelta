@@ -22,9 +22,40 @@ La prova dei gruppi controlla anche le coordinate di un’ellisse verde. Nella p
   rotazioni, forme comuni e tabelle. Bordi, effetti, sfumature, forme
   personalizzate ed elenchi complessi possono differire. Il testo in colonne
   o verticale viene impaginato in orizzontale.
-- Grafici, SmartArt e oggetti incorporati possono mancare. Audio, video,
+- SmartArt e oggetti incorporati possono mancare. Audio, video,
   transizioni e animazioni non vengono riprodotti. Leggi gli avvisi mostrati
   prima del download e confronta le diapositive interessate con l’originale.
+
+## Grafici vettoriali
+
+[Il modulo dei grafici](../import-pptx-chart.mjs) legge solo i punti salvati
+nel componente XML del grafico sotto `ppt/charts/`. Usa i valori letterali
+o le copie `numCache` e `strCache`. Non esegue formule, non consulta le
+relazioni del grafico e non apre cartelle di lavoro incorporate o esterne.
+Se i dati sono cambiati dopo la creazione della presentazione, aggiorna il
+grafico in PowerPoint e salva una nuova copia prima di convertirla.
+
+- Colonne e barre affiancate usano un asse lineare che include lo zero.
+  I valori negativi sono tracciati sul lato opposto. Le linee sono formate
+  da segmenti, con punti distinti anche in presenza di una lacuna.
+- La posizione `idx` conserva l’ordine delle categorie anche quando il file
+  elenca i punti in ordine diverso. In modalità `gap` il disegno si
+  interrompe nei punti vuoti. Le torte richiedono una sola serie con valori
+  non negativi e totale positivo.
+- Titoli, categorie e legenda restano selezionabili. Il convertitore
+  ridisegna scala, sfondo bianco, dimensioni dei caratteri, colori e
+  marcatori. Le etichette dei dati possono essere omesse se si
+  sovrappongono. La torta riporta i valori o le percentuali nella legenda.
+  Verifica eventuali differenze di stile, assi personalizzati e unità.
+- Sono esclusi grafici combinati, cumulati, 3D, con assi di date, doppi o
+  logaritmici, dati mancanti o categorie incoerenti. Il resto della
+  diapositiva rimane visibile e la conversione segnala il problema.
+- Il convertitore esamina fino a 100 grafici per presentazione. Un grafico
+  richiede almeno 128 × 84 punti e può contenere fino a 8 serie,
+  60 categorie e 240 valori, oppure 12 spicchi. Un grafico troppo fitto
+  può richiedere più spazio. Sono ammessi fino a 5.000 elementi XML
+  discendenti e 512 caratteri per etichetta. Si possono interrompere
+  lettura e disegno durante la conversione.
 
 ## Prove automatiche
 
@@ -37,15 +68,24 @@ posizione delle immagini, forme raggruppate, celle, segnaposto ereditati,
 colori dello schema e del tema. Escludono riferimenti esterni, note e una
 diapositiva nascosta. Verificano anche gli avvisi per elementi omessi.
 
+Le [prove sui grafici](../tests/browser/import-pptx-chart.spec.mjs)
+includono quattro grafici, sette casi di esclusione e l’annullamento
+durante una serie. PDF.js controlla il testo, le coordinate e i percorsi
+vettoriali. I test confrontano i pixel delle colonne, verificano lo spazio
+senza linea dove manca un dato e misurano le proporzioni della torta.
+Controllano anche che nessuna richiesta raggiunga il collegamento esterno
+di prova e che JSZip non decomprima il foglio incorporato o le relazioni
+del grafico.
+
 Dalla radice del progetto, con i browser di Playwright già installati in `dist`,
 il comando PowerShell è il seguente.
 
 ```powershell
 $env:PLAYWRIGHT_BROWSERS_PATH = (Resolve-Path 'dist/playwright-browsers').Path
-node node_modules/@playwright/test/cli.js test tests/browser/import-pptx.spec.mjs --reporter=list --output=dist/import-pptx/results
+node node_modules/@playwright/test/cli.js test tests/browser/import-pptx --reporter=list --output=dist/import-pptx/results
 ```
 
-Le tre prove vengono eseguite su Chromium, Firefox e WebKit con viewport
+Le sei prove vengono eseguite su Chromium, Firefox e WebKit con viewport
 desktop e mobile simulata. I test coprono il convertitore, senza telefoni
 fisici né valutazioni da parte di utenti.
 
@@ -73,3 +113,28 @@ Gli otto pixel campionati fra sfondo, forme, immagine e tre righe della
 tabella coincidevano nei tre canali RGB. Restano visibili differenze nei
 caratteri e nello spessore dei bordi. Questi dati riguardano il solo
 campione locale, con i font disponibili su quella macchina.
+
+### Verifica dei grafici nella 2.9
+
+Su un secondo campione sintetico sono stati inseriti quattro grafici
+DrawingML in una presentazione creata con PowerPoint. PowerPoint 16.0
+ha riconosciuto i quattro grafici, esportato le diapositive in PNG
+e salvato una nuova copia PPTX. La conversione di questa copia in Chromium
+ha prodotto quattro pagine da 960 × 540 punti. PDF.js ha letto i quattro
+titoli e le categorie. Ha contato rispettivamente 15, 12, 12 e 8 operatori
+`constructPath` e zero immagini nelle quattro pagine.
+
+Le immagini esportate da PowerPoint e le pagine del PDF sono state
+confrontate a 960 × 540 pixel. Per ciascun colore delle serie sono stati
+contati i pixel con scarto inferiore a 8 per canale RGB nell’area del
+grafico, escludendo la legenda.
+
+| Misura | PowerPoint | PdfDelta |
+| --- | ---: | ---: |
+| Altezza massima della colonna blu | 142 px | 132 px |
+| Lunghezza massima della barra blu orizzontale | 474 px | 483 px |
+| Aree relative dei tre spicchi | 25,0%, 50,1%, 24,9% | 25,0%, 50,1%, 24,9% |
+
+La linea si interrompe al terzo punto in entrambe le versioni. Cambiano
+la scala degli assi, i marcatori, lo spessore dei tratti e la posizione
+della legenda. I risultati riguardano il campione sintetico locale.

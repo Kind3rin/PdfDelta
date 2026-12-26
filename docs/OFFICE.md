@@ -2,17 +2,28 @@
 
 ## Dai file Office a un PDF
 
-[Prova il dossier Forma](https://pdfdelta.vercel.app/?demo=office). Apri uno o più documenti in **Office in PDF** o trascinali sulla pagina iniziale. Il PDF mostrato in anteprima è quello scaricabile. Apri **Cosa può cambiare** per leggere le note. Il comando **Apri** aggiunge i risultati all’area di lavoro. Se avevi già modificato un PDF, **Annulla** rimuove le pagine aggiunte conservando le modifiche precedenti.
+[Prova il dossier Forma](https://pdfdelta.vercel.app/?demo=office) o trascina fino a dieci documenti sulla pagina iniziale. Sfoglia l’anteprima e leggi gli avvisi in **Cosa può cambiare**. In un file di più pagine puoi togliere la spunta **Includi** a una pagina e premere **Reincludi tutte le pagine** per ripristinarla. Le frecce accanto a **Documenti** spostano l’intero file.
 
-| Sorgente | Cosa verificare | Prova con il programma di origine |
+- **Unisci in PDF** scarica le pagine scelte in ordine, fino a 1.000 pagine e 100 MiB.
+- **Scarica ZIP** tiene separati i documenti del gruppo. Puoi anche scegliere **Scarica questo PDF**.
+- **Apri** porta le pagine nell’editor. Se avevi già modificato un PDF, **Annulla** rimuove le pagine aggiunte conservando le modifiche precedenti.
+- La selezione avviene dopo l’impaginazione. I numeri stampati nei documenti di origine restano quelli della conversione completa. Per cambiare area e orientamento di un foglio Excel, reincludi prima le pagine escluse.
+
+| Sorgente | Cosa verificare | Prova di confronto |
 | --- | --- | --- |
-| [Word](IMPORT-DOCX.md) | Ritorni a capo, tabelle e margini | Tre pagine con lo stesso testo estratto pagina per pagina |
-| [Excel](IMPORT-XLSX.md) | Orientamento e celle visibili anche fuori dall’area di stampa | Due fogli, quattro pagine e totale di 84.499,46 € |
-| [PowerPoint](IMPORT-PPTX.md) | Grafici, forme e font | Testo selezionabile e ordine delle diapositive visibili |
+| [Word](IMPORT-DOCX.md) | Intestazioni, tabelle e piè di pagina | Quattro pagine, due sezioni e 16 righe di testo coincidenti con Word nel campione con logo |
+| [Excel](IMPORT-XLSX.md) | Ogni foglio visibile privo di area di stampa è incluso per intero | Nel file nativo di prova i cinque valori fuori area appaiono solo scegliendo **Tutte le celle visibili** |
+| [PowerPoint](IMPORT-PPTX.md) | Grafici, forme e font | Nel dossier Forma sono leggibili i sei valori del grafico e le categorie da S1 a S6 |
 
-Le formule usano il valore salvato nel file. Aggiorna i calcoli in Excel prima di convertire. I caratteri PDF standard possono modificare la larghezza delle parole e sostituire i simboli mancanti. Grafici e altri oggetti complessi possono essere omessi.
+Le formule e i grafici usano i dati salvati nei file. Aggiorna i calcoli e salva prima di convertire. I caratteri PDF standard possono modificare la larghezza delle parole e sostituire i simboli mancanti. Gli oggetti complessi, inclusi alcuni grafici, possono essere omessi.
 
 Il [lettore](../office-package.mjs) accetta DOCX, XLSX e PPTX fino a 25 MiB per documento e dieci file per volta. Ingressi e risultati hanno ciascuno un limite complessivo di 100 MiB. Per documento valgono anche i limiti di 500 pagine, 2.500 voci di archivio, 64 MiB espansi, 10 MiB per parte XML e 16 MiB per immagine. Un dispositivo con poca memoria può fermarsi prima. I vecchi formati DOC, XLS e PPT, gli archivi cifrati e le macro sono esclusi. Le risorse esterne non vengono scaricate.
+
+## Ripetere la prova del dossier
+
+Esegui `npm run samples:office`. Nella cartella locale `dist/office-proof/` troverai `Forma.docx`, `Forma.xlsx`, `Forma.pptx`, `Forma.zip` e `Forma.pdf`. Gli esempi sono sintetici e vengono rigenerati nel browser. Il [controllo offline](../scripts/check-offline-office.mjs) confronta il testo delle singole pagine nei tre percorsi di uscita. Il [benchmark](../scripts/benchmark-office.mjs) ripete l’operazione con dieci sorgenti distinte.
+
+Il 26 dicembre 2026 Microsoft Open XML SDK ha validato i tre sorgenti della demo per Office 2016. Nelle esportazioni native con Word e PowerPoint 16.0 sono visibili la numerazione in basso a destra e le sei colonne del grafico. Per questo specifico foglio di calcolo è stata verificata la struttura con openpyxl 3.1.5. La stampa nativa del nuovo esempio XLSX resta da confermare.
 
 ## Dal preventivo ai documenti modificabili
 

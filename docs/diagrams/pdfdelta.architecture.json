@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "PdfDelta 2.8 · Scanner PDF",
-    "subtitle": "Scatta o scegli le foto, controlla il ritaglio e crea il PDF. Per trovare le parole nella scansione usa il riconoscimento del testo.",
+    "title": "PdfDelta 2.9 · Office in PDF",
+    "subtitle": "Converti documenti Word, Excel e PowerPoint. Controlla le pagine e scegli se scaricare i PDF separati o riunirli in un file.",
     "output": "pdfdelta.html",
     "locale": "it",
     "feedback_links": false,
@@ -28,9 +28,9 @@
       }
     },
     "views": [
+      {"id":"office","label":"Office in PDF","focus":["layout","page","office","tables","excel","output"],"note":"Controlla ogni anteprima. Escludi le pagine superflue e scarica i documenti separati o in un solo PDF."},
       {"id":"scan","label":"Dalla foto al PDF","focus":["scanner","files","flow","workspace","engine","output"],"note":"Prova ?demo=scanner. Controlla il ritaglio e scarica il PDF. Per cercare parole scegli Riconosci testo."},
       {"id":"privacy","label":"Password e oscuramento","focus":["files","flow","engine","worker","redaction","output"],"note":"La password limita l’apertura. Per rimuovere i dati da una zona usa Oscura dati e controlla la copia prima di condividerla."},
-      {"id":"office","label":"Office e PDF","focus":["files","flow","office","layout","excel","output"],"note":"Converti documenti Word, Excel e PowerPoint. Verifica gli avvisi e apri le copie PDF nel workspace o scaricale."},
       {"id":"search","label":"Ricerca e OCR","focus":["reader","ocr","ocrWorker","languages","mixed","ocrReview"],"note":"Se la ricerca non trova il termine, prova l’OCR nelle immagini. Correggi le parole e applica il risultato per ripetere la ricerca."},
       {"id":"edit","label":"Versioni e confronto","focus":["history","reader","versions","comparison","changes","report"],"note":"Esamina due versioni o due PDF aperti. Il confronto usa i pixel o il testo estratto. Per due file puoi scaricare un report HTML."}
     ],
@@ -54,14 +54,14 @@
   "components": [
     {"id":"report","type":"external","label":"Report HTML","sublabel":"comparison-report.mjs","pos":[30,20],"size":[180,64],"explanation":"Due PDF aperti possono produrre un report locale per posizione. Il report include le pagine con differenze o da verificare. Può contenere dati riservati."},
     {"id":"hosting","type":"cloud","label":"Hosting statico","sublabel":"Pages o Vercel","pos":[260,20],"size":[180,64],"explanation":"La build assegna ai moduli e alle librerie un percorso legato al contenuto. Le pagine e il service worker mantengono URL stabili."},
-    {"id":"cache","type":"database","label":"Cache dell’app","sublabel":"sw.js","pos":[490,20],"size":[180,64],"explanation":"La build installa 129 URL, incluse le sette risorse dello scanner. OCR e lingue si scaricano su richiesta. I PDF e le foto restano fuori dalla cache."},
-    {"id":"home","type":"frontend","label":"Catalogo strumenti","sublabel":"home.mjs · icons.mjs","pos":[720,20],"size":[180,64],"explanation":"La home propone 82 strumenti, di cui due con supporto parziale. Scegli Scanner PDF o apri ?demo=scanner per provare le due foto di esempio."},
+    {"id":"cache","type":"database","label":"Cache dell’app","sublabel":"sw.js","pos":[490,20],"size":[180,64],"explanation":"La build installa 133 URL, inclusi i quattro nuovi moduli Office. OCR e lingue si scaricano su richiesta. I documenti restano fuori dalla cache."},
+    {"id":"home","type":"frontend","label":"Catalogo strumenti","sublabel":"home.mjs · icons.mjs","pos":[720,20],"size":[180,64],"explanation":"La home propone 82 strumenti, di cui due con supporto parziale. Prova gli esempi Office con ?demo=docx, ?demo=xlsx e ?demo=pptx."},
     {"id":"preferences","type":"frontend","label":"Tema e preferiti","sublabel":"account-preferences.mjs","pos":[950,20],"size":[180,64],"explanation":"Il registro locale distingue gli utenti. I modelli di automazione sono salvati separatamente."},
     {"id":"account","type":"cloud","label":"Account facoltativo","sublabel":"Google · Supabase","pos":[1180,20],"size":[180,64],"explanation":"I documenti e le firme rimangono nel browser anche dopo l’accesso."},
     {"id":"changes","type":"backend","label":"Pixel e testo","sublabel":"comparison-*.mjs","pos":[30,120],"size":[180,64],"explanation":"comparison-pixels.mjs confronta i rendering alla stessa scala. comparison-text.mjs individua le righe cambiate e le parole diverse. Il testo può includere contenuti nascosti."},
     {"id":"scanner","type":"frontend","label":"Scanner PDF","sublabel":"scanner.mjs · scanner-crop.mjs","pos":[260,120],"size":[180,64],"explanation":"scanner-engine.mjs cerca i quattro bordi e corregge la prospettiva. Puoi regolare il ritaglio con il dito, il mouse o la tastiera."},
-    {"id":"files","type":"external","label":"File in memoria","sublabel":"PDF · Office · Foto · TXT","pos":[490,120],"size":[180,64],"explanation":"La coda dello scanner conserva le foto e le miniature in memoria. Per creare il PDF scanner-files.mjs elabora una foto alla volta."},
-    {"id":"flow","type":"frontend","label":"Flusso dei file","sublabel":"workspace-flow.mjs","pos":[720,120],"size":[180,64],"explanation":"workspace-flow.mjs apre lo scanner, riceve il PDF e lo aggiunge al workspace. Se parti senza PDF puoi passare direttamente al riconoscimento del testo."},
+    {"id":"files","type":"external","label":"File in memoria","sublabel":"PDF · Office · Foto · TXT","pos":[490,120],"size":[180,64],"explanation":"La coda Office accoglie fino a dieci file da 25 MiB ciascuno, entro 100 MiB complessivi. Ogni file viene elaborato sul dispositivo."},
+    {"id":"flow","type":"frontend","label":"Flusso dei file","sublabel":"workspace-flow.mjs","pos":[720,120],"size":[180,64],"explanation":"workspace-flow.mjs apre office-dialog.mjs. Puoi cambiare le opzioni, escludere pagine e aggiungere i PDF al workspace."},
     {"id":"tools","type":"frontend","label":"Strumenti","sublabel":"app.js · tool-catalog.mjs","pos":[950,120],"size":[180,64],"explanation":"Il catalogo descrive formati e limiti. Scanner PDF consente di regolare i bordi e le ombre. JPG/PNG in PDF riunisce immagini già pronte."},
     {"id":"editor","type":"frontend","label":"Compila e firma","sublabel":"editor-*.mjs","pos":[1180,120],"size":[180,64],"explanation":"Le modalità selezionate sono segnalate anche ai lettori di schermo. La firma è grafica e le aggiunte conservano una cronologia distinta."},
     {"id":"comparison","type":"frontend","label":"Prima e dopo","sublabel":"workspace-comparison.mjs","pos":[30,220],"size":[180,64],"explanation":"Esamina le pagine nella stessa posizione con il cursore, le viste affiancate, le differenze visive o il confronto del testo."},
@@ -73,21 +73,21 @@
     {"id":"versions","type":"frontend","label":"Cronologia","sublabel":"workspace-history.mjs","pos":[30,320],"size":[180,64],"explanation":"Seleziona una versione per visualizzarla, ripristinarla o scaricarne una copia. Puoi confrontarla con la versione attiva e cancellare gli altri stati dopo conferma."},
     {"id":"ocr","type":"frontend","label":"Riconosci testo","sublabel":"ocr.mjs · ocr-document.mjs","pos":[260,320],"size":[180,64],"explanation":"La lettura standard riusa il testo esistente. Per le scansioni, scan-geometry.mjs raddrizza la copia da leggere e riporta le parole alle coordinate originali."},
     {"id":"worker","type":"backend","label":"Worker PDF","sublabel":"PDF.js · qpdf WASM","pos":[490,320],"size":[180,64],"explanation":"PDF.js condivide un worker fra le sorgenti. Per aprire o proteggere un PDF qpdf usa worker separati. La cifratura AES-256 produce una nuova copia."},
-    {"id":"engine","type":"backend","label":"Motore PDF","sublabel":"pdf-engine.mjs · pdf-lib","pos":[720,320],"size":[180,64],"explanation":"Lo scanner inserisce una nuova immagine JPEG in ogni pagina con pdf-lib. PDF.js apre il documento per la lettura e condivide il worker fra le sorgenti."},
+    {"id":"engine","type":"backend","label":"Motore PDF","sublabel":"pdf-engine.mjs · pdf-lib","pos":[720,320],"size":[180,64],"explanation":"PDF.js gestisce la lettura e le anteprime. Con pdf-lib PdfDelta crea i documenti e copia le pagine selezionate in un PDF nuovo."},
     {"id":"workflow","type":"backend","label":"Automazioni","sublabel":"workflow-model.mjs","pos":[950,320],"size":[180,64],"explanation":"composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte."},
     {"id":"presets","type":"database","label":"Modelli salvati","sublabel":"JSON · localStorage","pos":[1180,320],"size":[180,64],"explanation":"Il salvataggio esplicito conserva fino a venti modelli con nome, operazioni e valori, compresa l’eventuale filigrana."},
     {"id":"mixed","type":"backend","label":"Pagine miste","sublabel":"ocr-mixed.mjs","pos":[30,420],"size":[180,64],"explanation":"Sulla pagina renderizzata il filtro copre il testo preesistente. Dopo il riconoscimento combina le parole delle immagini con il testo originale per la lettura."},
     {"id":"ocrWorker","type":"backend","label":"Worker OCR","sublabel":"ocr-engine.mjs","pos":[260,420],"size":[180,64],"explanation":"Un worker Tesseract.js 7 con WebAssembly SIMD riconosce una pagina alla volta. Alla fine del lavoro o su annullamento il worker viene terminato."},
     {"id":"languages","type":"database","label":"Lingue su richiesta","sublabel":"Italiano · inglese","pos":[490,420],"size":[180,64],"explanation":"Il service worker può riusare i dati linguistici scaricati nella versione corrente se il browser li conserva."},
-    {"id":"output","type":"external","label":"Download locale","sublabel":"PDF · Office · HTML · ZIP","pos":[720,420],"size":[180,64],"explanation":"Scarica il PDF in formato ritagliato o A4. Per salvare il testo riconosciuto controlla prima il risultato nell’OCR e applica la copia."},
+    {"id":"output","type":"external","label":"Download locale","sublabel":"PDF · Office · HTML · ZIP","pos":[720,420],"size":[180,64],"explanation":"office-results.mjs prepara le pagine selezionate. Scarica i PDF separati, in ZIP o in un solo PDF fino a 1.000 pagine e 100 MiB."},
     {"id":"review","type":"frontend","label":"Verifica della copia","sublabel":"Anteprima con PDF.js","pos":[950,420],"size":[180,64],"explanation":"Il browser riapre il PDF generato. Controlla tutte le pagine prima di applicarlo. I dati fuori dalle aree restano leggibili."},
     {"id":"redaction","type":"backend","label":"Oscura dati","sublabel":"redaction.mjs","pos":[1180,420],"size":[180,64],"explanation":"Ogni pagina viene rasterizzata. I pixel selezionati diventano neri prima della compressione. Il nuovo PDF perde campi, allegati, firme digitali e testo selezionabile."},
     {"id":"ocrReview","type":"frontend","label":"Verifica delle parole","sublabel":"ocr-review.mjs","pos":[30,520],"size":[180,64],"explanation":"La verifica guidata mostra il ritaglio originale per le parole che contengono cifre o hanno confidenza inferiore a 80. Puoi confermare, correggere, saltare o annullare."},
-    {"id":"layout","type":"backend","label":"Word e PowerPoint","sublabel":"DOCX · PPTX","pos":[260,520],"size":[180,64],"explanation":"Per DOCX e PPTX, import-docx.mjs e import-pptx.mjs ridisegnano i contenuti compatibili nel PDF. Nel verso opposto PdfDelta può separare testo e grafica."},
+    {"id":"layout","type":"backend","label":"Word e PowerPoint","sublabel":"DOCX · PPTX","pos":[260,520],"size":[180,64],"explanation":"import-docx-headers.mjs gestisce intestazioni e piè di pagina per sezione. import-pptx-chart.mjs ridisegna i grafici dai valori salvati nelle diapositive."},
     {"id":"page","type":"backend","label":"Testo e grafica","sublabel":"office-package.mjs","pos":[490,520],"size":[180,64],"explanation":"office-page.mjs analizza le pagine PDF da esportare. Per il percorso inverso office-package.mjs legge le parti del documento Office e scarta le relazioni esterne."},
-    {"id":"office","type":"backend","label":"Conversioni Office","sublabel":"office-import.mjs","pos":[720,520],"size":[180,64],"explanation":"office-import.mjs carica il convertitore DOCX, XLSX o PPTX per produrre il PDF. office-export.mjs prepara i documenti Office a partire dalle pagine PDF selezionate."},
+    {"id":"office","type":"backend","label":"Conversioni Office","sublabel":"office-import.mjs","pos":[720,520],"size":[180,64],"explanation":"office-import.mjs carica il convertitore richiesto. Per creare un file Office partendo dal PDF, office-export.mjs prepara le pagine selezionate."},
     {"id":"tables","type":"backend","label":"Righe e colonne","sublabel":"office-tables.mjs","pos":[950,520],"size":[180,64],"explanation":"Word e Excel usano gli allineamenti ripetuti e le distanze fra le colonne per riconoscere tabelle. Le celle vuote conservano la posizione dei dati successivi."},
-    {"id":"excel","type":"backend","label":"Fogli Excel","sublabel":"import-xlsx.mjs","pos":[1180,520],"size":[180,64],"explanation":"import-xlsx.mjs impagina le celle visibili e usa solo i risultati salvati delle formule. Per esportare una tabella in Excel, office-xlsx.mjs riconosce date, importi e codici."}
+    {"id":"excel","type":"backend","label":"Fogli Excel","sublabel":"import-xlsx.mjs","pos":[1180,520],"size":[180,64],"explanation":"import-xlsx-print.mjs legge le aree di stampa. Puoi includere tutte le celle visibili. Le formule usano i risultati salvati nel file."}
   ],
   "connections": [
     {"id":"download-shell","from":"hosting","to":"cache","fromSide":"right","toSide":"left"},
@@ -129,7 +129,7 @@
     {"id":"review-words","from":"mixed","to":"ocrReview","fromSide":"bottom","toSide":"top"}
   ],
   "cards": [
-    {"dot":"cyan","title":"Scanner PDF","items":["Scegli fino a 20 foto, per un totale di 100 MiB","Controlla bordi, rotazione e filtro di ogni pagina","Scarica il PDF o aprilo nel workspace"]},
+    {"dot":"cyan","title":"Importazione Office","items":["Word conserva intestazioni e piè di pagina compatibili","Excel rispetta le aree di stampa","PowerPoint usa i dati salvati nei grafici"]},
     {"dot":"emerald","title":"Automazioni locali","items":["Fino a 50 PDF per coda e 200 MiB in ingresso","Un errore non blocca le altre copie","I modelli salvati includono il testo delle filigrane"]},
     {"dot":"rose","title":"Oscuramento permanente","items":["Ogni pagina diventa un’immagine","Controlla la copia prima di condividerla","L’originale può restare nella cronologia della scheda"]}
   ]

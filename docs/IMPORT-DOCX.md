@@ -5,7 +5,52 @@ prodotto tre pagine anche in PdfDelta. Il testo selezionabile e le dimensioni
 dei fogli coincidevano pagina per pagina. Restano differenze visibili nelle
 larghezze dei caratteri, nei bordi e nell’altezza delle righe della tabella.
 
-## Confronto con Word
+## Intestazioni, piè di pagina e sezioni
+
+Un secondo documento sintetico, creato da zero con Word 16.0 tramite COM
+invisibile su Windows, contiene **quattro pagine in due sezioni**. La prima
+pagina ha un'intestazione propria. Le altre mostrano un marchio PNG rosso e
+la scritta “Studio Forma”. La seconda sezione eredita l'intestazione dalla
+prima e cambia il piè di pagina. In ogni piè di pagina Word usa due campi,
+`PAGE` e `NUMPAGES`.
+
+Word ha salvato il DOCX ed esportato il PDF di riferimento. PdfDelta ha
+convertito il DOCX in Chromium sullo stesso computer. In entrambi i PDF
+riaperti con PDF.js le quattro pagine misurano 540 × 720 punti. Il confronto
+ordina gli elementi di testo dall'alto in basso e poi da sinistra a destra.
+Le 16 righe estratte coincidono, quattro per pagina.
+
+| Pagina | Intestazione | Piè di pagina in entrambi i PDF |
+|---|---|---|
+| 1 | STUDIO FORMA - COPERTINA | Copertina 1 di 4 |
+| 2 | Marchio e Studio Forma | Pagina 2 di 4 |
+| 3 | Marchio e Studio Forma | Allegato 3 di 4 |
+| 4 | Marchio e Studio Forma | Allegato 4 di 4 |
+
+A un pixel per punto, il riquadro dei pixel rossi del logo sulle pagine 2–4
+occupa le colonne 48–119 e le righe 21–42 in Word, 23–44 in PdfDelta. Nella
+pagina di copertina non ci sono pixel rossi. La linea di base dei piè di
+pagina è a 692,76 punti dal bordo superiore in Word e 692,70 in PdfDelta.
+Lo scarto più grande fra le origini delle righe di testo è 5,82 punti in
+orizzontale e 1,81 in verticale. I dati riguardano questo singolo esempio.
+
+### Regole di impaginazione
+
+Il [lettore delle intestazioni](../import-docx-headers.mjs) seleziona la parte
+Word per prima pagina, pagine pari o pagine normali. L'assenza di un
+riferimento conserva la variante della sezione precedente. Un riferimento
+esplicito a una parte vuota la cancella. Ogni parte risolve i propri loghi
+mediante le relazioni interne del DOCX.
+
+Prima di impaginare il corpo, il motore misura lo spazio per testo, loghi
+e tabelle nelle due fasce. Allarga i margini se necessario. Se una fascia è
+troppo alta per lasciare spazio al corpo, la omette con un avviso. Il numero
+iniziale può cambiare per sezione. Sono gestiti cifre, lettere e numeri
+romani. I campi semplici e composti `PAGE`, `NUMPAGES`, `SECTION` e
+`SECTIONPAGES` nelle fasce usano la paginazione del PDF prodotto. I totali
+sono ricalcolati dopo le interruzioni automatiche.
+
+## Confronto con Word su paragrafi e tabelle
 
 Su Windows, un’automazione COM invisibile ha creato un nuovo documento con
 titoli, testo in grassetto e corsivo, accenti italiani, una lista numerata,
@@ -53,30 +98,43 @@ impagina il contenuto usando dimensioni e margini di ogni sezione.
 
 I caratteri standard PDF sostituiscono quelli di Word. Le righe possono quindi
 andare a capo in posizioni diverse. I caratteri non rappresentabili in WinAnsi
-vengono segnalati. Grafici, formule, note, intestazioni, piè di pagina, colonne
-multiple, tabelle annidate e forme complesse possono mancare o apparire
-semplificati. Le unioni verticali e i bordi personalizzati non sono fedeli.
-I campi mostrano i risultati già salvati senza ricalcolarli.
+vengono segnalati. Grafici, formule, note, colonne multiple, tabelle annidate
+e forme complesse possono mancare o apparire semplificati. Le unioni verticali
+e i bordi personalizzati restano approssimativi. Le sezioni iniziano su un
+nuovo foglio anche quando Word specifica una sezione continua. Non vengono
+inserite pagine bianche per forzare l'inizio su una pagina pari o dispari.
+
+Nelle intestazioni e nei piè di pagina le immagini mobili e le caselle di
+testo entrano nel flusso della fascia. Vanno controllate le tabulazioni,
+gli oggetti posizionati sopra il corpo, le filigrane e le immagini ruotate.
+Campi bloccati, formule complesse, campi nel corpo e altri valori dinamici
+mantengono il risultato visibile già salvato, se disponibile. Le istruzioni
+dei campi non vengono eseguite.
 
 Le revisioni eliminate e il testo marcato come nascosto vengono esclusi dal
 flusso. Il convertitore non sostituisce uno strumento di oscuramento. Verifica
 anche il testo selezionabile prima di condividere un documento riservato.
 
 Il [convertitore comune](../office-import.mjs) limita l’ingresso a 25 MiB e
-l’uscita a 500 pagine e 100 MiB. Il motore Word gestisce fino a un milione di
-caratteri complessivi, 100.000 per paragrafo, 10.000 disegni e 128 colonne per
-tabella. L’elaborazione non richiede un account o Microsoft Word.
+l’uscita a 500 pagine e 100 MiB. Il corpo del documento è limitato a un
+milione di caratteri, 100.000 per paragrafo, 10.000 disegni e 128 colonne
+per tabella. Un limite aggiuntivo tiene conto di testo ed elementi XML
+nelle intestazioni e nei piè di pagina ripetuti. L’elaborazione non richiede
+un account o Microsoft Word.
 
 ## Riproduzione delle prove automatiche
 
 ```sh
-npm run test:browsers -- import-docx.spec.mjs --output=dist/proof26 --reporter=list
+npm run test:browsers -- tests/browser/import-docx --output=dist/word290 --reporter=list
 ```
 
 I [quattro scenari](../tests/browser/import-docx.spec.mjs) generano i documenti
 in memoria e riaprono il PDF per verificare testo, coordinate, colore dei pixel
 e numero delle pagine. Includono un riferimento esterno che deve restare
 inattivo, 130 etichette da mandare a capo, una tabella di 25 righe e due fogli
-con caselle di testo orientate diversamente. Le prove usano Chromium, Firefox
+con caselle di testo orientate diversamente. Altri [quattro casi dedicati alle
+intestazioni](../tests/browser/import-docx-headers.spec.mjs) verificano prima
+pagina, parti ereditate, pagine pari e dispari, campi, logo, righe nascoste,
+contenuti esterni e distanze dal corpo. Le prove usano Chromium, Firefox
 e WebKit con profili desktop e mobili emulati. La verifica con Word è stata
 eseguita separatamente. Non sono stati usati documenti privati o telefoni fisici.
