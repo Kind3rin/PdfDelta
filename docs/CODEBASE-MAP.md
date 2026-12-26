@@ -1,4 +1,4 @@
-# PdfDelta 2.10.0 · Mappa del codice
+# PdfDelta 2.10.1 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -93,8 +93,10 @@ immagini decodificate, copie temporanee e canvas.
 
 I lettori delle sorgenti condividono un solo `PDFWorker` di PDF.js per
 sessione del workspace. `releaseWorker()` lo distrugge quando si azzera
-il workspace o fallisce un’importazione senza sorgenti attive. I worker
-dedicati a qpdf e OCR hanno un ciclo di vita separato.
+il workspace o fallisce un’importazione senza sorgenti attive.
+`waitForReader()` in [pdf-engine.mjs](../pdf-engine.mjs) gestisce
+l’attesa annullabile del lettore nel workspace e nelle automazioni.
+I worker dedicati a qpdf e OCR hanno un ciclo di vita separato.
 
 ### Copie con password
 
@@ -514,6 +516,14 @@ Durante il lavoro `displayItem()` aggiorna solo la riga del PDF interessato.
 Un errore riguarda il singolo PDF. Si può riprovare quel file, aprire una
 copia nel workspace o scaricare le copie riuscite separatamente o in ZIP.
 
+Per ogni esecuzione `workflow.mjs` prepara un lettore con
+`createBatchReader()`. La compressione automatica avvia un worker PDF.js
+alla prima immagine compatibile e lo riusa per gli altri file della
+coda. La sola compressione strutturale non lo avvia. `compressPdf()`
+chiude la lettura del singolo documento prima di passare al successivo.
+Alla fine del lotto o dopo un annullamento, `reader.dispose()` libera il
+worker della coda e lascia attivo quello del workspace.
+
 Il salvataggio esplicito registra fino a 20 modelli in `localStorage` con
 la chiave `pdfdelta-workflows-v1`. Il modello include nome, sequenza e
 parametri, compreso il testo di eventuali filigrane. Prima di condividere
@@ -522,7 +532,7 @@ il JSON controllare questi valori. L’importazione ammette file fino a
 dalla sincronizzazione dell’account.
 
 [Test del formato](../verify-workflow.test.mjs) ·
-[Prove della coda e dei download](../tests/browser/workflows.spec.mjs).
+[Prove della coda, dei download e del riavvio del lettore dopo un annullamento](../tests/browser/workflows.spec.mjs).
 
 ## Persistenza e distribuzione
 
@@ -599,8 +609,8 @@ sul sito pubblicato restano distinti dai test locali.
   `npm run benchmark:startup -- dist/site` dopo la build. Esegue tre
   prove per scenario con Chromium a freddo, rete e CPU limitate e
   service worker disabilitato. Misura separatamente catalogo ed esempio PDF.
-- [Suite Playwright](../tests/browser/) con 172 casi per ciascuna delle sei
-  configurazioni, per un totale di 1.032 test elencati in 46 file.
+- [Suite Playwright](../tests/browser/) con 173 casi per ciascuna delle sei
+  configurazioni, per un totale di 1.038 test elencati in 46 file.
   Copre caricamento, download, riapertura, editor, strumenti multifile,
   compressione e anteprime. Le viewport mobili
   simulano le dimensioni dello schermo. Restano da verificare i dispositivi
@@ -643,7 +653,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.10 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.10.1 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

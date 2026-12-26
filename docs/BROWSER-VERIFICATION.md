@@ -1,12 +1,12 @@
 # Verifica dei flussi nel browser
 
-La versione 2.10.0 comprende **1.032 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.10.1 comprende **1.038 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 172 casi | 172 casi |
-| Firefox | 172 casi | 172 casi |
-| WebKit | 172 casi | 172 casi |
+| Chromium | 173 casi | 173 casi |
+| Firefox | 173 casi | 173 casi |
+| WebKit | 173 casi | 173 casi |
 
 ## Cosa viene controllato
 
@@ -25,7 +25,7 @@ La versione 2.10.0 comprende **1.032 verifiche** distribuite in sei configurazio
 - [Rilascio delle miniature](../tests/browser/retention.spec.mjs) durante lo scorrimento e l’interruzione del disegno. La miniatura di uno scontrino lungo ha dimensioni limitate. Il PDF conserva il formato originale.
 - [Ricerca](../tests/browser/reader-search.spec.mjs) di parole, frasi con accenti e importi con spazi residui dell'OCR, anche dopo aver riordinato le pagine. Il percorso completo dalla scansione al PDF riaperto e ricercabile viene controllato in Chromium desktop.
 - Oscuramento e controllo della copia, dati nascosti, pixel e ripristino in caso di errore.
-- Modelli JSON e automazioni su più sorgenti, errori parziali, interruzione, ripresa, separazione delle modifiche e verifica degli ZIP.
+- Modelli JSON e automazioni su più sorgenti, errori parziali, interruzione, ripresa, separazione delle modifiche e verifica degli ZIP. Un controllo interrompe il lettore delle immagini prima del caricamento e verifica che al riavvio basti un solo worker per tre documenti.
 - Ricerca, preferiti, tema, esempio e creazione senza file iniziale.
 - Importazione, errori recuperabili, tutela della sessione e riapertura di un download reale.
 - Selezione, ordine, rotazioni, duplicazione, anteprima, confronto e riciclo delle miniature.

@@ -1,5 +1,9 @@
 # PdfDelta — piano di prodotto
 
+## 2.10.1 · Compressione in serie
+
+Il lotto con 50 PDF illustrati usa un unico worker PDF.js, avviato soltanto quando serve leggere la prima immagine. L’annullamento interrompe l’attesa del worker. Alla ripresa, i risultati già pronti restano nella coda e il nuovo lettore viene chiuso al termine. La [verifica delle automazioni](tests/browser/workflows.spec.mjs) ritarda il download del lettore, interrompe il lotto e riapre lo ZIP dopo il secondo tentativo. Restano da estendere i casi complessi e le misure di memoria su telefono fisico.
+
 ## 2.10.0 · Primo accesso da telefono
 
 Il [catalogo](https://pdfdelta.vercel.app/) si apre prima delle librerie che leggono e modificano i PDF. Durante il caricamento si può già cercare uno strumento, salvare un preferito o scegliere un file. Un esempio aperto subito riutilizza lo stesso lettore fino al download. L’utente può anche annullare prima che arrivi il lettore e tornare alla ricerca.

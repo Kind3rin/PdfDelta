@@ -1,5 +1,10 @@
 # Cronologia delle versioni
 
+## 2.10.1 · 26 dicembre 2026
+
+- **Automazioni** riutilizza un unico lettore delle immagini per comprimere il lotto, anche con la cache del browser disabilitata. Se interrompi l’avvio del lettore, puoi riprendere dalla coda. La [prova su 50 documenti](MARKET_ANALYSIS.md) controlla anche le singole copie nello ZIP.
+- La prova OCR offline di Chromium controlla e usa la stessa versione WOFF2 di Manrope installata dall’app. La 2.10.0 era arrivata su Vercel. Il controllo fermato sul vecchio font TTF ha impedito il rilascio di quella versione su GitHub Pages.
+
 ## 2.10.0 · 26 dicembre 2026
 
 - **[Primo avvio](docs/STARTUP.md)**. Puoi già cercare uno strumento, scegliere un file, cambiare tema e salvare preferiti mentre il browser prepara il motore PDF.

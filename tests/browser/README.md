@@ -20,7 +20,7 @@ The suite runs Chromium, Firefox and WebKit at desktop (1440×1050) and mobile
 because Playwright does not support Firefox's mobile emulation option. This is not
 physical-device testing and the WebKit runtime is not the Safari application.
 
-The 172 cases run in six configurations for a total of 1,032 checks. Covered journeys include
+The 173 cases run in six configurations for a total of 1,038 checks. Covered journeys include
 
 - Search and highlighting for OCR amounts, including decimal separators split by spaces.
 - Scanning, automatic corners, touch and keyboard crop adjustments, EXIF orientation, preview, export, recovery and OCR hand-off.
@@ -39,6 +39,7 @@ The 172 cases run in six configurations for a total of 1,032 checks. Covered jou
 - Local OCR, offline language cache, OCR cancellation, corrections, image alignment,
   text search on rotated pages and preserving visible pixels in the searchable PDF.
 - Manual redaction of text and images, checking the reconstructed document.
+- One reader for a whole batch of illustrated files after an interrupted worker download.
 - Batch processing from the home screen or an edited workspace, JSON presets,
   retries, cancellation and individual PDF files in ZIP archives.
 - Search from the keyboard, favorites, theme persistence, file drops and blank PDF generation.

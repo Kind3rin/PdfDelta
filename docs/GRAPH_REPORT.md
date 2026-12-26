@@ -1,12 +1,12 @@
-# PdfDelta 2.10.0 · Dipendenze del browser
+# PdfDelta 2.10.1 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.10.0.
+Verifica locale del 26 dicembre 2026 sui sorgenti della 2.10.1.
 Dai **68 moduli applicativi** elencati in [sw.js](../sw.js) risultano
-**128 coppie di moduli collegate**. Il conteggio per tipo comprende 99
+**129 coppie di moduli collegate**. Il conteggio per tipo comprende 100
 dipendenze statiche, 29 chiamate a `import()` e due avvii di worker qpdf.
 Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
 senza cicli. La raggiungibilità comprende percorsi opzionali come l’account
@@ -55,7 +55,7 @@ e gli strumenti interattivi.
 | `ocr-mixed` | `scan-geometry` | — |
 | `ocr-review` | `scan-geometry` | — |
 | `redaction` | `icons` | — |
-| `workflow` | `icons`, `workflow-model` | — |
+| `workflow` | `pdf-engine`, `icons`, `workflow-model` | — |
 | `workflow-model` | `workspace-model` | `pdf-engine`, `pdf-compress` |
 | `account` | `icons`, `account-config`, `account-preferences`, `tool-catalog` | — |
 
@@ -63,7 +63,7 @@ I nomi senza estensione indicano file `.mjs`. La tabella mostra solo le
 sorgenti con collegamenti interni. Node legge gli import statici con
 `vm.SourceTextModule`. Il controllo aggiunge gli `import()` con percorso
 letterale e gli avvii dei worker, verifica le destinazioni nella cache e
-percorre il grafo a partire da `bootstrap.mjs`. Le 130 occorrenze includono
+percorre il grafo a partire da `bootstrap.mjs`. Le 131 occorrenze includono
 due coppie ripetute. Il coordinatore carica `protect-export` in due flussi
 e `pdf-protect` usa lo stesso modulo per il controllo delle firme e il worker.
 
@@ -81,6 +81,13 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
   `workspaceBridge` dopo l’avvio. Il ripristino emette `pdfdelta-favorites`
   per aggiornare le viste senza inviare di nuovo l’evento di modifica
   `pdfdelta-preferences`.
+- **Compressione in serie.** [workflow.mjs](../workflow.mjs) importa
+  `createBatchReader()` da [pdf-engine.mjs](../pdf-engine.mjs) e passa il
+  lettore di ogni esecuzione a `processPdf()` di [workflow-model.mjs](../workflow-model.mjs).
+  [pdf-compress.mjs](../pdf-compress.mjs) richiede il worker PDF.js solo
+  per elaborare le immagini compatibili. Il singolo documento viene
+  chiuso dopo l’uso. Il worker rimane disponibile per il successivo PDF
+  del lotto e viene distrutto nel blocco `finally` del coordinatore.
 - **Esempi locali.** `startup.mjs` accetta 17 valori di `?demo` e
   `workspace-flow.mjs` avvia il percorso richiesto con `launchDemo()`.
   Tra questi ci sono `proposta`, `confronto`,
@@ -176,7 +183,7 @@ e verificato l’esistenza dei percorsi nel progetto.
 | `INSTALL_ASSETS` nella build | **136** | 135 URL comuni e un file contenente le 168 CMap di PDF.js |
 | `ASSET_URLS` | **308** | I 303 URL dell’app più cinque risorse OCR recuperabili su richiesta |
 
-Il controllo della build `assets-b3c6a894e7140151` ha trovato tutti i 136
+Il controllo della build `assets-4ce4f6bddd93e5bf` ha trovato tutti i 136
 percorsi. L’installazione comprende `startup.mjs`, `preferences.mjs`, Manrope
 WOFF2 e la licenza del font. Il TTF resta nella distribuzione per le prove
 OCR. Solo gli URL con l’hash della release corrente possono riusare la
@@ -213,9 +220,9 @@ test, script di build, CSS, pagine HTML e documentazione.
 | Misura | Valore |
 | --- | ---: |
 | File di codice | 69 |
-| Nodi | 798 |
-| Relazioni | 2.328 |
-| Relazioni estratte | 2.090 |
+| Nodi | 800 |
+| Relazioni | 2.333 |
+| Relazioni estratte | 2.095 |
 | Relazioni inferite | 238 |
 | Comunità nell’ultima esecuzione | 30 |
 

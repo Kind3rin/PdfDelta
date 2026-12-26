@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="generator" content="archify 2.11.0">
-  <title>PdfDelta 2.10 · Architettura</title>
+  <title>PdfDelta 2.10.1 · Architettura</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -3759,7 +3759,7 @@
     <div class="header">
       <div class="header-row">
         <div class="pulse-dot"></div>
-        <h1>PdfDelta 2.10 · Dal catalogo al PDF</h1>
+        <h1>PdfDelta 2.10.1 · Dal catalogo al PDF</h1>
       </div>
       <p class="subtitle">Cerca uno strumento o scegli i file mentre si prepara il motore PDF. Segui il percorso dei dati fino al download sul dispositivo.</p>
     </div>
@@ -3807,7 +3807,7 @@
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="map">
       <svg viewBox="0 0 1390 662" role="img" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="standard">
-        <title id="archify-diagram-title">PdfDelta 2.10 · Dal catalogo al PDF</title>
+        <title id="archify-diagram-title">PdfDelta 2.10.1 · Dal catalogo al PDF</title>
         <desc id="archify-diagram-description">Cerca uno strumento o scegli i file mentre si prepara il motore PDF. Segui il percorso dei dati fino al download sul dispositivo.</desc>
         <!-- Definitions -->
         <defs>
@@ -4134,8 +4134,8 @@
           <text data-detail="context" x="350" y="366" class="t-muted" font-size="10" text-anchor="middle">ocr.mjs · ocr-document.mjs</text>
         </g>
 
-        <g id="node-worker" data-node-id="worker" data-node-label="Worker PDF" tabindex="0" role="button" aria-label="Evidenzia Worker PDF, PDF.js · qpdf WASM, PDF.js condivide un worker fra le sorgenti. Per aprire o proteggere un PDF qpdf usa worker separati. La cifratura AES-256 produce una nuova copia." aria-pressed="false" data-node-kind="backend" data-node-sublabel="PDF.js · qpdf WASM" data-node-context="Componente">
-          <title>Worker PDF · PDF.js · qpdf WASM · PDF.js condivide un worker fra le sorgenti. Per aprire o proteggere un PDF qpdf usa worker separati. La cifratura AES-256 produce una nuova copia.</title>
+        <g id="node-worker" data-node-id="worker" data-node-label="Worker PDF" tabindex="0" role="button" aria-label="Evidenzia Worker PDF, PDF.js · qpdf WASM, PDF.js usa un worker per le sorgenti del workspace. La compressione in serie ha un worker separato, attivato su richiesta. qpdf usa worker dedicati per apertura e protezione." aria-pressed="false" data-node-kind="backend" data-node-sublabel="PDF.js · qpdf WASM" data-node-context="Componente">
+          <title>Worker PDF · PDF.js · qpdf WASM · PDF.js usa un worker per le sorgenti del workspace. La compressione in serie ha un worker separato, attivato su richiesta. qpdf usa worker dedicati per apertura e protezione.</title>
           <rect x="490" y="320" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="490" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(496 326) scale(0.6875)">
@@ -4156,8 +4156,8 @@
           <text data-detail="context" x="810" y="366" class="t-muted" font-size="10" text-anchor="middle">pdf-engine.mjs · pdf-lib</text>
         </g>
 
-        <g id="node-workflow" data-node-id="workflow" data-node-label="Automazioni" tabindex="0" role="button" aria-label="Evidenzia Automazioni, workflow-model.mjs, composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte." aria-pressed="false" data-node-kind="backend" data-node-sublabel="workflow-model.mjs" data-node-context="Componente">
-          <title>Automazioni · workflow-model.mjs · composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte.</title>
+        <g id="node-workflow" data-node-id="workflow" data-node-label="Automazioni" tabindex="0" role="button" aria-label="Evidenzia Automazioni, workflow-model.mjs, workflow.mjs elabora fino a 50 PDF, uno alla volta. Se deve comprimere immagini, riusa il worker PDF.js fino alla fine del lotto o all’annullamento. I file restano separati." aria-pressed="false" data-node-kind="backend" data-node-sublabel="workflow-model.mjs" data-node-context="Componente">
+          <title>Automazioni · workflow-model.mjs · workflow.mjs elabora fino a 50 PDF, uno alla volta. Se deve comprimere immagini, riusa il worker PDF.js fino alla fine del lotto o all’annullamento. I file restano separati.</title>
           <rect x="950" y="320" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="950" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(956 326) scale(0.6875)">

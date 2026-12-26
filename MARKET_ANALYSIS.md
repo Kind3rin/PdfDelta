@@ -20,6 +20,19 @@ di 100 MiB per file. Le automazioni accettano fino a 50 file alla volta,
 con limiti di 200 MiB sugli ingressi e sui risultati. La memoria disponibile
 sul dispositivo può ridurre la capacità effettiva.
 
+## Una sola inizializzazione per 50 documenti
+
+La [prova sulle automazioni](scripts/benchmark-free.mjs) conta i worker di PDF.js avviati prima del download dello ZIP. Nella 2.10.0 ogni file con immagini poteva richiedere un altro download del lettore se la cache era disabilitata. La 2.10.1 avvia un solo worker per lotto e distrugge il singolo documento PDF.js al termine della sua elaborazione. Le riaperture indipendenti per verificare lo ZIP avvengono dopo il conteggio.
+
+| Chromium su Windows, 50 file | 2.10.0 | 2.10.1 |
+|---|---:|---:|
+| Avvii del lettore | 50 | 1 |
+| Desktop | 14,05 s | 8,06 s |
+| Pixel 7 simulato | 13,52 s | 6,50 s |
+| Dimensione dello ZIP | 3.164.044 byte | 3.164.044 byte |
+
+Un’esecuzione per versione e profilo, con browser già aperto, service worker bloccato e richieste intercettate da Playwright. La prova locale usa il pacchetto della 2.10.0 e i sorgenti della 2.10.1. Il tempo va dall’inserimento dei file alla lettura dello ZIP e risente del carico sul PC. Sono stati verificati CRC, nomi, testo, presenza delle immagini e rimozione dei metadati in ciascuna copia. Le misure riguardano il campione sintetico di 14.993.342 byte in ingresso.
+
 ## Come ripetere la prova
 
 ```sh
