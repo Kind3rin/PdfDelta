@@ -56,5 +56,5 @@ traces: `dist/browser-results/`. Successful cases attach desktop/mobile screensh
 and PDF inspection results. Opening/export timings describe synthetic fixtures on
 the test machine and are not general performance guarantees.
 
-GitHub Actions runs an independent Linux matrix for the three engines. Pages
+GitHub Actions runs six independent Linux jobs, one per engine and viewport. Pages
 deployment requires this matrix **and** the existing Windows verification to pass.

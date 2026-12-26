@@ -17,13 +17,14 @@ jobs:
       - run: node scripts/report-output-verification.mjs
       - run: node verify-workspace.cjs
   browsers:
-    name: Browser ${{ matrix.browser }}
+    name: Browser ${{ matrix.browser }} / ${{ matrix.profile }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        profile: [desktop, mobile]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -33,16 +34,16 @@ jobs:
       - run: npm ci
       - run: npm run test:browsers:install -- --with-deps ${{ matrix.browser }}
       - name: Check first mobile visit after a cached release
-        if: matrix.browser == 'chromium'
+        if: matrix.browser == 'chromium' && matrix.profile == 'mobile'
         run: npm run test:upgrade
       - name: Check accessibility and narrow viewports
-        if: matrix.browser == 'chromium'
+        if: matrix.browser == 'chromium' && matrix.profile == 'desktop'
         run: npm run test:accessibility
-      - run: npm run test:browsers -- --project=${{ matrix.browser }}-desktop --project=${{ matrix.browser }}-mobile
+      - run: npm run test:browsers -- --project=${{ matrix.browser }}-${{ matrix.profile }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: browser-${{ matrix.browser }}
+          name: browser-${{ matrix.browser }}-${{ matrix.profile }}
           path: |
             dist/browser-results
             dist/browser-report
