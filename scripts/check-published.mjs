@@ -1,6 +1,7 @@
 // Opt-in check against the two published sites. Uses clean, disposable browser
 // profiles, synthetic examples and read-only GETs, with no account or user file.
 import { checkOfflineSplit } from './check-offline-split.mjs';
+import { checkOfflineOffice } from './check-offline-office.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -94,6 +95,7 @@ async function check(browser, name) {
     const pdf = await PDFLib.PDFDocument.load(file);
     assert.equal(pdf.getPageCount(), 2);
     await checkOfflineSplit(page, base);
+    await checkOfflineOffice(page, base);
     assert.deepEqual(errors, []);
     console.log(name, build, '· avvio, OCR offline e ricerca verificati · PDF di 2 pagine,', file.length, 'byte');
   } finally { await context.close(); }

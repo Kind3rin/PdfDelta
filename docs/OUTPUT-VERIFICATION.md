@@ -1,6 +1,6 @@
 # Verifica degli output
 
-79/79 strumenti attivi con almeno un caso sintetico riuscito per strumento.
+80/80 strumenti attivi con almeno un caso sintetico riuscito per strumento.
 Generato da verify-local.js e scripts/report-output-verification.mjs.
 
 I PDF sono riaperti con pdf-lib e PDF.js, verificati nel numero di pagine e renderizzati.
@@ -49,6 +49,7 @@ manuale di ciascuno strumento su telefono e altri browser.
 | PDF in social | ZIP | 1 file interno riaperto con CRC valido |
 | PDF in JPG lungo | JPG | Immagine decodificata a 300 × 636 |
 | Scheda anteprime | PDF | 1 pagina riaperta e renderizzata |
+| Office in PDF | PDF | 1 pagina riaperta e renderizzata |
 | Filigrana | PDF | 1 pagina riaperta e renderizzata |
 | Logo/immagine | PDF | 1 pagina riaperta e renderizzata |
 | Numeri pagina | PDF | 3 pagine riaperte e renderizzate |

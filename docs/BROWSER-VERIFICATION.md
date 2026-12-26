@@ -1,20 +1,22 @@
 # Verifica dei flussi nel browser
 
-La versione 2.5.0 comprende **618 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.6.0 comprende **708 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 103 casi | 103 casi |
-| Firefox | 103 casi | 103 casi |
-| WebKit | 103 casi | 103 casi |
+| Chromium | 118 casi | 118 casi |
+| Firefox | 118 casi | 118 casi |
+| WebKit | 118 casi | 118 casi |
 
 ## Cosa viene controllato
 
+- [Importazione Office](../tests/browser/office-import.spec.mjs) con file guasti, annullamento, ripresa, zoom, ZIP e pagine unite. [Word](IMPORT-DOCX.md), [Excel](IMPORT-XLSX.md) e [PowerPoint](IMPORT-PPTX.md) hanno anche prove dedicate. Il controllo separato di aggiornamento verifica la [conversione senza rete](../scripts/check-offline-office.mjs).
+
 - [Avvio con risorse ritardate e risposte 503](../tests/browser/startup.spec.mjs) e ripresa dopo un errore di rete sui CSS con lo stesso indirizzo.
 - [Ordine dei documenti](../tests/browser/merge-order.spec.mjs), [immagini condivise](../tests/browser/composition.spec.mjs), [divisione visiva](../tests/browser/split-visual.spec.mjs), [peso di ogni parte](../tests/browser/split-engine.spec.mjs), [anteprime](../tests/browser/split-preview.spec.mjs) e [compressione delle scansioni grigie](../tests/browser/gray-compression.spec.mjs).
-- Undici esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
+- Quindici esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - [Cronologia](../tests/browser/history.spec.mjs), confronto di versioni e di [due PDF](../tests/browser/comparison-files.spec.mjs), download di una copia precedente, gestione di pagine assenti e controllo di un importo cambiato di una cifra nei due report.
-- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 17 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
+- [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 21 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.
 - Esportazione dal menu accanto a **Scarica PDF** con mouse e tastiera. I test riaprono documenti Word, Excel e PowerPoint, controllano testo coperto, dati, caratteri caricati in ritardo, rotazioni e interruzioni. [Prova con applicazioni native](OFFICE.md).
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
 - [Pagine miste](../tests/browser/ocr-mixed.spec.mjs) e [revisione guidata](../tests/browser/ocr-review.spec.mjs). Due correzioni su pagine diverse, salto, annullamento, ripresa della ricerca e controllo del testo del PDF riaperto.
@@ -28,7 +30,19 @@ La versione 2.5.0 comprende **618 verifiche** distribuite in sei configurazioni.
 - Testo e firme dopo il trascinamento. La prova con due sorgenti verifica che firmare il secondo foglio conservi anche il primo.
 - Compressione, risparmio effettivo, conservazione del testo nel caso automatico, alternativa raster, interruzione e nomi duplicati negli archivi.
 
-I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente i 79 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
+I test esaminano anche i byte esportati. La [verifica degli output](OUTPUT-VERIFICATION.md) copre separatamente gli 80 strumenti. Le [misure delle prestazioni](CASE-STUDY.md) usano documenti sintetici, con tempi riferiti alla macchina indicata.
+
+## Ripetere i controlli sulla versione pubblicata
+
+Dopo `npm ci` e `npm run build`, apri Chrome o Chromium tramite lo script di verifica. Esegui i tre comandi in sequenza dalla cartella del progetto.
+
+```sh
+node verify-local.js build
+node verify-local.js vercel
+node verify-local.js pages
+```
+
+Il primo comando serve la build locale. I due successivi aprono i siti pubblici in profili temporanei, identificano la versione dal percorso del worker e usano i file sintetici degli stessi controlli. I rapporti separati in `dist/verification/` elencano gli output validati. Una richiesta HTTP osservata fuori dal sito o con metodo diverso da GET fa fallire la prova. Per provare aggiornamento e riapertura senza rete sono disponibili `npm run test:upgrade` e `npm run test:published`.
 
 ## Limiti
 

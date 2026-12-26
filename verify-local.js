@@ -53,16 +53,17 @@ function mimeType(filePath) {
   );
 }
 
-function startStaticServer(port = 0) {
+function startStaticServer(port = 0, built = false) {
+  const publicDir = built ? path.join(rootDir, 'dist/site') : rootDir;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
     let pathname;
     try { pathname = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname); }
     catch { res.writeHead(400); res.end(); return; }
     if (pathname.includes("\0")) { res.writeHead(400); res.end(); return; }
-    const filePath = path.resolve(rootDir, `.${pathname}`);
+    const filePath = path.resolve(publicDir, `.${pathname}`);
 
-    if (!filePath.startsWith(rootDir + path.sep) || /(^|[/\\])(?:[.]|node_modules|dist)/i.test(pathname)) {
+    if (!filePath.startsWith(publicDir + path.sep) || /(^|[/\\])(?:[.]|node_modules|dist)/i.test(pathname)) {
       res.writeHead(403);
       res.end("Forbidden");
       return;
@@ -93,7 +94,19 @@ function startStaticServer(port = 0) {
 
 async function main() {
   if (!chromePath) throw new Error("Imposta CHROME_PATH sul percorso di Chrome o Chromium.");
-  const staticSite = await startStaticServer();
+  const target = process.argv[2] || 'local';
+  const published = new Map([
+    ['vercel', 'https://pdfdelta.vercel.app'],
+    ['pages', 'https://kind3rin.github.io/PdfDelta'],
+  ]);
+  if (!published.has(target) && !['local', 'build'].includes(target)) throw Error('Scegli local, build, vercel o pages.');
+  const bundle = target === 'local' ? '' : '/' + fs.readFileSync(path.join(rootDir, 'dist/site/sw.js'), 'utf8')
+    .match(/const BUILD = '(assets-[a-f0-9]+)'/)[1];
+  const staticSite = published.has(target) ? { origin: published.get(target) } : await startStaticServer(0, target === 'build');
+  // Verification stays outside the deployed application. Chrome receives the
+  // same local validator in the test harness for source, build and both hosts.
+  const validator = fs.readFileSync(path.join(rootDir, 'tests/output-validator.mjs'), 'utf8')
+    .replace('export async function validateOutput', 'async function validateOutput');
   const chrome = spawn(
     chromePath,
     [
@@ -119,7 +132,10 @@ async function main() {
     ws.onmessage = (event) => {
       const message = JSON.parse(event.data);
       if (message.method === "Network.requestWillBeSent") {
-        requests.push(message.params.request.url);
+        const { method, url } = message.params.request;
+        if (/^https?:/.test(url) && (method !== 'GET' || !url.startsWith(staticSite.origin + '/'))) {
+          requests.push(method + ' ' + url);
+        }
       }
       if (message.id && pending.has(message.id)) {
         pending.get(message.id)(message);
@@ -141,14 +157,14 @@ async function main() {
     await send("Page.enable");
     await send("Runtime.enable");
     await send("Network.enable");
-    await send("Page.navigate", { url: `${staticSite.origin}/?verify=local` });
+    await send("Page.navigate", { url: `${staticSite.origin}/?verify=${target}&fbclid=output-check` });
     await wait(1800);
 
     const expression = `async () => {
       await new Promise((resolve, reject) => {
         const deadline = Date.now() + 12000;
         const tick = () => {
-          if (window.PDFLib && window.JSZip && window.pdfjsLib && window.qrcode) {
+          if (window.PDFLib && window.JSZip && window.pdfjsLib && window.qrcode && document.getElementById('homeUpload')) {
             resolve();
             return;
           }
@@ -162,7 +178,7 @@ async function main() {
       });
 
       const PDFLib = window.PDFLib;
-      const { validateOutput } = await import('./tests/output-validator.mjs');
+      const validateOutput = (() => { ${validator}\nreturn validateOutput; })();
       const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
       const emitted = [], outputChecks = {};
       window.addEventListener('pdfdelta-output', event => emitted.push(event.detail));
@@ -638,11 +654,11 @@ async function main() {
 
     const value = result.result.result.value;
     if (!value) throw new Error("Runtime.evaluate non ha restituito dati di verifica.");
-    const external = requests.filter((url) => /^https?:\/\//.test(url) && !url.startsWith(staticSite.origin));
+    const external = requests;
     const failures = [];
 
     if (!value.libs.pdfLib || !value.libs.jszip || !value.libs.pdfjs || !value.libs.qrcode) failures.push("librerie mancanti");
-    if (value.worker !== `${staticSite.origin}/vendor/pdfjs/build/pdf.worker.min.mjs`) failures.push("worker PDF.js non locale");
+    if (value.worker !== `${staticSite.origin}${bundle}/vendor/pdfjs/build/pdf.worker.min.mjs`) failures.push("worker PDF.js non locale");
     const popular = ['merge', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'];
     if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !popular.every(id => value.initialUx.popularTools.includes(id)) || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("80 strumenti")) failures.push("UX iniziale non riuscita");
     if (value.merge !== "Documenti-uniti.pdf") failures.push("merge non riuscito");
@@ -718,11 +734,12 @@ async function main() {
 
     const report = JSON.stringify({ ok: true, value, external }, null, 2);
     fs.mkdirSync(path.join(rootDir, 'dist/verification'), { recursive: true });
-    fs.writeFileSync(path.join(rootDir, 'dist/verification/output-report.json'), report);
+    const filename = target === 'local' ? 'output-report.json' : 'output-' + target + '.json';
+    fs.writeFileSync(path.join(rootDir, 'dist/verification', filename), report);
     console.log(report);
   } finally {
     chrome.kill();
-    staticSite.server.close();
+    staticSite.server?.close();
   }
 }
 

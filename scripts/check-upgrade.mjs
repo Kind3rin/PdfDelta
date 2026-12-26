@@ -1,5 +1,6 @@
 // Run after npm run build. A cold browser or a second reload would miss this failure.
 import { checkOfflineSplit } from './check-offline-split.mjs';
+import { checkOfflineOffice } from './check-offline-office.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -125,6 +126,7 @@ async function check(browser) {
   assert.ok(keys.includes(base) || keys.includes(base + 'index.html'));
   assert.deepEqual(keys.filter(key => new URL(key).search), [], 'Unexpected query in Cache Storage');
   await checkOfflineSplit(page, base);
+  await checkOfflineOffice(page, base);
   assert.deepEqual(errors, []);
   console.log('Chromium mobile · legacy cache → tracked link → 12 tools → 3-page PDF → offline reload OK');
 }
