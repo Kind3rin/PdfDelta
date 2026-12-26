@@ -443,6 +443,8 @@ async function main() {
       const text = await runTool('extract-text', pdf, 'text.pdf');
       const markdown = await runTool('pdf-to-markdown', pdf, 'markdown.pdf');
       const word = await runTool('pdf-to-word', pdf, 'word.pdf');
+      const excel = await runTool('pdf-to-excel', pdf, 'excel.pdf', { mode: 'rows' });
+      const powerpoint = await runTool('pdf-to-powerpoint', pdf, 'powerpoint.pdf');
       const jpg = await runTool('pdf-to-jpg', pdf, 'jpg.pdf');
       const webp = await runTool('pdf-to-webp', pdf, 'webp.pdf');
       const social = await runTool('pdf-to-social', pdf, 'social.pdf', { preset: 'square', background: 'warm' });
@@ -568,6 +570,8 @@ async function main() {
         text,
         markdown,
         word,
+        excel,
+        powerpoint,
         jpg,
         webp,
         social,
@@ -635,7 +639,8 @@ async function main() {
 
     if (!value.libs.pdfLib || !value.libs.jszip || !value.libs.pdfjs || !value.libs.qrcode) failures.push("librerie mancanti");
     if (value.worker !== `${staticSite.origin}/vendor/pdfjs/build/pdf.worker.min.mjs`) failures.push("worker PDF.js non locale");
-    if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !value.initialUx.popularTools.includes("merge") || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("77 strumenti")) failures.push("UX iniziale non riuscita");
+    const popular = ['merge', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'];
+    if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !popular.every(id => value.initialUx.popularTools.includes(id)) || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("79 strumenti")) failures.push("UX iniziale non riuscita");
     if (!value.merge.includes("pdfdelta-unito.pdf")) failures.push("merge non riuscito");
     if (value.guidedUx.selected !== "Unisci PDF" || value.guidedUx.runText !== "Unisci PDF" ||
       !value.guidedUx.compatibility.includes("un solo documento") || value.guidedUx.pages !== 2 ||
@@ -649,7 +654,9 @@ async function main() {
     if (!value.imageStamp.includes("-logo.pdf")) failures.push("logo/immagine non riuscito");
     if (!value.text.includes(".txt")) failures.push("estrazione testo non riuscita");
     if (!value.markdown.includes(".md")) failures.push("PDF in Markdown non riuscito");
-    if (!value.word.includes("-testo.docx")) failures.push("Word testo non riuscito");
+    if (!value.word.includes("word.docx")) failures.push("PDF in Word non riuscito");
+    if (!value.excel.includes("excel.xlsx")) failures.push("PDF in Excel non riuscito");
+    if (!value.powerpoint.includes("powerpoint.pptx")) failures.push("PDF in PowerPoint non riuscito");
     if (!value.jpg.includes("pdfdelta-jpg.zip")) failures.push("PDF in JPG non riuscito");
     if (!value.webp.includes("pdfdelta-webp.zip")) failures.push("PDF in WebP non riuscito");
     if (!value.social.includes("pdfdelta-social.zip")) failures.push("PDF in social non riuscito");

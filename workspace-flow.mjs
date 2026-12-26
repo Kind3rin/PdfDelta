@@ -1,5 +1,6 @@
 import { createHome } from './home.mjs';
 import { icon, toolIcon } from './icons.mjs';
+import { tools } from './tool-catalog.mjs';
 
 const formats = '.pdf,.jpg,.jpeg,.png,.txt';
 const isPdf = file => /\.pdf$/i.test(file.name);
@@ -103,6 +104,50 @@ export function initFlow(bridge, workspace) {
     bridge.selectTool(id);
     if (id === 'edit-pdf') void bridge.run();
   }
+  const formatPicker = $('wsFormatPicker');
+  const trigger = $('wsOtherFormats');
+  trigger.innerHTML = icon('down');
+  const exportFormats = [
+    ['pdf-to-word', 'Word', 'Documento DOCX'],
+    ['pdf-to-excel', 'Excel', 'Foglio di calcolo XLSX'],
+    ['pdf-to-powerpoint', 'PowerPoint', 'Presentazione PPTX'],
+    ['pdf-to-jpg', 'JPG', 'Immagini in un file ZIP'],
+  ];
+  const choices = exportFormats.map(([id, name, hint]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.exportTool = id;
+    button.innerHTML = toolIcon(tools.find(tool => tool.id === id)) +
+      '<span>' + name + '<small>' + hint + '</small></span>' + icon('right');
+    button.onclick = () => {
+      formatPicker.close();
+      if (!busy() && !trigger.disabled) choose(id);
+    };
+    return button;
+  });
+  formatPicker.querySelector('.ws-format-list').append(...choices);
+  trigger.onclick = () => {
+    if (busy() || !workspace.getFiles().length) return;
+    trigger.focus({ preventScroll: true });
+    formatPicker.showModal();
+    choices[0].focus();
+  };
+  formatPicker.onkeydown = event => {
+    const index = choices.indexOf(event.target);
+    const destination = {
+      ArrowDown: (index + 1) % choices.length,
+      ArrowUp: index <= 0 ? choices.length - 1 : index - 1,
+      Home: 0, End: choices.length - 1,
+    }[event.key];
+    if (!Number.isInteger(destination)) return;
+    event.preventDefault();
+    choices[destination].focus();
+  };
+  formatPicker.onclick = event => {
+    if (event.target !== formatPicker) return;
+    const { left, right, top, bottom } = formatPicker.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) formatPicker.close();
+  };
   quick.addEventListener('click', event => {
     const button = event.target.closest('[data-flow-tool]');
     if (button) choose(button.dataset.flowTool);
@@ -162,6 +207,7 @@ export function initFlow(bridge, workspace) {
       } else {
         intent = tool;
         $('wsDemo').dataset.scan = String(tool.id === 'ocr');
+        $('wsDemo').dataset.office = String(['pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'].includes(tool.id));
         const accepts = tool.accepts || [];
         $('wsFiles').accept = accepts.map(type => '.' + type).join(',') || formats;
         art.innerHTML = toolIcon(tool);
@@ -194,6 +240,7 @@ export function initFlow(bridge, workspace) {
     showPages();
     intent = null;
     $('wsDemo').dataset.scan = 'false';
+    $('wsDemo').dataset.office = 'false';
     if (!lastFiles.length) update([]);
     host.classList.remove('creating');
     $('wsFiles').accept = formats;
@@ -274,7 +321,8 @@ export function initFlow(bridge, workspace) {
     $('homeDemo').hidden = loaded;
     host.classList.toggle('flow-loaded', loaded);
     host.classList.toggle('creating', !loaded && intent?.minFiles === 0);
-    pageBar.hidden = $('wsExport').hidden = !hasPages;
+    pageBar.hidden = $('wsExportGroup').hidden = $('wsExport').hidden = !hasPages;
+    if (!hasPages && formatPicker.open) formatPicker.close();
     sidebar.hidden = !loaded;
     if (!intent || loaded) $('wsFiles').accept = formats;
     if (!loaded) restoreQuick();
@@ -397,7 +445,7 @@ export function initFlow(bridge, workspace) {
     const current = workspace.getFiles();
     const needsOneDocument = current.length > 1 && ['edit-pdf', 'reorder-pages', 'nup', 'booklet'].includes(tool.id);
     if (!current.length || (!workspace.hasEdits() && !needsOneDocument)) return null;
-    const separate = tool.id === 'merge-mixed' || (tool.minFiles > 1 && tool.id !== 'merge');
+    const separate = ['merge-mixed', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'].includes(tool.id) || (tool.minFiles > 1 && tool.id !== 'merge');
     const pdfs = separate ? await workspace.materializeFiles() : [await workspace.materialize()];
     const prepared = withPdfs(bridge.getAllFiles(), pdfs);
     if (separate && prepared.filter(file => tool.accepts.includes(file.name.split('.').pop().toLowerCase())).length < tool.minFiles) {
@@ -465,6 +513,7 @@ export function initFlow(bridge, workspace) {
   update(bridge.getAllFiles());
   const reflectBusy = () => {
     const locked = busy();
+    if (locked && formatPicker.open) formatPicker.close();
     host.setAttribute('aria-busy', String(locked));
     for (const panel of [home, quick, actionPanel, fileDetails, picker, $('editor')]) panel.inert = locked;
   };
@@ -481,7 +530,10 @@ export function initFlow(bridge, workspace) {
     batchExample = true;
     $('homeWorkflow').click();
   } else {
-    const id = new Map([['ocr', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf']]).get(demo);
+    const id = new Map([
+      ['ocr', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf'],
+      ['word', 'pdf-to-word'], ['excel', 'pdf-to-excel'], ['powerpoint', 'pdf-to-powerpoint'],
+    ]).get(demo);
     if (id) {
       home.querySelector('[data-home-tool="' + id + '"]').click();
       $('wsDemo').click();

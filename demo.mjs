@@ -77,6 +77,49 @@ export async function createDemo() {
   return new File([await doc.save()], 'Proposta-studio.pdf', { type: 'application/pdf' });
 }
 
+// The same source exercises text, graphics and columns in every Office export.
+export async function createOfficeDemo() {
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+  const doc = await PDFDocument.create();
+  doc.setTitle('Studio Delta | Preventivo Forma');
+  doc.setAuthor('PdfDelta');
+  const normal = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const page = doc.addPage([595, 842]);
+  const ink = rgb(.12, .12, .16), muted = rgb(.35, .36, .41);
+  const red = rgb(.88, .18, .16), pink = rgb(1, .9, .88);
+  const text = (value, x, top, size = 14, font = normal, color = ink) =>
+    page.drawText(value, { x, y: 842 - top, size, font, color });
+  const box = (x, y, width, height, color) =>
+    page.drawRectangle({ x, y: 842 - y - height, width, height, color });
+  text('STUDIO  /  DELTA', 44, 58, 16, bold, red);
+  text('FORMA    /    2026', 453, 58, 11, bold);
+  box(44, 82, 507, 1, muted);
+  text('Preventivo', 42, 159, 49, bold);
+  text('Identità visiva per il festival Forma', 44, 199, 19, normal, muted);
+  const rows = [
+    ['Attività', 'Ore', 'Tariffa (€)', 'Importo (€)'],
+    ['Ricerca e strategia', '12', '65,00', '780,00'],
+    ['Identità visiva', '24', '80,00', '1.920,00'],
+    ['Segnaletica', '16', '70,00', '1.120,00'],
+    ['Stampa e affissioni', '10', '65,00', '650,00'],
+    ['Formati digitali', '8', '65,00', '520,00'],
+  ];
+  rows.forEach((row, i) => {
+    const top = 255 + i * 44;
+    if (!i || i % 2 === 0) box(44, top, 507, 44, i ? rgb(.96, .96, .97) : pink);
+    row.forEach((cell, j) => text(cell, [58, 263, 350, 454][j], top + 27, 14, i ? normal : bold));
+  });
+  text('Totale', 56, 561, 19, bold);
+  text('4.990,00 €', 424, 561, 22, bold, red);
+  box(44, 614, 507, 120, ink);
+  for (let i = 0; i < 5; i++) box(394 + i * 27, 694 - i * 13, 19, 40 + i * 13, i % 2 ? pink : red);
+  text('Sei settimane', 64, 661, 23, bold, rgb(1, 1, 1));
+  text('Dal primo incontro alla consegna.', 64, 692, 15, normal, pink);
+  text('Documento di esempio', 44, 800, 12, normal, muted);
+  return new File([await doc.save()], 'Preventivo-Forma.pdf', { type: 'application/pdf' });
+}
+
 // The batch example starts from the same three sheets as the workspace.
 // Each standalone source has distinct, removable document properties.
 export async function createDemoBatch() {

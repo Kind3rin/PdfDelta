@@ -145,6 +145,22 @@ function toolRequirementText(tool) {
   return `${accepts} · ${count}`;
 }
 
+const officeHints = {
+  'pdf-to-word': {
+    editable: 'Il testo modificabile resta in posizione su uno sfondo con la grafica. Font e spaziature possono cambiare. Le scansioni restano immagini.',
+    flow: 'Ricostruisce paragrafi e tabelle dal testo. Esclude la grafica. Per le scansioni usa prima Riconosci testo.',
+    visual: 'Conserva l’aspetto di ogni pagina come immagine. Testo e tabelle non saranno modificabili.',
+  },
+  'pdf-to-powerpoint': {
+    editable: 'Una diapositiva per pagina, con caselle di testo sopra la grafica. Le scansioni restano immagini. Font e spaziature possono cambiare.',
+    visual: 'Una diapositiva per pagina come immagine. Il testo non sarà modificabile.',
+  },
+  'pdf-to-excel': {
+    tables: 'Un foglio per tabella riconosciuta. Controlla colonne e importi. Se mancano dati, prova Tutte le righe.',
+    rows: 'Un foglio per pagina con testo. Per le scansioni usa prima Riconosci testo.',
+  },
+};
+
 function compatibilityMessage() {
   const tool = state.selectedTool;
   if (!tool) return "Scegli uno strumento.";
@@ -154,7 +170,9 @@ function compatibilityMessage() {
     if (missing > 0) return "Aggiungi " + (missing === 1 ? "un altro file" : missing + " file") + " per continuare.";
     return "Controlla i file aperti. Sono richiesti " + toolRequirementText(tool) + ".";
   }
-  if (tool.id === "pdf-to-word") return "Esporta il testo selezionabile in DOCX. Impaginazione e immagini sono escluse.";
+  if (officeHints[tool.id]) return state.files.length > 1
+    ? 'Un file ' + tool.badge + ' per ogni PDF in un archivio ZIP. Le pagine indicate valgono per ogni file.'
+    : 'Crea una copia ' + tool.badge + '. Il PDF resta aperto.';
   if (tool.id === "edit-pdf") return "Puoi aggiungere una firma grafica, senza certificato digitale.";
   if (tool.id === "compress-scan") return "Il risultato viene applicato solo se più piccolo.";
   return tool.description;
@@ -246,7 +264,9 @@ function renderFiles() {
   runButton.disabled = !isToolCompatible(state.selectedTool);
   if (compatibilityNote) compatibilityNote.textContent = compatibilityMessage();
   if (clearQueueButton) clearQueueButton.hidden = !state.files.length;
-  runButton.textContent = state.selectedTool ? state.selectedTool.name : 'Scegli uno strumento';
+  runButton.textContent = officeHints[state.selectedTool?.id]
+    ? 'Scarica ' + (state.files.length > 1 ? 'ZIP' : state.selectedTool.badge)
+    : state.selectedTool ? state.selectedTool.name : 'Scegli uno strumento';
 
   if (!state.files.length) {
     fileList.innerHTML = '<li class="empty-state">Nessun file caricato.</li>';
@@ -302,6 +322,21 @@ function renderOptions() {
 
   toolOptions.hidden = blocks.length === 0;
   toolOptions.innerHTML = blocks.join("");
+  if (officeHints[tool.id]) {
+    const mode = toolOptions.querySelector('[data-option="mode"]');
+    const note = document.createElement('p');
+    note.className = 'option-note';
+    note.id = 'officeModeNote';
+    mode.setAttribute('aria-describedby', note.id);
+    const explain = () => {
+      const allText = tool.id === 'pdf-to-excel' || mode.value === 'flow';
+      note.textContent = officeHints[tool.id][mode.value] +
+        (allText ? ' Il file può includere testo nascosto nel PDF.' : '');
+    };
+    mode.addEventListener('change', explain);
+    explain();
+    mode.closest('label').after(note);
+  }
   if (tool.id === 'compress-scan') {
     const note = document.createElement('p');
     note.className = 'option-note';
@@ -1221,96 +1256,30 @@ async function pdfToMarkdown() {
   else downloadBlob(await zipOutputs(outputs, "pdfdelta-markdown.zip"), "pdfdelta-markdown.zip");
 }
 
-function xmlEscape(value) {
-  return String(value || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function docxParagraph(text, style = "") {
-  const styleXml = style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : "";
-  return `<w:p>${styleXml}<w:r><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r></w:p>`;
-}
-
-function docxDocumentXml(fileName, text) {
-  const sections = text
-    .split(/\n\n(?=--- Pagina \d+ ---\n)/)
-    .map((section) => {
-      const match = section.match(/^--- Pagina (\d+) ---\n?([\s\S]*)$/);
-      if (!match) return [docxParagraph(section.trim())].join("");
-      const lines = match[2].trim().split(/\n+/).filter(Boolean);
-      return [docxParagraph(`Pagina ${match[1]}`, "Heading1"), ...(lines.length ? lines : [""]).map((line) => docxParagraph(line))].join("");
-    })
-    .join("");
-
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:body>
-    ${docxParagraph(`${fileName} - testo estratto`, "Title")}
-    ${docxParagraph("Conversione locale: conserva il testo selezionabile, non ricostruisce layout complesso, tabelle o scansioni.", "Subtitle")}
-    ${sections}
-    <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
-  </w:body>
-</w:document>`;
-}
-
-async function makeDocxBlob(fileName, text) {
-  if (!window.JSZip) throw new Error("JSZip non caricato. Controlla la connessione.");
-  const zip = new window.JSZip();
-  zip.file(
-    "[Content_Types].xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
-</Types>`
-  );
-  zip.folder("_rels").file(
-    ".rels",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>`
-  );
-  zip.folder("word").file("document.xml", docxDocumentXml(fileName, text));
-  zip.folder("word").folder("_rels").file(
-    "document.xml.rels",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`
-  );
-  zip.folder("word").file(
-    "styles.xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:rPr><w:color w:val="64748B"/><w:sz w:val="22"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>
-</w:styles>`
-  );
-  return zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
-}
-
-async function pdfToWord() {
-  const outputs = [];
-  for (const file of getPdfFiles()) {
-    const text = await extractTextFromPdfFile(file);
-    if (!extractedTextBody(text)) {
-      throw new Error(`${file.name}: nessun testo selezionabile. Per convertire una scansione in Word serve prima il riconoscimento del testo (OCR).`);
+async function exportOffice(format, options) {
+  const { convertOffice } = await import('./office-export.mjs');
+  const files = getPdfFiles(), outputs = [], notices = new Set();
+  let total = 0;
+  for (const [index, file] of files.entries()) {
+    activeJob.file(index + 1, files.length);
+    let result;
+    try {
+      result = await convertOffice(file, format, options, parseRanges, activeJob);
+    } catch (error) {
+      if (files.length === 1 || activeJob.signal.aborted) throw error;
+      const batchError = new Error(file.name + ' · ' + error.message + ' Nessun file esportato.');
+      if (error.recovery === 'rows') batchError.recovery = 'rows';
+      throw batchError;
     }
-    outputs.push({ name: `${sanitizeFileName(file.name)}-testo.docx`, bytes: await makeDocxBlob(file.name, text) });
+    const { blob, notice } = result;
+    if (notice) notices.add(notice);
+    total += blob.size;
+    if (total > 200 * 1024 * 1024) throw Error('Le copie superano 200 MB. Esporta meno file alla volta.');
+    outputs.push({ name: sanitizeFileName(file.name) + '.' + format, bytes: blob });
   }
-  if (outputs.length === 1) {
-    downloadBlob(
-      outputs[0].bytes,
-      outputs[0].name
-    );
-  } else {
-    downloadBlob(await zipOutputs(outputs, "pdfdelta-word-testo.zip"), "pdfdelta-word-testo.zip");
-  }
+  const summary = [...notices].join(' ') || 'Conversione completata.';
+  if (outputs.length === 1) downloadBlob(outputs[0].bytes, outputs[0].name, { summary });
+  else downloadBlob(await zipOutputs(outputs), 'pdfdelta-' + format + '.zip', { summary });
 }
 
 function csvCell(value) {
@@ -3310,7 +3279,9 @@ const handlers = {
   "blank-pdf": blankPdf,
   "extract-text": extractText,
   "pdf-to-markdown": pdfToMarkdown,
-  "pdf-to-word": pdfToWord,
+  "pdf-to-word": options => exportOffice('docx', options),
+  "pdf-to-excel": options => exportOffice('xlsx', options),
+  "pdf-to-powerpoint": options => exportOffice('pptx', options),
   "pdf-to-images": pdfToImages,
   "pdf-to-jpg": pdfToJpg,
   "pdf-to-webp": pdfToWebp,
@@ -3397,6 +3368,22 @@ async function runSelectedTool() {
       resultPanel.textContent = activeJob.signal.reason.message;
     } else {
       resultPanel.innerHTML = `<strong>Errore.</strong> ${escapeHtml(error.message || "Operazione non riuscita.")}`;
+      if (officeHints[tool.id] && ['rows', 'ocr'].includes(error.recovery)) {
+        const ocr = error.recovery === 'ocr';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'button';
+        retry.textContent = ocr ? 'Riconosci testo (OCR)' : 'Usa tutte le righe';
+        retry.onclick = () => {
+          if (ocr) return selectTool('ocr');
+          const mode = toolOptions.querySelector('[data-option="mode"]');
+          mode.value = 'rows';
+          mode.dispatchEvent(new Event('change'));
+          resultPanel.textContent = '';
+          runButton.focus();
+        };
+        resultPanel.append(retry);
+      }
     }
   } finally {
     // Working copies reflect the current order/rotations for this operation only.

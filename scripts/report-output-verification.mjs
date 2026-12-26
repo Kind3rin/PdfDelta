@@ -14,8 +14,10 @@ const rows = active.map(tool => {
   } else if (check.format === 'zip') {
     const n = check.entries.length;
     evidence = n === 1 ? '1 file interno riaperto con CRC valido' : `${n} file interni riaperti con CRC valido`;
-  } else if (check.format === 'docx') {
-    evidence = 'Struttura ZIP/XML e testo verificati';
+  } else if (['docx', 'pptx'].includes(check.format)) {
+    evidence = `Testo modificabile e sfondo decodificato a ${check.background.join(' × ')}`;
+  } else if (check.format === 'xlsx') {
+    evidence = 'Testo nella cella A1 verificato, nessuna formula inattesa';
   } else if (check.width) {
     evidence = `Immagine decodificata a ${check.width} × ${check.height}`;
   }
@@ -30,6 +32,11 @@ I PDF sono riaperti con pdf-lib e PDF.js, verificati nel numero di pagine e rend
 Controlli mirati verificano ordine/estrazione pagine, testo della firma e dei moduli,
 metadati, annotazioni, allegati e suddivisioni ZIP. L'export finale senza modifiche
 alle pagine è verificato anche byte per byte dalla suite workspace.
+
+Per DOCX, XLSX e PPTX la suite controlla il CRC dell’archivio, legge le parti XML
+e verifica che le relazioni puntino a file interni. Il caso Excel usa tutte le righe.
+Word e PowerPoint usano il layout con testo modificabile. L’apertura nelle applicazioni
+Office richiede una verifica separata.
 
 Questa è copertura del caso di successo, non di ogni opzione o documento possibile.
 I controlli su CSV, TXT e HTML coprono le proprietà di base. La suite degli strumenti gira in Chrome desktop. Il workspace dispone

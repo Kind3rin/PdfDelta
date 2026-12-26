@@ -63,9 +63,20 @@
         <button id="wsHome" hidden>Tutti gli strumenti</button>
         <div class="ws-heading">
           <div><p class="ws-kicker">Workspace PDF · Sul tuo dispositivo</p><h1 id="wsTitle">Il tuo documento</h1></div>
-          <div class="ws-primary"><button id="wsImport" class="button button-dark" type="button">Aggiungi PDF</button><button id="wsExport" class="button button-dark" type="button" disabled>Esporta PDF</button></div>
+          <div class="ws-primary">
+            <button id="wsImport" class="button button-dark" type="button">Aggiungi PDF</button>
+            <div class="ws-export" id="wsExportGroup" hidden>
+              <button id="wsExport" class="button button-dark" type="button" disabled>Scarica PDF</button>
+              <button id="wsOtherFormats" class="button primary" type="button" disabled aria-label="Esporta in un altro formato" title="Esporta in un altro formato" aria-haspopup="dialog" aria-controls="wsFormatPicker"></button>
+            </div>
+          </div>
           <input id="wsFiles" type="file" accept=".pdf,application/pdf" multiple hidden />
         </div>
+        <dialog id="wsFormatPicker" aria-labelledby="wsFormatTitle">
+          <h2 id="wsFormatTitle">Esporta come</h2>
+          <form method="dialog"><button class="dialog-close" aria-label="Chiudi">×</button></form>
+          <div class="ws-format-list"></div>
+        </dialog>
         <div id="wsError" class="ws-error" role="alert" tabindex="-1" hidden>
           <div><strong>Operazione non riuscita</strong><p id="wsErrorMessage"></p><small>I documenti già aperti restano disponibili.</small></div>
           <button id="wsErrorRetry" type="button">Scegli un altro file</button>

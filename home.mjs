@@ -4,7 +4,7 @@ import { icon, toolIcon } from './icons.mjs';
 const active = tools.filter(tool => ['attivo', 'parziale'].includes(tool.status));
 const popular = [
   'merge', 'split', 'compress-scan', 'edit-pdf', 'pdf-to-jpg', 'images-to-pdf',
-  'ocr', 'redact', 'workflow', 'pdf-to-word', 'extract-pages', 'page-numbers',
+  'ocr', 'redact', 'workflow', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint',
 ].map(id => active.find(tool => tool.id === id));
 const labels = {
   merge: ['Unisci PDF', 'Combina più file in un unico PDF.'],
@@ -13,7 +13,9 @@ const labels = {
   'edit-pdf': ['Compila e firma', 'Aggiungi testo, disegni e firme.'],
   'pdf-to-jpg': ['PDF in JPG', 'Trasforma le pagine in immagini JPG.'],
   'images-to-pdf': ['Immagini in PDF', 'Riunisci foto JPG e PNG in un PDF.'],
-  'pdf-to-word': ['PDF in Word', 'Esporta il testo in un file DOCX.'],
+  'pdf-to-word': ['PDF in Word', 'Modifica testi e tabelle in un DOCX.'],
+  'pdf-to-excel': ['PDF in Excel', 'Porta i dati delle tabelle in Excel.'],
+  'pdf-to-powerpoint': ['PDF in PowerPoint', 'Crea diapositive con testi modificabili.'],
   'extract-pages': ['Estrai pagine', 'Salva solo le pagine che ti servono.'],
   rotate: ['Ruota PDF', 'Cambia l’orientamento delle pagine.'],
   'page-numbers': ['Numera pagine', 'Aggiungi i numeri alle pagine.'],

@@ -332,13 +332,51 @@ export const tools = [
   },
   {
     id: "pdf-to-word",
-    name: "Word testo",
+    name: "PDF in Word",
     category: "Converti",
-    badge: "Testo",
+    badge: "DOCX",
     icon: "W",
     status: "attivo",
     accepts: ["pdf"],
-    description: "Crea un DOCX editabile dal testo selezionabile. Non ricrea layout complessi o scansioni.",
+    description: "Esporta un DOCX con testo e grafica, paragrafi e tabelle oppure pagine come immagini.",
+    options: [
+      { id: "mode", type: "select", label: "Documento Word", value: "editable", choices: [
+        ["editable", "Mantieni il layout"], ["flow", "Testo e tabelle"], ["visual", "Pagine come immagini"],
+      ] },
+      { id: "range", type: "text", label: "Pagine", hint: "Tutte o 1-3, 5" },
+    ],
+  },
+  {
+    id: "pdf-to-excel",
+    name: "PDF in Excel",
+    category: "Converti",
+    badge: "XLSX",
+    icon: "X",
+    status: "attivo",
+    accepts: ["pdf"],
+    description: "Estrai tabelle o righe di testo in un foglio di calcolo XLSX con celle modificabili.",
+    options: [
+      { id: "mode", type: "select", label: "Fogli Excel", value: "tables", choices: [
+        ["tables", "Tabelle rilevate"], ["rows", "Tutte le righe"],
+      ] },
+      { id: "range", type: "text", label: "Pagine", hint: "Tutte o 1-3, 5" },
+    ],
+  },
+  {
+    id: "pdf-to-powerpoint",
+    name: "PDF in PowerPoint",
+    category: "Converti",
+    badge: "PPTX",
+    icon: "P",
+    status: "attivo",
+    accepts: ["pdf"],
+    description: "Trasforma le pagine in diapositive PPTX con testo modificabile o immagini a tutta pagina.",
+    options: [
+      { id: "mode", type: "select", label: "Diapositive", value: "editable", choices: [
+        ["editable", "Testo modificabile"], ["visual", "Solo immagini"],
+      ] },
+      { id: "range", type: "text", label: "Pagine", hint: "Tutte o 1-3, 5" },
+    ],
   },
   {
     id: "pdf-to-images",
@@ -528,7 +566,7 @@ export const tools = [
     badge: "Bloccato",
     icon: "O",
     status: "bloccato",
-    description: "DOCX/PPTX/XLSX affidabili richiedono LibreOffice server o API paid.",
+    description: "L'importazione diretta di DOCX, PPTX e XLSX è ancora in valutazione.",
   },
   {
     id: "watermark",

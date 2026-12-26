@@ -1,7 +1,7 @@
 import { PageHistory, pdfFilename } from './workspace-model.mjs';
 import { limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
 import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
-import { createDemo, createDemoBatch } from './demo.mjs';
+import { createDemo, createDemoBatch, createOfficeDemo } from './demo.mjs';
 
 export function initWorkspace(bridge) {
   const host = document.querySelector('#visualWorkspace');
@@ -117,7 +117,7 @@ export function initWorkspace(bridge) {
     selectLabel.textContent = allSelected ? 'Deseleziona tutto' : 'Seleziona tutto';
     $('wsUndo').disabled = locked || !history.canUndo;
     $('wsRedo').disabled = locked || !history.canRedo;
-    for (const id of ['wsExport', 'wsSelectAll', 'wsFind']) $(id).disabled = locked || !history.pages.length;
+    for (const id of ['wsExport', 'wsOtherFormats', 'wsSelectAll', 'wsFind']) $(id).disabled = locked || !history.pages.length;
     const target = comparisonTarget();
     $('wsCompare').disabled = locked || !target;
     $('wsCompare').title = target ? `Confronta pagina ${target.position + 1}` : 'Ruota una pagina o applica una modifica per confrontarla.';
@@ -473,7 +473,8 @@ export function initWorkspace(bridge) {
     const success = await job(async () => {
       file = $('wsDemo').dataset.scan === 'true'
         ? await (await import('./ocr-document.mjs')).createScanDemo()
-        : await createDemo();
+        : $('wsDemo').dataset.office === 'true' ? await createOfficeDemo() : await createDemo();
+      $('wsDemo').dataset.office = 'false';
       $('wsDemo').dataset.scan = 'false';
       await importFiles([file], true);
     });

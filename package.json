@@ -1,6 +1,6 @@
 {
   "name": "pdfdelta",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "Strumenti PDF gratuiti per modificare, unire e firmare documenti nel browser.",
   "scripts": {
     "start": "node scripts/serve.cjs",
@@ -8,8 +8,9 @@
     "benchmark": "node scripts/benchmark-workspace.mjs",
     "benchmark:free": "node scripts/benchmark-free.mjs",
     "benchmark:ocr": "node scripts/benchmark-ocr.mjs",
+    "samples:office": "node scripts/office-samples.mjs",
     "verify": "npm test && npm run build && node verify-local.js && node verify-workspace.cjs",
-    "test": "node --test verify-model.test.mjs verify-security.test.js verify-account.test.mjs verify-workflow.test.mjs",
+    "test": "node --test verify-model.test.mjs verify-security.test.js verify-account.test.mjs verify-workflow.test.mjs verify-tables.test.mjs",
     "test:browsers": "node verify-browsers.mjs",
     "test:upgrade": "npm run build && node scripts/check-upgrade.mjs",
     "test:browsers:install": "node verify-browsers.mjs install",

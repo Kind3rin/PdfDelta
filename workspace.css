@@ -13,6 +13,18 @@
 #wsSummary { font-size: 14px }
 #wsOutcome { margin-top: 6px; color: var(--green); font-size: 14px; font-weight: 700 }
 .ws-primary { flex: none; gap: 12px }
+.ws-export { display: flex; align-items: stretch }
+#wsExport { border-radius: 9px 0 0 9px; white-space: nowrap; border-right: 0 }
+#wsOtherFormats { flex: 0 0 44px; padding-inline: 0; border-radius: 0 9px 9px 0; border-left-color: #ffffff59 }
+.ws-export button:focus-visible { z-index: 1 }
+#wsFormatPicker { width: min(390px, 94vw); max-height: 92dvh; padding: 22px; overscroll-behavior: contain }
+#wsFormatTitle { font-size: 21px; padding-right: 38px; margin-bottom: 16px }
+.ws-format-list { display: grid; gap: 5px }
+.ws-format-list button { display: flex; align-items: center; gap: 14px; padding: 12px; text-align: left; font-size: 16px }
+.ws-format-list button:hover,.ws-format-list button:focus-visible { background: var(--soft) }
+.ws-format-list .tool-art { width: 36px; height: 36px }
+.ws-format-list small { display: block; font-size: 13px; font-weight: 500; margin-top: 2px }
+.ws-format-list .icon-right { margin-left: auto; color: var(--muted) }
 .ws-body { display: grid; grid-template-columns: minmax(210px, 22%) minmax(0, 1fr); align-items: start; gap: 24px }
 .ws-sidebar { display: grid; gap: 16px }
 .flow-actions,.flow-files,.run-card,.ws-canvas-area {
@@ -43,6 +55,7 @@
 .compatibility-note,.result-panel,.option-note { font-size: 13px; color: var(--muted); margin: 10px 0 }
 .result-panel:empty { display: none }
 .result-panel a { color: var(--accent-ink) }
+.result-panel button { margin-top: 10px; width: 100%; color: var(--accent-ink) }
 .tool-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 16px 0 }
 .tool-options label,.editor-field { font-size: 13px; font-weight: 700; display: grid; gap: 5px; min-width: 0 }
 .tool-options input,.tool-options select,.editor-field input,.editor-field select { width: 100%; font-size: 14px; font-weight: 500 }
@@ -185,6 +198,7 @@
   .ws-heading>div:first-child { width: 100% }
   .ws-primary { width: 100%; gap: 8px }
   .ws-primary button { flex: 1; padding-inline: 5px; font-size: 13px; gap: 6px }
+  .ws-export { flex: 1.35; min-width: 0 }
   .ws-body { display: flex; flex-direction: column; align-items: stretch }
   .ws-sidebar { gap: 10px }
   .flow-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 5px }
@@ -232,6 +246,9 @@
   .ws-empty h2 { font-size: 26px }
 }
 @media (max-width: 380px) {
+  #wsExport .icon { display: none }
+  #wsFormatPicker { padding: 20px 14px 14px }
+  .ws-format-list button { padding: 11px 8px; gap: 10px }
   .ws-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   #wsExportSelection .icon { display: none }
   .ws-page-bar h2 { font-size: 16px }

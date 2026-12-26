@@ -1,4 +1,62 @@
 // Test-only validation: reopen generated files with independent browser readers.
+async function validateOffice(zip, format, require) {
+  const parser = new DOMParser();
+  const xml = new Map(), links = new Map();
+  const all = (node, tag) => Array.from(node?.getElementsByTagNameNS('*', tag) || []);
+  const officeRel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  for (const entry of zip.file(/\.(xml|rels)$/)) {
+    const doc = parser.parseFromString(await entry.async('string'), 'application/xml');
+    require(!doc.querySelector('parsererror'), `XML non valido in ${entry.name}`);
+    xml.set(entry.name, doc);
+    if (!entry.name.endsWith('.rels')) continue;
+    const source = entry.name.replace('_rels/', '').slice(0, -5);
+    const targets = new Map();
+    for (const rel of all(doc, 'Relationship')) {
+      const target = new URL(rel.getAttribute('Target'), 'https://package.invalid/' + source);
+      const path = target.pathname.slice(1);
+      require(rel.getAttribute('TargetMode') !== 'External' && target.origin === 'https://package.invalid' && zip.file(path),
+        `relazione assente o esterna in ${entry.name}`);
+      const id = rel.getAttribute('Id');
+      require(id && !targets.has(id), `identificativo non valido in ${entry.name}`);
+      targets.set(id, path);
+    }
+    links.set(source, targets);
+  }
+  const main = { docx: 'word/document.xml', xlsx: 'xl/workbook.xml', pptx: 'ppt/presentation.xml' }[format];
+  const root = all(xml.get('_rels/.rels'), 'Relationship').find(rel => rel.getAttribute('Type') === officeRel + '/officeDocument');
+  require(root && links.get('').get(root.getAttribute('Id')) === main && xml.has(main), 'parte principale mancante');
+  require(all(xml.get('[Content_Types].xml'), 'Override').some(node => node.getAttribute('PartName') === '/' + main),
+    'tipo della parte principale mancante');
+  const result = { format, textChecked: true, xmlParts: xml.size };
+  let part = main;
+  if (format !== 'docx') {
+    const children = all(xml.get(main), format === 'pptx' ? 'sldId' : 'sheet');
+    require(children.length === 1, 'attesa una sola diapositiva o un solo foglio');
+    part = links.get(main)?.get(children[0].getAttributeNS(officeRel, 'id'));
+    require(xml.has(part), 'contenuto mancante');
+  }
+  const doc = xml.get(part);
+  if (format === 'xlsx') {
+    const cells = all(doc, 'c');
+    require(cells.some(cell => cell.getAttribute('r') === 'A1' && cell.textContent === 'PdfDelta verify'),
+      'testo errato nella prima cella');
+    require(!all(doc, 'f').length, 'formula inattesa');
+    result.cells = cells.length;
+  } else {
+    require(all(doc, 't').map(node => node.textContent).join('').includes('PdfDelta verify'), 'testo modificabile mancante');
+    if (format === 'pptx') require(all(doc, 'sp').some(shape => all(shape, 'txBody').length), 'casella di testo mancante');
+    const imageId = all(doc, 'blip')[0]?.getAttributeNS(officeRel, 'embed');
+    const path = links.get(part)?.get(imageId);
+    require(path, 'immagine di sfondo non collegata');
+    const bitmap = await createImageBitmap(await zip.file(path).async('blob'));
+    try {
+      require(bitmap.width > 0 && bitmap.height > 0, 'sfondo senza dimensioni');
+      result.background = [bitmap.width, bitmap.height];
+    } finally { bitmap.close(); }
+  }
+  return result;
+}
+
 export async function validateOutput(tool, output) {
   const { blob, filename } = output;
   const require = (condition, message) => { if (!condition) throw new Error(`${tool}: ${message}`); };
@@ -53,15 +111,9 @@ export async function validateOutput(tool, output) {
       return { format: 'pdf', pages: reader.numPages, rendered: true, textChecked: !!expectedText[tool] };
     } finally { await task.destroy(); }
   }
-  if (extension === 'zip' || extension === 'docx') {
+  if (['zip', 'docx', 'xlsx', 'pptx'].includes(extension)) {
     const zip = await window.JSZip.loadAsync(bytes, { checkCRC32: true });
-    if (extension === 'docx') {
-      const xml = await zip.file('word/document.xml')?.async('string');
-      require(xml && zip.file('[Content_Types].xml') && zip.file('_rels/.rels'), 'struttura DOCX incompleta');
-      require(!new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror'), 'XML Word non valido');
-      require(xml.includes('PdfDelta verify'), 'testo Word mancante');
-      return { format: 'docx', textChecked: true };
-    }
+    if (extension !== 'zip') return validateOffice(zip, extension, require);
     const entries = Object.values(zip.files).filter(entry => !entry.dir);
     require(entries.length > 0, 'archivio vuoto');
     const results = [];
