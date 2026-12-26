@@ -87,6 +87,40 @@ test('search accent-insensitive phrases through cropped and rotated pages, zoom 
   expect(await page.locator('#wsReader').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
+test('amounts with OCR spacing keep precise highlights without merging separate lines or columns', async ({ page }) => {
+  const pdf = await PDFLib.PDFDocument.create();
+  const sheet = pdf.addPage([600, 750]);
+  const draw = (text, x, y) => sheet.drawText(text, { x, y, size: 20 });
+  draw('4.990, 00 EUR + 100,10', 40, 665);
+  draw('Totale 4 . 990 , 00 EUR', 40, 590);
+  draw('Totale 4.990,00 EUR', 40, 520);
+  draw('4.990,', 40, 445);
+  draw('00 EUR', 320, 445);
+  draw('4.990,', 40, 365);
+  draw('00 EUR', 40, 320);
+  draw('4.990,01 EUR', 40, 240);
+  await load(page, await pdf.save());
+  await page.locator('#wsFind').click();
+  const field = page.locator('#wsQuery');
+  await field.fill('4.990,00');
+  const matches = page.locator('#wsMatches');
+  await expect(matches).toHaveText('1 / 3');
+  await verifyHighlight(page, false);
+  await page.locator('#wsNextMatch').click();
+  await expect(matches).toHaveText('2 / 3');
+  await verifyHighlight(page, false);
+  await field.fill('4. 990, 00 EUR');
+  await expect(matches).toHaveText('1 / 3');
+  await field.fill('4.990,00 EUR + 100,10');
+  await expect(matches).toHaveText('1 / 1');
+  await verifyHighlight(page, false);
+  await field.fill('4.990,02');
+  await expect(matches).toHaveText('0');
+  await field.fill('4.990,01');
+  await expect(matches).toHaveText('1 / 1');
+  await verifyHighlight(page, false);
+});
+
 test('search follows edited order and reaches pages beyond the thumbnail limit', async ({ page }) => {
   const pdf = await PDFLib.PDFDocument.create();
   for (let index = 0; index < 62; index++) {

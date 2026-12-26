@@ -4,6 +4,7 @@
 
 - **[Scanner PDF](https://pdfdelta.vercel.app/?demo=scanner)** cerca i quattro bordi di un foglio fotografato e corregge la prospettiva. La lente aiuta a regolare gli angoli prima di scegliere il filtro di ogni pagina.
 - **Scansiona** sulla home mobile apre la scelta fra fotocamera e foto salvate. Puoi riordinare fino a 20 immagini, scaricare un PDF, riconoscere il testo o aggiungere le pagine al documento aperto.
+- La ricerca trova **4.990,00** anche quando l’OCR ha inserito uno spazio tra la virgola e i centesimi. L'evidenziazione segue le cifre originali.
 - Lo scanner ricrea le pagine senza trasferire i metadati EXIF delle foto. Le elabora una alla volta e libera i pixel decodificati dopo l'uso. Funziona anche dopo l'installazione offline.
 - Il catalogo comprende 82 strumenti. Le verifiche coprono l'orientamento della fotocamera tramite JPEG sintetici, la rimozione e il recupero di una foto, il passaggio all'OCR e la riapertura del PDF.
 

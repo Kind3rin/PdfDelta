@@ -1,12 +1,12 @@
 # Verifica dei flussi nel browser
 
-La versione 2.8.0 comprende **900 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.8.0 comprende **906 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 150 casi | 150 casi |
-| Firefox | 150 casi | 150 casi |
-| WebKit | 150 casi | 150 casi |
+| Chromium | 151 casi | 151 casi |
+| Firefox | 151 casi | 151 casi |
+| WebKit | 151 casi | 151 casi |
 
 ## Cosa viene controllato
 
@@ -23,7 +23,7 @@ La versione 2.8.0 comprende **900 verifiche** distribuite in sei configurazioni.
 - OCR locale e offline, annullamento, correzione di una parola nel TXT e nel PDF e confronto dei pixel. Il caso inclinato verifica geometria, rotazione e ritaglio.
 - [Pagine miste](../tests/browser/ocr-mixed.spec.mjs) e [revisione guidata](../tests/browser/ocr-review.spec.mjs). Due correzioni su pagine diverse, salto, annullamento, ripresa della ricerca e controllo del testo del PDF riaperto.
 - [Rilascio delle miniature](../tests/browser/retention.spec.mjs) durante lo scorrimento e l’interruzione del disegno. La miniatura di uno scontrino lungo ha dimensioni limitate. Il PDF conserva il formato originale.
-- Ricerca di parole e frasi con accenti, anche dopo aver riordinato le pagine. Il percorso completo dalla scansione al PDF riaperto e ricercabile viene controllato in Chromium desktop.
+- [Ricerca](../tests/browser/reader-search.spec.mjs) di parole, frasi con accenti e importi con spazi residui dell'OCR, anche dopo aver riordinato le pagine. Il percorso completo dalla scansione al PDF riaperto e ricercabile viene controllato in Chromium desktop.
 - Oscuramento e controllo della copia, dati nascosti, pixel e ripristino in caso di errore.
 - Modelli JSON e automazioni su più sorgenti, errori parziali, interruzione, ripresa, separazione delle modifiche e verifica degli ZIP.
 - Ricerca, preferiti, tema, esempio e creazione senza file iniziale.

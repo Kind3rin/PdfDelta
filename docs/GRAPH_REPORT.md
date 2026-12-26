@@ -101,6 +101,13 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
   si usano gli stessi moduli [pixel](../comparison-pixels.mjs) e
   [testo](../comparison-text.mjs). Solo il download richiede
   [comparison-report.mjs](../comparison-report.mjs).
+- **Importi riconosciuti con OCR.** In [workspace-reader.mjs](../workspace-reader.mjs)
+  `indexText()` distingue gli spazi interni dai cambi di riga e dalle
+  colonne distanti. `occurrences()` ignora gli spazi accanto a punti e
+  virgole tra una cifra e un gruppo di due o tre cifre. Cercando
+  `4.990,00` si trova così anche `4.990, 00`. Il lettore riconduce gli
+  intervalli alle posizioni originali per evidenziare l’importo.
+  [Test di ricerca ed evidenziazione](../tests/browser/reader-search.spec.mjs).
 - **Ricerca e scansioni.** Se la ricerca non trova risultati in un documento
   con testo, **Cerca nelle immagini** invia `pdfdelta-search-images` con
   il termine cercato. `workspace-flow.mjs` attiva `#quickOcr` e riceve

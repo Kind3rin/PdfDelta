@@ -26,6 +26,7 @@
 ## Scarica o continua
 
 - **Scarica PDF** salva tutte le pagine in ordine come immagini in Scansione.pdf. Per rendere il testo selezionabile e ricercabile scegli invece **Riconosci testo**, poi controlla l'OCR e scarica la copia con il testo.
+- In un documento reso ricercabile puoi cercare **4.990,00**. Il lettore riconosce anche lo spazio che l’OCR può aggiungere davanti o dopo il separatore in **4.990, 00**. Confronta i due risultati nell’ordine e nella ricevuta. La tolleranza agli spazi riguarda la ricerca in PdfDelta. Il testo salvato nel PDF rimane quello riconosciuto o corretto da te.
 - **Apri e modifica** porta il PDF nell'area di lavoro per firmarlo, annotarlo o proteggerlo. Se avevi un PDF aperto, **Aggiungi al PDF** inserisce le nuove pagine in fondo. Puoi annullare l'aggiunta e tornare alla versione precedente.
 - Se interrompi l'esportazione, resta disponibile la sequenza di pagine. L'annullamento viene eseguito al successivo punto di controllo. La decodifica di un'immagine grande può richiedere qualche secondo. Conserva gli originali e verifica il PDF scaricato prima di chiudere. Ricaricando il sito si perde il lavoro in memoria.
 

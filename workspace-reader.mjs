@@ -18,13 +18,13 @@ const fold = text => text.normalize('NFKD').toLocaleLowerCase('it')
   .replace(/\p{M}+/gu, '').replace(/\u00ad/g, '').replace(/[’‘]/g, "'").replace(/\s+/gu, ' ');
 
 function indexText({ items, styles }) {
-  let text = '', space = false;
+  let text = '', space = false, newLine = false;
   const runs = [];
   for (const item of items) {
-    if (!item.str) { space ||= item.hasEOL; continue; }
+    if (!item.str) { newLine ||= item.hasEOL; continue; }
     const normalized = fold(item.str);
     const word = normalized.trim();
-    if (!word) { space = true; continue; }
+    if (!word) { space = true; newLine ||= item.hasEOL; continue; }
     const last = runs.at(-1)?.item;
     if (last) {
       // PDF.js can return adjacent runs for a font change, or separate OCR
@@ -33,21 +33,40 @@ function indexText({ items, styles }) {
       const length = Math.hypot(a, b) || 1;
       const gap = Math.hypot(item.transform[4] - x - a / length * last.width,
         item.transform[5] - y - b / length * last.width);
-      if (space || normalized.startsWith(' ') || gap > .1 * last.height) text += ' ';
+      if (newLine || gap > 1.25 * last.height) text += '\n';
+      else if (space || normalized.startsWith(' ') || gap > .1 * last.height) text += ' ';
     }
     const start = text.length;
     text += word;
     runs.push({ start, end: text.length, item, style: styles[item.fontName] });
-    space = item.hasEOL || normalized.endsWith(' ');
+    newLine = item.hasEOL;
+    space = normalized.endsWith(' ');
   }
   return { text, runs };
 }
 
+// PDF.js can insert spaces inside a price when OCR emits independent glyphs.
+// Keep a map back to the original offsets for the highlight, including spaces
+// that fall inside a single text run. Never join separate rows or columns.
+const numericSeparator = /(\d)( ?)([.,])( ?)(?=\d{2,3}(?!\d))/g;
 function* occurrences(text, term) {
-  let pos = 0;
+  const skips = [];
+  if (/\d ?[.,] ?\d{2,3}(?!\d)/.test(term)) {
+    term = term.replace(numericSeparator, '$1$3');
+    text = text.replace(numericSeparator, (match, digit, before, mark, after, offset) => {
+      if (before) skips.push(offset + 1);
+      if (after) skips.push(offset + 2 + before.length);
+      return digit + mark;
+    });
+  }
+  text = text.replaceAll('\n', ' ');
+  let pos = 0, skipped = 0;
   while ((pos = text.indexOf(term, pos)) !== -1) {
-    yield pos;
+    while (skips[skipped] <= pos + skipped) skipped++;
+    const from = pos + skipped;
     pos += term.length;
+    while (skips[skipped] < pos + skipped) skipped++;
+    yield [from, pos + skipped];
   }
 }
 
@@ -151,11 +170,10 @@ function createReaderSearch(dialog, history, sources, currentPage, goTo, resize)
     layer.setAttribute('preserveAspectRatio', 'none');
     const measure = document.createElement('canvas').getContext('2d');
     let index = entry.first, cursor = 0;
-    for (const from of occurrences(data.text, term)) {
+    for (const [from, to] of occurrences(data.text, term)) {
       const current = index++ === selected;
       // Do not create thousands of SVG nodes for a common character.
       if (!current && index - entry.first > 400) continue;
-      const to = from + term.length;
       while (data.runs[cursor]?.end <= from) cursor++;
       for (let i = cursor; i < data.runs.length && data.runs[i].start < to; i++) {
         const points = polygonPoints(data.runs[i], from, to, viewport, measure);

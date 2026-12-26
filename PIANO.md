@@ -4,6 +4,8 @@
 
 [Scanner PDF](docs/SCANNER.md) riconosce i bordi di un foglio e corregge la prospettiva. Si possono regolare gli angoli con la lente o da tastiera, riordinare gli scatti e passare al riconoscimento del testo. Le pagine possono essere aggiunte a un documento esistente, conservando la cronologia.
 
+La prova completa della demo ha rivelato uno spazio inserito tra la virgola e i centesimi di un totale. La ricerca di **4.990,00** trova ora entrambe le pagine anche con quella variante. La suite del lettore verifica anche due righe distinte e due colonne distanti.
+
 Le prove coprono [ritaglio e filtri](docs/SCANNER-ENGINE.md), [due foto sintetiche sottoposte a OCR](docs/SCANNER-DEMO.md), [venti JPEG da 12 megapixel](docs/SCANNER-STRESS.md), orientamento EXIF, interruzione, ripresa e apertura offline. Verifica automatica di accessibilità estesa a 87 schermate. Da provare su telefoni fisici con fotocamera, luci difficili e documenti reali, insieme ai cinque percorsi di usabilità della fase 2.
 
 ## 2.7.0 · Copie protette e riapertura offline
