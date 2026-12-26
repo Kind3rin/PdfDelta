@@ -1,0 +1,54 @@
+/* Keep a single canvas as the source of the preview. Highlights are a
+   disposable SVG layer in the same viewport, never part of the output PDF. */
+.ws-reader-sheet {
+  flex: none;
+  margin: auto;
+  position: relative;
+  width: max-content;
+  height: max-content;
+}
+.ws-reader-sheet canvas { display: block }
+.ws-reader-matches { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.ws-reader-matches polygon { fill: #ffdd17; fill-opacity: .38 }
+.ws-reader-matches polygon.current-hit {
+  fill: #ff902b;
+  fill-opacity: .43;
+  stroke: #b94a0d;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+#wsFindToggle[aria-expanded=true] { background: var(--tint); color: var(--accent-ink) }
+#wsReader .ws-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.ws-query { display: flex; position: relative; align-items: center }
+.ws-query .icon { position: absolute; left: 12px; color: var(--muted); pointer-events: none }
+#wsQuery { width: 100%; height: 42px; font-size: 15px; padding-left: 40px; background: var(--bg) }
+#wsMatches { font-size: 14px; white-space: nowrap; padding-inline: 10px; font-variant-numeric: tabular-nums }
+.ws-search button { display: grid; place-items: center; width: 38px; height: 38px; color: var(--muted) }
+.ws-search button:enabled:hover { background: var(--soft); color: var(--ink) }
+#wsPrevMatch .icon { transform: rotate(180deg) }
+#wsFindNote { grid-column: 1 / -1; margin: 0; padding-top: 3px; font-size: 13px }
+#wsFindNote:empty { display: none }
+#wsFindNote button { width: auto; height: auto; padding: 5px 8px; display: inline-flex; color: var(--accent-ink); background: var(--tint) }
+@media (max-width: 700px) {
+  #wsReader .ws-search { padding: 8px; gap: 1px }
+  #wsQuery { padding-inline: 9px; font-size: 16px }
+  .ws-query .icon { display: none }
+  #wsMatches { padding-inline: 5px; font-size: 12px }
+  .ws-search button { width: 34px; height: 42px }
+}
+@media (max-width: 380px) {
+  #wsReader .ws-reader-toolbar button:not(#wsReaderZoom), .ws-search button { width: 30px }
+  #wsReader .ws-reader-group { font-size: 12px }
+  #wsReader .ws-reader-toolbar #wsReaderZoom { width: 43px }
+  #wsReader .ws-search { padding-inline: 5px }
+}

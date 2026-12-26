@@ -34,6 +34,9 @@ export function initFlow(bridge, workspace) {
     <button data-flow-tool="compress-scan">${icon('compress')}Comprimi PDF</button>
     <button data-flow-tool="pdf-to-jpg">${icon('image')}Converti in JPG</button>
     <button data-flow-tool="split">${icon('files')}Dividi PDF</button>
+    <button id="quickOcr" data-flow-tool="ocr">${icon('ocr')}Riconosci testo</button>
+    <button id="quickRedact" data-flow-tool="redact">${icon('redact')}Oscura dati</button>
+    <button id="quickWorkflow" data-flow-tool="workflow">${icon('workflow')}Automazioni</button>
     <button id="flowAllTools">${icon('grid')}Tutti gli strumenti ${icon('right')}</button>`;
   sidebar.prepend(actionPanel, quick);
   actionPanel.hidden = true;
@@ -56,6 +59,7 @@ export function initFlow(bridge, workspace) {
   const pageBar = document.createElement('div');
   pageBar.className = 'ws-page-bar';
   pageBar.innerHTML = '<div><h2>Pagine</h2><p>Seleziona per modificare o trascina per riordinare.</p></div>';
+  pageBar.firstChild.append($('wsFind'));
   pageBar.append(host.querySelector('.ws-toolbar'));
   pagesArea.prepend(pageBar);
   pagesArea.append($('editor'));
@@ -150,12 +154,14 @@ export function initFlow(bridge, workspace) {
     bridge,
     onTool(tool) {
       if (busy()) return;
+      if (tool.id === 'workflow' && !lastFiles.length) return choose(tool.id);
       home.hidden = true;
       host.hidden = false;
       if (lastFiles.length) {
         choose(tool.id);
       } else {
         intent = tool;
+        $('wsDemo').dataset.scan = String(tool.id === 'ocr');
         const accepts = tool.accepts || [];
         $('wsFiles').accept = accepts.map(type => '.' + type).join(',') || formats;
         art.innerHTML = toolIcon(tool);
@@ -187,6 +193,7 @@ export function initFlow(bridge, workspace) {
     if (!$('editor').hidden && bridge.hasAnnotations() && !confirm('Scartare le aggiunte non applicate e uscire dall’editor?')) return;
     showPages();
     intent = null;
+    $('wsDemo').dataset.scan = 'false';
     if (!lastFiles.length) update([]);
     host.classList.remove('creating');
     $('wsFiles').accept = formats;
@@ -243,12 +250,14 @@ export function initFlow(bridge, workspace) {
   document.addEventListener('dragover', event => {
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
+    if (event.target.closest?.('#workflow')) return;
     if (!busy() && $('editor').hidden && !document.querySelector('dialog[open]')) $('dropHint').hidden = false;
   });
   document.addEventListener('dragleave', event => { if (!event.relatedTarget) $('dropHint').hidden = true; });
   document.addEventListener('drop', event => {
     if (!event.dataTransfer.files.length) return;
     event.preventDefault();
+    if (event.target.closest?.('#workflow')) return;
     event.stopImmediatePropagation();
     $('dropHint').hidden = true;
     if ($('editor').hidden && !document.querySelector('dialog[open]')) receiveFiles([...event.dataTransfer.files]);
@@ -270,7 +279,10 @@ export function initFlow(bridge, workspace) {
     if (!intent || loaded) $('wsFiles').accept = formats;
     if (!loaded) restoreQuick();
     fileDetails.querySelector('summary').textContent = 'File aperti (' + files.length + ')';
-    fileDetails.open = files.length > 1 || (loaded && !hasPages);
+    if (fileDetails.dataset.count !== String(files.length)) {
+      fileDetails.dataset.count = String(files.length);
+      fileDetails.open = (files.length > 1 && files.length <= 3) || (loaded && !hasPages);
+    }
     const primary = quick.querySelector('[data-flow-tool]');
     const mixed = hasPages && files.some(file => !isPdf(file));
     const text = files.some(file => /\.txt$/i.test(file.name));
@@ -393,26 +405,58 @@ export function initFlow(bridge, workspace) {
     }
     return prepared;
   };
+  async function applyDocument(file, summary) {
+    if (!await workspace.open([file], true, { compare: true })) return false;
+    intent = null;
+    lastFiles = [file];
+    bridge.replaceFiles(lastFiles);
+    showPages();
+    update(lastFiles);
+    restoreQuick();
+    if (summary) {
+      outcome.textContent = summary;
+      outcome.hidden = false;
+    }
+    workspace.status(summary || 'Modifica applicata. Puoi continuare oppure scaricare il PDF.');
+    top();
+    return true;
+  }
   window.addEventListener('pdfdelta-output', event => {
     if (!event.detail.apply) return;
     const file = new File([event.detail.blob], event.detail.filename, { type: 'application/pdf' });
     pending = pending.then(async () => {
       if (bridge.isBusy()) await new Promise(resolve => window.addEventListener('pdfdelta-busy', resolve, { once: true }));
-      if (await workspace.open([file], true, { compare: true })) {
-        intent = null;
-        lastFiles = [file];
-        bridge.replaceFiles(lastFiles);
-        showPages();
-        update(lastFiles);
-        restoreQuick();
-        if (event.detail.summary) {
-          outcome.textContent = event.detail.summary;
-          outcome.hidden = false;
-        }
-        workspace.status(event.detail.summary || 'Modifica applicata. Puoi continuare oppure scaricare il PDF.');
-        top();
-      }
+      return applyDocument(file, event.detail.summary);
     }).catch(error => inputError(error.message));
+  });
+
+  let opening = false;
+  window.addEventListener('pdfdelta-interactive', async event => {
+    const tool = event.detail;
+    if (opening || busy()) return;
+    picker.close();
+    if (lastFiles.some(file => !isPdf(file))) return inputError('Converti prima le immagini o i testi in PDF.');
+    opening = true;
+    try {
+      const onApply = (output, summary) => applyDocument(output, summary);
+      if (tool === 'workflow') {
+        const { openWorkflow } = await import('./workflow.mjs');
+        const files = lastFiles.length ? await workspace.prepareDocument({ separate: true }) : [];
+        if (files) openWorkflow({ files, onApply });
+        return;
+      }
+      const file = await workspace.prepareDocument();
+      if (!file) return;
+      if (tool === 'redact') {
+        const { openRedaction } = await import('./redaction.mjs');
+        await openRedaction(file, { onApply });
+      } else if (tool === 'ocr') {
+        const { openOcr } = await import('./ocr.mjs');
+        await openOcr(file, { onApply });
+      }
+    } catch (error) {
+      inputError(error.message || 'Impossibile aprire lo strumento. Riprova.');
+    } finally { opening = false; }
   });
   update(bridge.getAllFiles());
   const reflectBusy = () => {

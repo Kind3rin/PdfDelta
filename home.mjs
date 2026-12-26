@@ -4,7 +4,7 @@ import { icon, toolIcon } from './icons.mjs';
 const active = tools.filter(tool => ['attivo', 'parziale'].includes(tool.status));
 const popular = [
   'merge', 'split', 'compress-scan', 'edit-pdf', 'pdf-to-jpg', 'images-to-pdf',
-  'pdf-to-word', 'extract-pages', 'rotate', 'page-numbers', 'watermark', 'clean-metadata',
+  'ocr', 'redact', 'workflow', 'pdf-to-word', 'extract-pages', 'page-numbers',
 ].map(id => active.find(tool => tool.id === id));
 const labels = {
   merge: ['Unisci PDF', 'Combina più file in un unico PDF.'],
@@ -19,6 +19,9 @@ const labels = {
   'page-numbers': ['Numera pagine', 'Aggiungi i numeri alle pagine.'],
   watermark: ['Filigrana', 'Inserisci un testo in sovrimpressione.'],
   'clean-metadata': ['Pulisci metadati', 'Rimuovi autore, titolo e altri dettagli.'],
+  ocr: ['Riconosci testo', 'Rendi ricercabile una scansione con OCR.'],
+  redact: ['Oscura dati', 'Elimina le aree sensibili dalla copia.'],
+  workflow: ['Automazioni', 'Ripeti più operazioni su tanti PDF.'],
 };
 const normalize = text => text.toLocaleLowerCase('it').normalize('NFD').replace(/\p{M}/gu, '');
 
@@ -105,6 +108,7 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
         </button>
         <button class="save-tool" data-save="${tool.id}" aria-pressed="${saved}"
           aria-label="${saved ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'} · ${name}">${icon('star')}</button>`;
+      if (tool.id === 'workflow') card.firstElementChild.id = 'homeWorkflow';
       card.firstElementChild.onclick = () => onTool({ ...tool, name, description });
       card.lastElementChild.onclick = () => {
         bridge.toggleFavorite(tool.id);

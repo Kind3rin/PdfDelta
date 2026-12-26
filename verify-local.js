@@ -526,6 +526,28 @@ async function main() {
       await outputReady(beforeBlank);
       const blank = document.querySelector('#resultPanel').textContent.trim();
       await checkOutput('blank-pdf', beforeBlank);
+      // Exercise the interactive tools' output engines. Playwright covers the dialogs too.
+      const modules = path => import(new URL(path, document.getElementById('entry').src).href);
+      const { processPdf, examples } = await modules('./workflow-model.mjs');
+      const { rasterize } = await modules('./redaction.mjs');
+      const { createScanDemo, readScans, addTextLayer } = await modules('./ocr-document.mjs');
+      const { signal } = new AbortController();
+      const source = new File([threePages], 'origine.pdf', { type:'application/pdf' });
+      const report = async (id, file) => {
+        outputChecks[id] = await validateOutput(id, { blob: file, filename: file.name });
+      };
+      await report('workflow', await processPdf(source, examples[2], 'bozza.pdf', signal, () => {}));
+      const redaction = pdfjsLib.getDocument({ data: threePages.slice(), owner: 'workspace' });
+      try {
+        await report('redact', await rasterize(await redaction.promise, [{ page:1, x:.05, y:.18, right:.85, bottom:.45 }]));
+      } finally { await redaction.destroy(); }
+      const scan = await createScanDemo();
+      const scanTask = pdfjsLib.getDocument({ data: new Uint8Array(await scan.arrayBuffer()), owner: 'workspace' });
+      try {
+        const entries = await readScans(await scanTask.promise, { pages: [1], language: 'ita', signal, progress: () => {} });
+        if (entries[0].existing || !entries[0].words.length) throw Error('La demo richiede un riconoscimento OCR reale.');
+        await report('ocr', await addTextLayer(scan, entries, signal));
+      } finally { await scanTask.destroy(); }
       const { tools: catalog } = await import(new URL('./tool-catalog.mjs', document.getElementById('entry').src).href);
       const untested = catalog.filter(tool => tool.status !== 'bloccato' && !outputChecks[tool.id]).map(tool => tool.id);
       if (untested.length) throw new Error('Strumenti senza verifica output: ' + untested.join(', '));
@@ -613,7 +635,7 @@ async function main() {
 
     if (!value.libs.pdfLib || !value.libs.jszip || !value.libs.pdfjs || !value.libs.qrcode) failures.push("librerie mancanti");
     if (value.worker !== `${staticSite.origin}/vendor/pdfjs/build/pdf.worker.min.mjs`) failures.push("worker PDF.js non locale");
-    if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !value.initialUx.popularTools.includes("merge") || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("74 strumenti")) failures.push("UX iniziale non riuscita");
+    if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !value.initialUx.popularTools.includes("merge") || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("77 strumenti")) failures.push("UX iniziale non riuscita");
     if (!value.merge.includes("pdfdelta-unito.pdf")) failures.push("merge non riuscito");
     if (value.guidedUx.selected !== "Unisci PDF" || value.guidedUx.runText !== "Unisci PDF" ||
       !value.guidedUx.compatibility.includes("un solo documento") || value.guidedUx.pages !== 2 ||

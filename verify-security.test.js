@@ -103,6 +103,17 @@ test('offline shell uses its own version without network', async () => {
   assert.equal(sw.networkCalls(), 0);
 });
 
+test('OCR dictionaries are lazy, work from cache, and cannot store arbitrary files', async () => {
+  const cached = new Response('language');
+  const sw = worker({ cached, offline: true });
+  await sw.install();
+  assert.equal(sw.installed.some(r => r.url.includes('/vendor/ocr/')), false);
+  const base = 'https://example.com/PdfDelta/vendor/ocr/';
+  assert.equal(await sw.request(base+'ita.traineddata.gz'), cached);
+  assert.equal(sw.request(base+'scansione.pdf'), undefined);
+  assert.equal(sw.networkCalls(), 0);
+});
+
 test('cache miss offline returns an explicit unavailable response', async () => {
   const sw = worker({ offline: true });
   assert.equal((await sw.request()).status, 503);

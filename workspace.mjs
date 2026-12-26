@@ -8,9 +8,20 @@ export function initWorkspace(bridge) {
   const $ = id => host.querySelector('#' + id);
   const history = new PageHistory();
   const sources = new Map();
+  // PDF.js multiplexes document IDs on an explicitly supplied worker. A
+  // workspace with dozens of files should not allocate dozens of JS heaps.
+  let readerWorker;
+  const releaseWorker = () => {
+    readerWorker?.destroy();
+    readerWorker = undefined;
+  };
   const selected = new Set();
   $('wsSummary').setAttribute('role', 'status');
   const openReader = createPageReader(host, history, sources);
+  const search = iconButton('search', 'Cerca nel documento');
+  search.id = 'wsFind';
+  search.onclick = () => openReader(0, search, true);
+  host.querySelector('.ws-toolbar').append(search);
   const compare = createComparison(host, sources);
   const getFiles = () => [...new Set(history.pages.map(page => sources.get(page.source).file))];
   const publishFiles = () => window.dispatchEvent(new CustomEvent('pdfdelta-history', { detail: getFiles() }));
@@ -106,7 +117,7 @@ export function initWorkspace(bridge) {
     selectLabel.textContent = allSelected ? 'Deseleziona tutto' : 'Seleziona tutto';
     $('wsUndo').disabled = locked || !history.canUndo;
     $('wsRedo').disabled = locked || !history.canRedo;
-    for (const id of ['wsExport', 'wsSelectAll']) $(id).disabled = locked || !history.pages.length;
+    for (const id of ['wsExport', 'wsSelectAll', 'wsFind']) $(id).disabled = locked || !history.pages.length;
     const target = comparisonTarget();
     $('wsCompare').disabled = locked || !target;
     $('wsCompare').title = target ? `Confronta pagina ${target.position + 1}` : 'Ruota una pagina o applica una modifica per confrontarla.';
@@ -149,7 +160,10 @@ export function initWorkspace(bridge) {
         if (preparedTotal > 200 * 1024 * 1024) throw new Error('Le copie modificabili superano 200 MB. Apri meno documenti insieme.');
         if (pages.length + doc.getPageCount() > limits.pages) throw new Error('La sessione supporta fino a 1000 pagine.');
         const rotations = doc.getPages().map(page => page.getRotation().angle);
-        const task = window.pdfjsLib.getDocument({ data: await readBytes(file), owner: 'workspace' });
+        readerWorker ??= new window.pdfjsLib.PDFWorker();
+        const task = window.pdfjsLib.getDocument({
+          data: await readBytes(file), owner: 'workspace', worker: readerWorker,
+        });
         const reader = await task.promise;
         const key = `source-${++serial}`;
         const before = compare && replace && incoming.length === 1 && history.pages.length === rotations.length
@@ -169,6 +183,7 @@ export function initWorkspace(bridge) {
       status('Documento pronto. Seleziona le pagine per organizzarle.');
     } catch (error) {
       await Promise.allSettled(staged.filter(s => !sources.has(s.key)).map(s => s.task.destroy()));
+      if (!sources.size) releaseWorker();
       throw error;
     }
   }
@@ -293,6 +308,13 @@ export function initWorkspace(bridge) {
       observer.observe(card);
     }
     cache.forEach(canvas => { canvas.width = canvas.height = 0; });
+  }
+  async function composeSources() {
+    const files = [];
+    for (const source of new Set(history.pages.map(page => page.source))) {
+      files.push(await compose(history.pages.filter(page => page.source === source), sources.get(source).file.name));
+    }
+    return files;
   }
   async function compose(pages = history.pages, filename = 'pdfdelta-workspace.pdf') {
     checkCancelled();
@@ -437,6 +459,7 @@ export function initWorkspace(bridge) {
   const clear = () => job(async () => {
     stopThumbnails();
     await Promise.allSettled([...sources.values()].map(s => s.task.destroy()));
+    releaseWorker();
     sources.clear(); history.entries = [[]]; history.cursor = 0; selected.clear();
     selectedAnchor = null;
     baseline = '';
@@ -448,7 +471,10 @@ export function initWorkspace(bridge) {
   $('wsDemo').onclick = async () => {
     let file;
     const success = await job(async () => {
-      file = await createDemo();
+      file = $('wsDemo').dataset.scan === 'true'
+        ? await (await import('./ocr-document.mjs')).createScanDemo()
+        : await createDemo();
+      $('wsDemo').dataset.scan = 'false';
       await importFiles([file], true);
     });
     if (success) window.dispatchEvent(new CustomEvent('pdfdelta-demo', { detail: file }));
@@ -482,16 +508,20 @@ export function initWorkspace(bridge) {
     clear,
     retainFiles,
     getFiles,
+    async prepareDocument({ separate = false } = {}) {
+      let file;
+      const prepared = await job(async () => {
+        file = separate ? await composeSources() : await compose(history.pages, pdfFilename(title()) || 'documento.pdf');
+        checkCancelled();
+      });
+      return prepared ? file : null;
+    },
     hasEdits: () => JSON.stringify(history.pages) !== baseline,
     async materialize() { if (busy) throw new Error('Attendi il caricamento del documento.'); cancel = false; return compose(); },
     async materializeFiles() {
       if (busy) throw new Error('Attendi il caricamento del documento.');
       cancel = false;
-      const files = [];
-      for (const source of new Set(history.pages.map(page => page.source))) {
-        files.push(await compose(history.pages.filter(page => page.source === source), sources.get(source).file.name));
-      }
-      return files;
+      return composeSources();
     },
     status,
   };

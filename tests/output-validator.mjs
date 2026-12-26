@@ -25,6 +25,9 @@ export async function validateOutput(tool, output) {
       const counts = { merge: 2, 'merge-mixed': 3, interleave: 2, 'cover-page': 2, 'poster-tiles': 4, 'duplicate-pages': 2, 'contact-sheet': 1, 'extract-by-text': 1, 'remove-by-text': 1, 'remove-duplicates': 1, 'edit-pdf': 1 };
       if (counts[tool]) require(reader.numPages === counts[tool], `attese ${counts[tool]} pagine, trovate ${reader.numPages}`);
       const joined = texts.join('\n');
+      if (tool === 'workflow') require(texts.length === 3 && texts.every(text => text.includes('BOZZA')), 'filigrana incompleta');
+      if (tool === 'redact') require(texts.length === 3 && !joined.trim(), 'dati testuali residui o pagine mancanti');
+      if (tool === 'ocr') require(texts.length === 1 && joined.includes('3718') && joined.includes('Venezia'), 'livello OCR mancante');
       const expectedText = { 'edit-pdf': ['Campo compilato', 'Firma PdfDelta'], 'extract-by-text': ['FindMe target'], 'remove-by-text': ['Keep this page'], 'cover-page': ['Archivio PdfDelta'], 'merge': ['PdfDelta verify', 'Second side'], 'merge-mixed': ['PdfDelta verify', 'Second side'] };
       for (const text of expectedText[tool] || []) require(joined.includes(text), `contenuto mancante: ${text}`);
       if (tool === 'extract-by-text') require(!joined.includes('Keep this page'), 'pagina non richiesta presente');

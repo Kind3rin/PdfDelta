@@ -19,12 +19,23 @@ const BUNDLE = [
   "./styles.css",
   "./app.js",
   "./workspace-reader.mjs",
+  "./reader-search.css",
   "./icons.mjs",
   "./paper.svg",
   "./delta.svg",
   "./demo.mjs",
   "./tool-progress.mjs",
   "./pdf-compress.mjs",
+  "./ocr.mjs",
+  "./ocr-document.mjs",
+  "./ocr-engine.mjs",
+  "./scan-geometry.mjs",
+  "./ocr.css",
+  "./redaction.mjs",
+  "./redaction.css",
+  "./workflow.mjs",
+  "./workflow-model.mjs",
+  "./workflow.css",
   "./editor-renderer.mjs",
   "./editor-geometry.mjs",
   "./editor-history.mjs",
@@ -54,6 +65,10 @@ const BUNDLE = [
 ];
 const ASSETS = [...PAGES, ...STATIC, ...BUNDLE.map(path => ASSET_ROOT + path.slice(2))];
 const ASSET_URLS = new Set(ASSETS.map((asset) => new URL(asset, self.registration.scope).href));
+// Optional OCR downloads are fetched and cached only when the user requests them.
+for (const name of ['worker.min.js', 'tesseract-core-simd-lstm.js', 'tesseract-core-simd-lstm.wasm', 'ita.traineddata.gz', 'eng.traineddata.gz']) {
+  ASSET_URLS.add(new URL(ASSET_ROOT + 'vendor/ocr/' + name, self.registration.scope).href);
+}
 const PAGE_URLS = new Set(PAGES.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", (event) => {
