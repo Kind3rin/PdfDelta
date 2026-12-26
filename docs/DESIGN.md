@@ -2,6 +2,12 @@
 
 Chi arriva può partire dal file o dal risultato che vuole ottenere. Le due strade convergono nella stessa sessione. **Prova con un esempio** genera un documento modificabile, così si può esplorare il prodotto senza un PDF a portata di mano.
 
+## Se la rete è lenta
+
+La prima schermata espone ricerca, preferiti e scelta del documento appena sono utilizzabili. Un tocco su **Apri un documento** richiama subito il selettore del dispositivo. Se serve aspettare, la finestra mostra il nome del file o dello strumento scelto. L’indicatore rimane indeterminato perché il browser non conosce il tempo di download. **Annulla** scarta la richiesta e lascia intatta la ricerca.
+
+Il [confronto dei tempi](STARTUP.md) parte da un profilo senza cache. Il [controllo del carattere](FONT.md) include sia la schermata iniziale sia le due immagini usate per provare lo scanner.
+
 ## Controllare i file Office prima di scaricarli
 
 Nella [demo](https://pdfdelta.vercel.app/?demo=office) ogni file ha un contatore delle pagine da includere. Su telefono i documenti scorrono di lato sotto l’anteprima. Le frecce accanto a **Documenti** cambiano l’ordine dei file. Quelle accanto al numero di pagina sfogliano il documento. Togliendo la spunta a **Includi**, la pagina si attenua e il conteggio si aggiorna. Resta possibile riattivarla prima di salvare.

@@ -1,21 +1,23 @@
-# PdfDelta 2.9.0 · Dipendenze del browser
+# PdfDelta 2.10.0 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.9.0.
-Dai **66 moduli applicativi** elencati in [sw.js](../sw.js) risultano
-**121 coppie di moduli collegate**. Il conteggio per tipo comprende 94
-dipendenze statiche, 27 chiamate a `import()` e due avvii di worker qpdf.
+Verifica locale del 26 dicembre 2026 sui sorgenti della 2.10.0.
+Dai **68 moduli applicativi** elencati in [sw.js](../sw.js) risultano
+**128 coppie di moduli collegate**. Il conteggio per tipo comprende 99
+dipendenze statiche, 29 chiamate a `import()` e due avvii di worker qpdf.
 Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
 senza cicli. La raggiungibilità comprende percorsi opzionali come l’account
 e gli strumenti interattivi.
 
 | File sorgente | Import statici | Import dinamici o worker |
 | --- | --- | --- |
-| `bootstrap` | — | `app.js`, `workspace`, `workspace-flow`, `account` |
-| `app.js` | `icons`, `tool-catalog`, `editor-renderer`, `editor-geometry`, `editor-history`, `pdf-compress`, `tool-progress` | `office-export`, `comparison-report` |
+| `bootstrap` | — | `startup`, `workspace`, `workspace-flow`, `app.js`, `account` |
+| `startup` | `home`, `preferences`, `icons` | `pdf-engine` |
+| `preferences` | `tool-catalog` | — |
+| `app.js` | `icons`, `tool-catalog`, `preferences`, `editor-renderer`, `editor-geometry`, `editor-history`, `pdf-compress`, `tool-progress` | `office-export`, `comparison-report` |
 | `office-export` | `pdf-engine`, `office-page` | `office-docx`, `office-xlsx`, `office-pptx` |
 | `office-dialog` | `icons`, `pdf-engine`, `office-import`, `office-results`, `tool-progress`, `workspace-model` | `office-examples` |
 | `office-examples` | `demo`, `office-export` | — |
@@ -61,15 +63,29 @@ I nomi senza estensione indicano file `.mjs`. La tabella mostra solo le
 sorgenti con collegamenti interni. Node legge gli import statici con
 `vm.SourceTextModule`. Il controllo aggiunge gli `import()` con percorso
 letterale e gli avvii dei worker, verifica le destinazioni nella cache e
-percorre il grafo a partire da `bootstrap.mjs`. Le 123 occorrenze includono
+percorre il grafo a partire da `bootstrap.mjs`. Le 130 occorrenze includono
 due coppie ripetute. Il coordinatore carica `protect-export` in due flussi
 e `pdf-protect` usa lo stesso modulo per il controllo delle firme e il worker.
 
 Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
 
-- **Esempi locali.** `workspace-flow.mjs` riconosce i valori `proposta`, `confronto`,
+- **Catalogo.** [startup.mjs](../startup.mjs) chiama `createHome()` prima
+  che inizi il caricamento degli strumenti PDF. Il catalogo richiede solo
+  `home`, `preferences`, `icons` e `tool-catalog` come dipendenze statiche
+  dirette o indirette. Il pulsante di esempio può avviare in anticipo
+  il worker di lettura tramite `pdf-engine`. `catalog.connect()` passa la
+  richiesta in attesa ai gestori restituiti da `initFlow()`. Annullare la
+  richiesta elimina anche l’eventuale worker preparato per l’esempio.
+- **Preferenze.** [preferences.mjs](../preferences.mjs) condivide tema e
+  preferiti tra il catalogo e `app.js`. L’account facoltativo riceve
+  `workspaceBridge` dopo l’avvio. Il ripristino emette `pdfdelta-favorites`
+  per aggiornare le viste senza inviare di nuovo l’evento di modifica
+  `pdfdelta-preferences`.
+- **Esempi locali.** `startup.mjs` accetta 17 valori di `?demo` e
+  `workspace-flow.mjs` avvia il percorso richiesto con `launchDemo()`.
+  Tra questi ci sono `proposta`, `confronto`,
   `firma`, `oscuramento`, `ocr`, `misto`, `automazioni`, `proteggi`, `dividi`, `word`, `excel` e `powerpoint`
-  del parametro `?demo`.
+  oltre a `scanner`, `office`, `docx`, `xlsx` e `pptx`.
   Il link `?demo=automazioni` attiva lo stesso pulsante **Prova con 3 PDF
   di esempio** disponibile a coda vuota. Il coordinatore passa la funzione
   `workspace.createDemoBatch` a `openWorkflow` tramite `onExample`.
@@ -85,6 +101,7 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
   l’OCR con `#quickOcr`. [Misure e limiti](SCANNER-ENGINE.md).
 - **Importazione Office.** I valori `docx`, `xlsx` e `pptx` di `?demo`
   attivano `openOffice()` con un esempio prodotto sul dispositivo.
+  `?demo=office` prepara i tre esempi nella stessa coda.
   La finestra chiama `convertOffice()` di `office-import.mjs` per ogni
   documento. I tre moduli `import-*.mjs` ricevono il contesto condiviso
   e aggiungono le pagine con pdf-lib. I moduli dedicati gestiscono
@@ -154,13 +171,19 @@ e verificato l’esistenza dei percorsi nel progetto.
 | --- | ---: | --- |
 | `PAGES` | 3 | Radice, `index.html` e `privacy.html` |
 | `STATIC` | 3 | Manifesto e due icone di installazione |
-| `BUNDLE` | 294 | 203 risorse PDF.js e 91 voci esplicite, inclusi i 66 moduli, 14 CSS, qpdf e il client account |
-| `ASSETS` | **300** | URL distinti dell’app, installati singolarmente in sviluppo |
-| `INSTALL_ASSETS` nella build | **133** | 132 URL comuni e un file contenente le 168 CMap di PDF.js |
-| `ASSET_URLS` | **305** | I 300 URL dell’app più cinque risorse OCR recuperabili su richiesta |
+| `BUNDLE` | 297 | 203 risorse PDF.js e 94 voci esplicite, inclusi i 68 moduli, 14 CSS, qpdf e il client account |
+| `ASSETS` | **303** | URL distinti dell’app, installati singolarmente in sviluppo |
+| `INSTALL_ASSETS` nella build | **136** | 135 URL comuni e un file contenente le 168 CMap di PDF.js |
+| `ASSET_URLS` | **308** | I 303 URL dell’app più cinque risorse OCR recuperabili su richiesta |
 
-L’installazione comprende i quattro nuovi moduli Office. Lo scanner
-usa cinque moduli, `scanner.css` e `scanner-crop.css`.
+Il controllo della build `assets-b3c6a894e7140151` ha trovato tutti i 136
+percorsi. L’installazione comprende `startup.mjs`, `preferences.mjs`, Manrope
+WOFF2 e la licenza del font. Il TTF resta nella distribuzione per le prove
+OCR. Solo gli URL con l’hash della release corrente possono riusare la
+cache HTTP durante l’installazione. Per gli altri URL si usa `reload`.
+[Intestazioni, tentativi e prove locali](HOSTING-HEADERS.md).
+
+Lo scanner usa cinque moduli, `scanner.css` e `scanner-crop.css`.
 Tutte e sette le risorse sono incluse nell’installazione. Il rilevamento
 e la rettifica delle foto funzionano senza scaricare il motore OCR.
 
@@ -183,17 +206,17 @@ le richieste di una specifica sessione.
 ## Graphify
 
 Estrazione locale con `graphifyy==0.9.18` in modalità `--code-only` e
-raggruppamento `--no-label`. Il corpus include i 66 moduli della tabella,
+raggruppamento `--no-label`. Il corpus include i 68 moduli della tabella,
 comprese le destinazioni, e `sw.js`. Restano esclusi librerie distribuite,
 test, script di build, CSS, pagine HTML e documentazione.
 
 | Misura | Valore |
 | --- | ---: |
-| File di codice | 67 |
-| Nodi | 786 |
-| Relazioni | 2.306 |
-| Relazioni estratte | 2.069 |
-| Relazioni inferite | 237 |
+| File di codice | 69 |
+| Nodi | 798 |
+| Relazioni | 2.328 |
+| Relazioni estratte | 2.090 |
+| Relazioni inferite | 238 |
 | Comunità nell’ultima esecuzione | 30 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`

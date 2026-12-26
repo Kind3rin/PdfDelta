@@ -115,6 +115,7 @@ Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due mi
 
 | Risorsa | Contenuto |
 | --- | --- |
+| [Primo avvio su rete simulata](docs/STARTUP.md) | Ricerca e filtri, apertura di un esempio ed esportazione su schermo da 393 pixel |
 | [Installazione offline](docs/CASE-STUDY.md#installare-lapp-con-meno-richieste) | Da 327 a 169 richieste in una prova locale con cache vuota |
 | [Percorsi prima e dopo](docs/JOURNEYS.md) | Cinque operazioni e due scorciatoie fino al download, su due schermi |
 | [Divisione per dimensione](docs/SPLIT-ENGINE.md) | Verifica del peso a un byte dalla soglia e prova con 1.000 pagine |
@@ -150,6 +151,8 @@ npm run test:browsers:install
 npm run test:browsers
 npm run test:accessibility
 npm run benchmark
+npm run build
+npm run benchmark:startup -- dist/site
 npm run benchmark:history
 npm run benchmark:free
 npm run benchmark:ocr

@@ -1,13 +1,24 @@
-# PdfDelta 2.9.0 · Mappa del codice
+# PdfDelta 2.10.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
 ## Percorso di un documento
 
-`index.html` carica le librerie locali. `bootstrap.mjs` carica in parallelo
-applicazione, workspace con motore PDF e coordinatore, poi registra il service
-worker dopo l'avvio riuscito. L'account viene inizializzato separatamente
-per lasciare disponibili gli strumenti anche senza connessione al servizio.
+[index.html](../index.html) carica `bootstrap.mjs` come modulo nel
+`<head>` e precarica il font Manrope WOFF2 e l’immagine di apertura.
+Il modulo importa `startup.mjs` in parallelo alla verifica di `styles.css`.
+`startCatalog()` mostra la home. Si possono già cercare gli strumenti,
+cambiare tema, scegliere preferiti e aprire il selettore di file mentre
+si carica il motore PDF.
+
+Il catalogo conserva in memoria una sola azione in attesa. Se dopo 200 ms
+gli strumenti sono ancora in preparazione, una finestra permette di annullare.
+Avviando esplicitamente l’esempio si può preparare in anticipo il worker
+di lettura. Il workspace riceve lo stesso worker, oppure l’annullamento lo
+chiude. Quando `initFlow()` restituisce i gestori, `catalog.connect()`
+rimuove gli ascoltatori provvisori e passa l’azione al workspace senza
+ricreare la home. L’account facoltativo e la registrazione del service
+worker partono dopo questo passaggio.
 
 La home propone **82 strumenti**. Il catalogo ne indica 80 come attivi e due
 con supporto parziale, Office in PDF e Accessibilità di base. Le altre cinque
@@ -15,6 +26,9 @@ voci hanno stato `bloccato` e rimangono escluse dalla home.
 
 | Punto di ingresso | Responsabilità |
 | --- | --- |
+| [bootstrap.mjs](../bootstrap.mjs) | Avvio in due fasi, controllo dei fogli di stile e delle librerie, tentativi di recupero |
+| [startup.mjs](../startup.mjs) | Apertura del catalogo, esempi da link, selezione o trascinamento dei file e attesa annullabile |
+| [preferences.mjs](../preferences.mjs) | Tema e preferiti condivisi tra catalogo, strumenti e account, disponibili anche se lo storage è bloccato |
 | [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
 | [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
 | [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
@@ -529,20 +543,35 @@ interna al sito, anche se il browser ha già aperto lo stesso link con parametri
 Se la rete manca o l’hosting risponde con un errore 429 o 5xx, recupera la pagina
 senza parametri dalla cache dell’app. L’indirizzo originale resta nella barra.
 
-Il modulo di avvio verifica le tre librerie globali e le regole dei quattordici fogli
-di stile locali. Se le dipendenze sono pronte, l’app parte subito. Altrimenti
-attende fino a 900 ms dopo l’evento `load`, poi richiede una seconda volta
-solo le risorse mancanti. Il nuovo tentativo dura fino a 3,5 secondi senza
-ricaricare la pagina. Se fallisce, l’utente può riprovare mantenendo i
-parametri dell’indirizzo. I [test di avvio](../tests/browser/startup.spec.mjs)
-simulano risorse in ritardo, un CSS irraggiungibile e un errore 503
-temporaneo su `reader-search.css` e JSZip.
+Dopo la comparsa del catalogo, `prepare()` avvia in parallelo il caricamento
+del workspace, del coordinatore e delle risorse di `#engineResources`.
+Il modello HTML elenca 13 CSS e tre librerie locali, pdf-lib, JSZip e
+qrcode. Il workspace importa PDF.js tramite `pdf-engine.mjs`. L’importazione
+di `app.js` attende la disponibilità delle tre librerie perché il modulo
+usa subito i costruttori di pdf-lib. L’avvio evita `modulepreload` perché
+WebKit può riutilizzare il risultato di un precaricamento fallito anche
+dopo la riconnessione e la ricarica della pagina.
 
-Nella build il service worker installa **133 URL**. Il file `cmaps.bin`
+Per CSS e librerie `ensure()` verifica le regole o la variabile globale.
+Ogni richiesta ha un limite di 20 secondi. Dopo il caricamento, se serve,
+la verifica prosegue fino a 900 ms. Dopo una pausa di 350 ms si richiedono
+di nuovo solo le risorse mancanti. In caso di errore persistente nelle
+risorse del workspace, **Riprova** mantiene il catalogo e l’azione in
+attesa. Per un import di modulo fallito occorre ricaricare la pagina e,
+se necessario, scegliere di nuovo i file. Il link conserva i parametri.
+
+Nella build il service worker installa **136 URL**. Per i percorsi con
+l’hash della versione può riusare i byte già presenti nella cache HTTP.
+Una nuova versione prepara la propria cache prima dell’attivazione.
+Un errore temporaneo consente un solo tentativo aggiuntivo per URL,
+con un massimo di due per installazione. Un errore definitivo scarta la
+nuova cache e conserva la precedente. [Regole e prove](HOSTING-HEADERS.md).
+
+Il file `cmaps.bin`
 raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
 dei singoli file `.bcmap` estraendo gli intervalli indicati dal manifesto
 delle dimensioni. I file individuali rimangono disponibili nella build
-e vengono installati separatamente in sviluppo, per un totale di 300 URL.
+e vengono installati separatamente in sviluppo, per un totale di 303 URL.
 Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
@@ -561,8 +590,19 @@ sul sito pubblicato restano distinti dai test locali.
 ## Verifiche
 
 - [Output degli strumenti](OUTPUT-VERIFICATION.md) e [validatore](../tests/output-validator.mjs).
-- [Suite Playwright](../tests/browser/) con caricamento, download, riapertura,
-  editor, strumenti multifile, compressione e anteprime. Le viewport mobili
+- [Test di avvio](../tests/browser/startup.spec.mjs) con blocco del lettore,
+  annullamento, selezione anticipata, errori 503, recupero dei CSS e nuova
+  richiesta dei moduli interrotti mantenendo il link originale.
+  [Test delle preferenze](../verify-preferences.test.mjs) e
+  [verifica del passaggio da una vecchia cache](../scripts/check-upgrade.mjs).
+- [Benchmark di avvio](../scripts/benchmark-startup.mjs) con
+  `npm run benchmark:startup -- dist/site` dopo la build. Esegue tre
+  prove per scenario con Chromium a freddo, rete e CPU limitate e
+  service worker disabilitato. Misura separatamente catalogo ed esempio PDF.
+- [Suite Playwright](../tests/browser/) con 172 casi per ciascuna delle sei
+  configurazioni, per un totale di 1.032 test elencati in 46 file.
+  Copre caricamento, download, riapertura, editor, strumenti multifile,
+  compressione e anteprime. Le viewport mobili
   simulano le dimensioni dello schermo. Restano da verificare i dispositivi
   reali, i documenti complessi e l'usabilità con persone non tecniche.
 - [Audit axe-core](../scripts/check-accessibility.mjs) con `npm run test:accessibility`
@@ -603,7 +643,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.9 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.10 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

@@ -1,5 +1,11 @@
 # PdfDelta — piano di prodotto
 
+## 2.10.0 · Primo accesso da telefono
+
+Il [catalogo](https://pdfdelta.vercel.app/) si apre prima delle librerie che leggono e modificano i PDF. Durante il caricamento si può già cercare uno strumento, salvare un preferito o scegliere un file. Un esempio aperto subito riutilizza lo stesso lettore fino al download. L’utente può anche annullare prima che arrivi il lettore e tornare alla ricerca.
+
+Le [misure su Chromium](docs/STARTUP.md) distinguono il tempo dalla navigazione e quello dal tocco sul pulsante di esempio. Le [prove nei browser](docs/BROWSER-VERIFICATION.md) includono risposte HTTP temporanee, file scelti con il motore ancora fermo, finestre di attesa e ripresa. La verifica su dispositivi fisici e il confronto con utenti alla prima esperienza restano aperti.
+
 ## 2.9.0 · Controllo dei documenti Office prima di condividerli
 
 La [demo](https://pdfdelta.vercel.app/?demo=office) riunisce un preventivo, un foglio di calcolo e una presentazione. Ordine dei documenti e pagine scelte si applicano allo ZIP, al PDF unico e all’editor. Il [confronto con la versione precedente](docs/CASE-STUDY.md) documenta tre correzioni sui medesimi ingressi. I controlli comprendono le varianti di pagina di Word, la gestione delle aree di stampa di Excel e i grafici con dati salvati di PowerPoint.
@@ -247,7 +253,7 @@ La firma disegnata attuale non equivale a un servizio di firma digitale.
 - [x] Test su isolamento cache, offline, errori, quota e configurazione PDF.js.
 - [x] Aggiornare PDF.js e worker insieme, verificando advisory e compatibilità: 6.3.289 con risorse locali e checksum.
 - [ ] Separare catalogo, motore PDF, stato e UI dall'attuale `app.js` monolitico.
-  Catalogo, motore e modello workspace estratti; handler storici ed editor ancora in app.js.
+  Catalogo, avvio, preferenze, motore e modello del workspace sono separati. Gli strumenti storici e l’editor dipendono ancora da app.js.
 - [x] Riaprire gli output PDF/ZIP/DOCX nei test e verificarne contenuto e struttura.
   Tutti gli 82 strumenti visibili hanno un caso sintetico. La validazione copre PDF, ZIP, DOCX, XLSX, PPTX e immagini. Varianti e corpus complesso restano da ampliare.
 - [x] CI riproducibile, timeout dei test e verifiche Chromium, Firefox e WebKit con viewport desktop e mobile.
@@ -267,7 +273,7 @@ non certificano ogni opzione, documento complesso o proprietà semantica dei rep
   I risultati PDF applicati si possono ripristinare, confrontare ed esportare.
   I download diretti di altri formati restano fuori dalla cronologia.
 - [ ] Avanzamento reale, annullamento e messaggi di recupero utilizzabili.
-  Disponibili in import/export workspace; da estendere agli strumenti storici.
+  La sessione consente di interrompere anche l’attesa del lettore durante l’importazione e l’esempio. Restano da estendere agli strumenti storici.
 - [ ] Tastiera, focus, contrasto, touch e layout mobile verificati.
 - [ ] Preview desktop/mobile a fine feature e regressione dei flussi collegati.
 

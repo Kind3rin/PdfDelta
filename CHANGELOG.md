@@ -1,5 +1,12 @@
 # Cronologia delle versioni
 
+## 2.10.0 · 26 dicembre 2026
+
+- **[Primo avvio](docs/STARTUP.md)**. Puoi già cercare uno strumento, scegliere un file, cambiare tema e salvare preferiti mentre il browser prepara il motore PDF.
+- Se il lettore tarda ad arrivare puoi annullare l’apertura dell’esempio e riprovare. La ricerca rimane al suo posto. Il primo tocco sull’esempio avvia in anticipo il lettore.
+- Il [carattere Manrope](docs/FONT.md) richiede 112.176 byte in meno. L’installazione offline riutilizza i file della stessa versione quando il browser li conserva e riprova dopo un errore temporaneo.
+- La [verifica nei browser](docs/BROWSER-VERIFICATION.md) comprende un file scelto prima del caricamento, la sua esportazione e il recupero sullo stesso link.
+
 ## 2.9.0 · 26 dicembre 2026
 
 - **[Office in PDF](https://pdfdelta.vercel.app/?demo=office)** permette di spostare interi documenti, escludere singole pagine e scaricare direttamente il PDF unito. L’editor e lo ZIP conservano la stessa selezione.

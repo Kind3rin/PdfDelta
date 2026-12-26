@@ -1,8 +1,40 @@
 # Intestazioni HTTP di PdfDelta
 
+## Cache di avvio dalla versione 2.10.0
+
+[La build](../scripts/build-site.mjs) assegna a ogni versione una cartella `assets-<16 cifre esadecimali>/`. Il nome cambia quando cambiano i sorgenti distribuiti. Le seguenti regole descrivono la configurazione nel repository. Per verificare gli header realmente distribuiti serve ripetere la misura dopo la pubblicazione.
+
+| Percorso | `Cache-Control` configurato | Uso nel service worker |
+| --- | --- | --- |
+| `/`, `index.html`, `privacy.html` | `no-cache` | Installazione con `reload`. In navigazione prima la rete con `no-store`, poi la pagina installata in caso di disconnessione, 429 o 5xx. |
+| `sw.js`, manifest e icone PNG | `no-cache` | Il browser verifica il worker. Il worker aggiorna il manifest e le icone con `reload` durante l’installazione. |
+| Risorse nella cartella della versione | `public, max-age=31536000, immutable` | Il browser può riusare i byte già scaricati per mostrare la pagina, anche per `startup.mjs`, `preferences.mjs` e Manrope WOFF2. |
+
+[vercel.json](../vercel.json) limita la regola annuale ai percorsi con l’hash di 16 caratteri usando le [regole per le intestazioni di Vercel](https://vercel.com/docs/project-configuration/vercel-json#headers). Per gli host che interpretano [_headers](../_headers), il [segnaposto di Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/#match-a-path) in `/assets-:version/*` accetta una versione di lunghezza variabile. Riservare questo prefisso alle cartelle generate dalla build. GitHub Pages gestisce le intestazioni separatamente.
+
+Il [service worker](../sw.js) usa la cache HTTP predefinita solo per i percorsi previsti nella cartella della versione corrente. In sviluppo e per i nomi stabili richiede un aggiornamento. I parametri dei link, inclusi quelli di accesso, restano fuori da Cache Storage. Il font TTF rimane disponibile nella build per le prove, mentre l’installazione scarica il WOFF2 con la [licenza di Manrope](../vendor/fonts/OFL-Manrope.txt). Le risorse OCR opzionali si scaricano al primo utilizzo.
+
+Una nuova versione prepara una cache separata con al massimo otto richieste contemporanee. Accetta risposte locali 200 senza reindirizzamenti, rifiuta l’HTML al posto di una risorsa e controlla che le pagine puntino al foglio di stile della stessa versione. Per un errore di rete o HTTP 408, 429 o 5xx riprova solo l’URL interessato, una volta, con un massimo di due tentativi aggiuntivi per installazione. Attende almeno 300 ms e rinuncia se `Retry-After` richiede più di due secondi. Se l’installazione fallisce, scarta la cache incompleta e lascia attiva la versione precedente. Se esiste già una cache con lo stesso nome, come negli aggiornamenti di sviluppo, usa l’operazione atomica `Cache.addAll` con reindirizzamenti vietati.
+
+Per ripetere i controlli locali eseguire `node --test verify-security.test.js` e, dopo `npm run build`, `node scripts/check-upgrade.mjs`. Il secondo controllo usa un server locale con `no-store` e verifica il passaggio da un vecchio worker alla nuova versione e l’uso offline. I tempi e il riuso della cache HTTP dipendono anche dal browser e dalle risposte dell’host.
+
+### Prova locale del recupero dopo un errore
+
+Il 26 dicembre 2026 abbiamo servito la build di prova `assets-e2310b2f9975674e` da un server HTTP locale con le regole della tabella. A ogni apertura in un profilo pulito la prima richiesta di `vendor/qpdf/qpdf.wasm` ha ricevuto un 503 con `Retry-After: 0`. La seconda ha ricevuto il file. Dopo l’installazione abbiamo riaperto `?demo=proposta&fbclid=offline` senza accesso alle risorse del server.
+
+| Browser Playwright su Windows | Richieste al server per ciascuno tra WOFF2, `startup.mjs`, `styles.css`, `pdf-lib.min.js` | Prova di recupero | Pagine visualizzate |
+| --- | --- | --- | --- |
+| Chromium | 1 | Contesto offline | 3 |
+| Firefox | 1 | Contesto offline | 3 |
+| WebKit | 2 | Connessioni chiuse dal server, poi prova distinta con 503 su ogni richiesta | 3 in entrambe |
+
+Tutti e tre i browser hanno installato 136 risorse senza parametri nell’URL, licenza inclusa, e nessuno ha richiesto il TTF. In due ulteriori prove Chromium, un reindirizzamento 302 e un errore 503 persistente sullo stesso file hanno impedito l’attivazione e lasciato vuota Cache Storage. Questi risultati riguardano il server di prova e i browser di Playwright. Il comportamento di un telefono reale e le intestazioni di produzione richiedono verifiche separate.
+
+## Misura pubblica precedente alla versione 2.10.0
+
 Il 26 dicembre 2026 alle 03:35 UTC abbiamo eseguito sette richieste GET per ciascun sito, [Vercel](https://pdfdelta.vercel.app/?fbclid=test) e [GitHub Pages](https://kind3rin.github.io/PdfDelta/?fbclid=test). Le 14 risposte hanno restituito **200 senza reindirizzamenti**. Su entrambi i siti gli indirizzi delle risorse nell’HTML usavano la stessa cartella dichiarata da `sw.js`, `assets-c0495614e888d4ec/`.
 
-## Risposte osservate
+### Risposte osservate
 
 I percorsi partono dalla radice di ciascuna app, quindi includono `/PdfDelta/` su Pages. Per leggibilità la tabella omette il prefisso della cartella versionata e il parametro `charset=utf-8` dei tipi testuali.
 
@@ -26,7 +58,7 @@ I percorsi partono dalla radice di ciascuna app, quindi includono `/PdfDelta/` s
 | `Content-Security-Policy` | Assente | Assente |
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` | `max-age=31556952` |
 
-Su Vercel le tre regole generali e la regola di cache per il service worker corrispondevano a [vercel.json](../vercel.json). Le risposte di Pages avevano regole diverse, anche per il service worker. **Nessuno dei due siti ha restituito una CSP come intestazione HTTP.** La direttiva nel file [_headers](../_headers) non compare nelle risposte misurate.
+Su Vercel le tre regole generali e la regola di cache per il service worker corrispondevano al `vercel.json` dell’epoca. Le risposte di Pages avevano regole diverse, anche per il service worker. **Nessuno dei due siti ha restituito una CSP come intestazione HTTP.** La direttiva nel file [_headers](../_headers) non compare nelle risposte misurate.
 
 Abbiamo confrontato il valore dell’attributo `content` dei tag `meta` CSP con i sorgenti locali. La corrispondenza era esatta per tutte e quattro le pagine HTML. [index.html](../index.html) ammette il WebAssembly nel contesto degli script, i worker locali e gli URL blob, e include il dominio Supabase in `connect-src`. [privacy.html](../privacy.html) ha una politica distinta e più breve. Il controllo riguarda il testo delle direttive e non misura la loro applicazione nel browser.
 
@@ -39,7 +71,7 @@ Dalla radice del progetto, con PowerShell e Node.js, il comando legge le risorse
 import { readFileSync } from 'node:fs';
 const csp = html => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/i)?.[1];
 for (const base of ['https://pdfdelta.vercel.app/', 'https://kind3rin.github.io/PdfDelta/']) {
-  const paths = ['?fbclid=test', 'privacy.html', 'sw.js'];
+  const paths = ['?fbclid=test', 'index.html', 'privacy.html', 'sw.js', 'manifest.webmanifest', 'app-192.png', 'app-512.png'];
   for (const path of paths) {
     const url = new URL(path, base);
     if (!url.href.startsWith(base)) throw Error('Percorso inatteso');
@@ -49,7 +81,9 @@ for (const base of ['https://pdfdelta.vercel.app/', 'https://kind3rin.github.io/
     else if (path === paths[0] || path === 'privacy.html') {
       const html = await r.text(), file = path === paths[0] ? 'index.html' : path;
       console.log('CSP meta uguale', !!csp(html) && csp(html) === csp(readFileSync(file, 'utf8')));
-      if (path === paths[0]) for (const m of html.matchAll(/(?:src|href)="(assets-[a-f0-9]+\/(?:bootstrap\.mjs|app\.js|styles\.css|vendor\/fonts\/manrope-variable\.ttf))"/g)) paths.push(m[1]);
+      if (path === paths[0]) for (const m of html.matchAll(/(?:src|href)="(assets-[a-f0-9]{16}\/(?:(?:bootstrap|startup|preferences)\.mjs|app\.js|styles\.css|vendor\/fonts\/manrope-variable\.(?:woff2|ttf)))"/g)) {
+        if (!paths.includes(m[1])) paths.push(m[1]);
+      }
     } else await r.arrayBuffer();
   }
 }

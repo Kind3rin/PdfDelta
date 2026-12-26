@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "PdfDelta 2.9 · Office in PDF",
-    "subtitle": "Converti documenti Word, Excel e PowerPoint. Controlla le pagine e scegli se scaricare i PDF separati o riunirli in un file.",
+    "title": "PdfDelta 2.10 · Dal catalogo al PDF",
+    "subtitle": "Cerca uno strumento o scegli i file mentre si prepara il motore PDF. Segui il percorso dei dati fino al download sul dispositivo.",
     "output": "pdfdelta.html",
     "locale": "it",
     "feedback_links": false,
@@ -28,11 +28,11 @@
       }
     },
     "views": [
+      {"id":"startup","label":"Avvio del catalogo","focus":["hosting","cache","home","preferences","files","flow"],"note":"Apri il catalogo, scegli uno strumento o un file. Se il motore PDF è ancora in preparazione puoi attendere oppure annullare."},
       {"id":"office","label":"Office in PDF","focus":["layout","page","office","tables","excel","output"],"note":"Controlla ogni anteprima. Escludi le pagine superflue e scarica i documenti separati o in un solo PDF."},
       {"id":"scan","label":"Dalla foto al PDF","focus":["scanner","files","flow","workspace","engine","output"],"note":"Prova ?demo=scanner. Controlla il ritaglio e scarica il PDF. Per cercare parole scegli Riconosci testo."},
       {"id":"privacy","label":"Password e oscuramento","focus":["files","flow","engine","worker","redaction","output"],"note":"La password limita l’apertura. Per rimuovere i dati da una zona usa Oscura dati e controlla la copia prima di condividerla."},
-      {"id":"search","label":"Ricerca e OCR","focus":["reader","ocr","ocrWorker","languages","mixed","ocrReview"],"note":"Se la ricerca non trova il termine, prova l’OCR nelle immagini. Correggi le parole e applica il risultato per ripetere la ricerca."},
-      {"id":"edit","label":"Versioni e confronto","focus":["history","reader","versions","comparison","changes","report"],"note":"Esamina due versioni o due PDF aperti. Il confronto usa i pixel o il testo estratto. Per due file puoi scaricare un report HTML."}
+      {"id":"search","label":"Ricerca e OCR","focus":["reader","ocr","ocrWorker","languages","mixed","ocrReview"],"note":"Se la ricerca non trova il termine, prova l’OCR nelle immagini. Correggi le parole e applica il risultato per ripetere la ricerca."}
     ],
     "translations": {
       "page.title": "Architettura di {title}",
@@ -53,15 +53,15 @@
   },
   "components": [
     {"id":"report","type":"external","label":"Report HTML","sublabel":"comparison-report.mjs","pos":[30,20],"size":[180,64],"explanation":"Due PDF aperti possono produrre un report locale per posizione. Il report include le pagine con differenze o da verificare. Può contenere dati riservati."},
-    {"id":"hosting","type":"cloud","label":"Hosting statico","sublabel":"Pages o Vercel","pos":[260,20],"size":[180,64],"explanation":"La build assegna ai moduli e alle librerie un percorso legato al contenuto. Le pagine e il service worker mantengono URL stabili."},
-    {"id":"cache","type":"database","label":"Cache dell’app","sublabel":"sw.js","pos":[490,20],"size":[180,64],"explanation":"La build installa 133 URL, inclusi i quattro nuovi moduli Office. OCR e lingue si scaricano su richiesta. I documenti restano fuori dalla cache."},
-    {"id":"home","type":"frontend","label":"Catalogo strumenti","sublabel":"home.mjs · icons.mjs","pos":[720,20],"size":[180,64],"explanation":"La home propone 82 strumenti, di cui due con supporto parziale. Prova gli esempi Office con ?demo=docx, ?demo=xlsx e ?demo=pptx."},
-    {"id":"preferences","type":"frontend","label":"Tema e preferiti","sublabel":"account-preferences.mjs","pos":[950,20],"size":[180,64],"explanation":"Il registro locale distingue gli utenti. I modelli di automazione sono salvati separatamente."},
-    {"id":"account","type":"cloud","label":"Account facoltativo","sublabel":"Google · Supabase","pos":[1180,20],"size":[180,64],"explanation":"I documenti e le firme rimangono nel browser anche dopo l’accesso."},
+    {"id":"hosting","type":"cloud","label":"Hosting statico","sublabel":"Pages o Vercel","pos":[260,20],"size":[180,64],"explanation":"La build assegna ai moduli un percorso legato al contenuto. Vercel consente di riusare i file della stessa versione. Pagine e service worker mantengono URL stabili."},
+    {"id":"cache","type":"database","label":"Cache dell’app","sublabel":"sw.js","pos":[490,20],"size":[180,64],"explanation":"Il service worker installa 136 risorse. Se una nuova installazione fallisce, conserva la versione precedente. Nessun PDF viene inserito nella cache."},
+    {"id":"home","type":"frontend","label":"Catalogo strumenti","sublabel":"startup.mjs · home.mjs","pos":[720,20],"size":[180,64],"explanation":"bootstrap.mjs avvia il catalogo prima del motore PDF. Puoi cercare tra 82 strumenti, compresi due con supporto parziale, e aprire il selettore di file."},
+    {"id":"preferences","type":"frontend","label":"Tema e preferiti","sublabel":"preferences.mjs","pos":[950,20],"size":[180,64],"explanation":"Catalogo e workspace condividono tema e preferiti anche quando il browser impedisce di salvare le impostazioni. Se accedi, account-preferences.mjs gestisce la sincronizzazione."},
+    {"id":"account","type":"cloud","label":"Account facoltativo","sublabel":"Google · Supabase","pos":[1180,20],"size":[180,64],"explanation":"L’accesso facoltativo viene proposto quando gli strumenti sono pronti. Il servizio sincronizza tema e preferiti. PDF e firme restano nel browser."},
     {"id":"changes","type":"backend","label":"Pixel e testo","sublabel":"comparison-*.mjs","pos":[30,120],"size":[180,64],"explanation":"comparison-pixels.mjs confronta i rendering alla stessa scala. comparison-text.mjs individua le righe cambiate e le parole diverse. Il testo può includere contenuti nascosti."},
     {"id":"scanner","type":"frontend","label":"Scanner PDF","sublabel":"scanner.mjs · scanner-crop.mjs","pos":[260,120],"size":[180,64],"explanation":"scanner-engine.mjs cerca i quattro bordi e corregge la prospettiva. Puoi regolare il ritaglio con il dito, il mouse o la tastiera."},
-    {"id":"files","type":"external","label":"File in memoria","sublabel":"PDF · Office · Foto · TXT","pos":[490,120],"size":[180,64],"explanation":"La coda Office accoglie fino a dieci file da 25 MiB ciascuno, entro 100 MiB complessivi. Ogni file viene elaborato sul dispositivo."},
-    {"id":"flow","type":"frontend","label":"Flusso dei file","sublabel":"workspace-flow.mjs","pos":[720,120],"size":[180,64],"explanation":"workspace-flow.mjs apre office-dialog.mjs. Puoi cambiare le opzioni, escludere pagine e aggiungere i PDF al workspace."},
+    {"id":"files","type":"external","label":"File in memoria","sublabel":"PDF · Office · Foto · TXT","pos":[490,120],"size":[180,64],"explanation":"Prima che gli strumenti siano pronti, startup.mjs conserva in memoria la selezione in attesa. Puoi annullare oppure attendere l’apertura. Ricaricando dovrai scegliere di nuovo i file."},
+    {"id":"flow","type":"frontend","label":"Flusso dei file","sublabel":"workspace-flow.mjs","pos":[720,120],"size":[180,64],"explanation":"workspace-flow.mjs collega il workspace al catalogo già aperto. Riceve la richiesta in attesa senza ricreare la home o azzerare la ricerca."},
     {"id":"tools","type":"frontend","label":"Strumenti","sublabel":"app.js · tool-catalog.mjs","pos":[950,120],"size":[180,64],"explanation":"Il catalogo descrive formati e limiti. Scanner PDF consente di regolare i bordi e le ombre. JPG/PNG in PDF riunisce immagini già pronte."},
     {"id":"editor","type":"frontend","label":"Compila e firma","sublabel":"editor-*.mjs","pos":[1180,120],"size":[180,64],"explanation":"Le modalità selezionate sono segnalate anche ai lettori di schermo. La firma è grafica e le aggiunte conservano una cronologia distinta."},
     {"id":"comparison","type":"frontend","label":"Prima e dopo","sublabel":"workspace-comparison.mjs","pos":[30,220],"size":[180,64],"explanation":"Esamina le pagine nella stessa posizione con il cursore, le viste affiancate, le differenze visive o il confronto del testo."},
@@ -73,7 +73,7 @@
     {"id":"versions","type":"frontend","label":"Cronologia","sublabel":"workspace-history.mjs","pos":[30,320],"size":[180,64],"explanation":"Seleziona una versione per visualizzarla, ripristinarla o scaricarne una copia. Puoi confrontarla con la versione attiva e cancellare gli altri stati dopo conferma."},
     {"id":"ocr","type":"frontend","label":"Riconosci testo","sublabel":"ocr.mjs · ocr-document.mjs","pos":[260,320],"size":[180,64],"explanation":"La lettura standard riusa il testo esistente. Per le scansioni, scan-geometry.mjs raddrizza la copia da leggere e riporta le parole alle coordinate originali."},
     {"id":"worker","type":"backend","label":"Worker PDF","sublabel":"PDF.js · qpdf WASM","pos":[490,320],"size":[180,64],"explanation":"PDF.js condivide un worker fra le sorgenti. Per aprire o proteggere un PDF qpdf usa worker separati. La cifratura AES-256 produce una nuova copia."},
-    {"id":"engine","type":"backend","label":"Motore PDF","sublabel":"pdf-engine.mjs · pdf-lib","pos":[720,320],"size":[180,64],"explanation":"PDF.js gestisce la lettura e le anteprime. Con pdf-lib PdfDelta crea i documenti e copia le pagine selezionate in un PDF nuovo."},
+    {"id":"engine","type":"backend","label":"Motore PDF","sublabel":"pdf-engine.mjs · pdf-lib","pos":[720,320],"size":[180,64],"explanation":"PDF.js gestisce la lettura e le anteprime. Se apri subito il documento di esempio, il workspace può riusare il worker già preparato dal catalogo."},
     {"id":"workflow","type":"backend","label":"Automazioni","sublabel":"workflow-model.mjs","pos":[950,320],"size":[180,64],"explanation":"composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte."},
     {"id":"presets","type":"database","label":"Modelli salvati","sublabel":"JSON · localStorage","pos":[1180,320],"size":[180,64],"explanation":"Il salvataggio esplicito conserva fino a venti modelli con nome, operazioni e valori, compresa l’eventuale filigrana."},
     {"id":"mixed","type":"backend","label":"Pagine miste","sublabel":"ocr-mixed.mjs","pos":[30,420],"size":[180,64],"explanation":"Sulla pagina renderizzata il filtro copre il testo preesistente. Dopo il riconoscimento combina le parole delle immagini con il testo originale per la lettura."},
@@ -129,7 +129,7 @@
     {"id":"review-words","from":"mixed","to":"ocrReview","fromSide":"bottom","toSide":"top"}
   ],
   "cards": [
-    {"dot":"cyan","title":"Importazione Office","items":["Word conserva intestazioni e piè di pagina compatibili","Excel rispetta le aree di stampa","PowerPoint usa i dati salvati nei grafici"]},
+    {"dot":"cyan","title":"Avvio del catalogo","items":["Ricerca e preferiti prima del motore PDF","Una richiesta in attesa, annullabile","Se manca una libreria puoi riprovare"]},
     {"dot":"emerald","title":"Automazioni locali","items":["Fino a 50 PDF per coda e 200 MiB in ingresso","Un errore non blocca le altre copie","I modelli salvati includono il testo delle filigrane"]},
     {"dot":"rose","title":"Oscuramento permanente","items":["Ogni pagina diventa un’immagine","Controlla la copia prima di condividerla","L’originale può restare nella cronologia della scheda"]}
   ]

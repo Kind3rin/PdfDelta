@@ -11,6 +11,23 @@ in **648 ms** contro i **2.374 ms** della versione iniziale, in mediana su quest
 | 3 | `f49519c` | 487 ms | 223 ms | 523 ms |
 | 3 | Nuovo workspace | 379 ms | 152 ms | 398 ms |
 
+## Quanto si aspetta al primo accesso
+
+Su uno schermo stretto, con la connessione rallentata, la schermata di avvio poteva restare in primo piano finché tutte le librerie PDF non erano disponibili. Chi voleva solo cercare uno strumento doveva aspettare anche il lettore delle pagine.
+
+Ho separato la ricerca e le preferenze dal motore PDF. Ora il selettore dei file si apre al tocco. Se una persona cambia idea prima che arrivi il lettore, può annullare e tornare al punto della ricerca in cui era rimasta. Nel passaggio tra le due fasi il catalogo mantiene la selezione. Il [nuovo font locale](FONT.md) pesa circa un terzo del precedente.
+
+| Mediana in Chromium con rete a 2 Mbit/s | 2.9.0 | 2.10.0 |
+|---|---:|---:|
+| Dall’apertura alla disponibilità del catalogo | 4,46 s | 1,52 s |
+| Dall’apertura al risultato della ricerca | 4,93 s | 2,07 s |
+| Dall’apertura al PDF di esempio scaricato | 9,26 s | 7,91 s |
+| Dal tocco su **Prova con un esempio** al PDF scaricato | 4,71 s | 6,21 s |
+
+Il tempo totale per ottenere il PDF scende di 1,35 secondi. Il tocco è possibile quasi tre secondi prima e da quel momento l’attesa aumenta di 1,51 secondi. È il punto ancora da migliorare. La [prova ripetibile](STARTUP.md) usa un profilo pulito per ogni percorso, tre esecuzioni per versione e uno schermo simulato di 393 × 751 pixel. Riapre i sei PDF scaricati e controlla i titoli delle tre pagine.
+
+Una prima ottimizzazione anticipava il download dei moduli JavaScript con `modulepreload`. Interrompendo una richiesta su WebKit, anche la ricarica poteva riusare l’errore. Tolto il precaricamento dei moduli, il [test di recupero](../tests/browser/startup.spec.mjs) richiede una nuova risposta per ciascun file interrotto e controlla che il link di partenza rimanga invariato.
+
 ## Quali dati arrivano nel PDF
 
 Ho aperto gli stessi tre [documenti del festival Forma](OFFICE.md) con i convertitori di `3ea5856` e della versione 2.9.0. Ho poi unito le pagine nell’editor e riletto entrambi i PDF in PDFium. I due file avevano quattro pagine e il totale corretto. Contare le pagine sarebbe bastato a nascondere tre errori.
