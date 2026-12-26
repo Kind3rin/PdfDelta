@@ -19,6 +19,16 @@ const STATIC = [
   "./app-512.png",
 ];
 const BUNDLE = [
+  "./studio.mjs",
+  "./studio-sheet.mjs",
+  "./studio-icons.mjs",
+  "./studio-marks.mjs",
+  "./studio-signature.mjs",
+  "./studio.css",
+  "./studio-signature.css",
+  "./vendor/fonts/caveat-latin-600-normal.woff2",
+  "./vendor/fonts/OFL-Caveat.txt",
+  "./vendor/PHOSPHOR-LICENSE.txt",
   "./styles.css",
   "./app.js",
   "./workspace-reader.mjs",

@@ -36,3 +36,8 @@ runtime; nessun documento inviato a servizi esterni.
 Tesseract.js 7.0.0, tesseract.js-core 7.0.0 e tessdata_fast 4.1.0 per italiano
 e inglese, distribuiti con licenza Apache-2.0. Il browser richiede il motore
 e le lingue al primo utilizzo. [Licenze, modifiche e riproduzione](ocr/README.md).
+
+## Studio
+
+- [Phosphor Icons](https://github.com/phosphor-icons/react), subset di icone bold di @phosphor-icons/react 2.1.10 incorporato in studio-icons.mjs. [Licenza MIT](PHOSPHOR-LICENSE.txt).
+- [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat), alfabeto latino 600 in WOFF2 per la firma digitata. [SIL Open Font License 1.1](fonts/OFL-Caveat.txt).

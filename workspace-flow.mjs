@@ -1,3 +1,4 @@
+import { initStudio } from './studio.mjs';
 import { stationery } from './stationery.mjs';
 import { formats } from './home.mjs';
 import { createMergePanel } from './workspace-merge.mjs';
@@ -287,6 +288,8 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
   });
   window.addEventListener('pdfdelta-tool', event => {
     const { tool } = event.detail;
+    studio.leave();
+    resumeStudio = false;
     if (tool.id !== 'edit-pdf') showPages();
     picker.close();
     if (tool.id === 'merge' && lastFiles.length === 1 && isPdf(lastFiles[0])) {
@@ -421,12 +424,14 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
         else if (!home.hidden) $('homeDemo').focus({ preventScroll: true });
       }
     },
-    onResume() { home.hidden = true; host.hidden = false; top(); },
+    onResume() { home.hidden = true; host.hidden = false; top(); if (resumeStudio) studio.open(); },
   };
 
   function goHome(category) {
     if (busy()) return;
     if (!$('editor').hidden && bridge.hasAnnotations() && !confirm('Scartare le aggiunte non applicate e uscire dall’editor?')) return;
+    resumeStudio = studio.visible() && Boolean(lastFiles.length);
+    studio.leave();
     showPages();
     intent = null;
     $('wsDemo').dataset.compress = 'false';
@@ -461,6 +466,11 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
     $('wsError').hidden = false;
     $('wsError').focus();
   }
+  $('wsDismissError').onclick = () => {
+    $('wsError').hidden = true;
+    if (!lastFiles.length && !intent) goHome();
+    else if (studio.visible()) $('studioHome').focus({preventScroll:true});
+  };
   window.addEventListener('pdfdelta-input-error', event => inputError(event.detail));
   function receiveFiles(files) {
     if (!files.length || busy()) return;
@@ -548,6 +558,8 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
     }
     const primary = quick.querySelector('[data-flow-tool]');
     const mixed = hasPages && files.some(file => !isPdf(file));
+    $('studioOpen').hidden = mixed;
+    if (mixed) studio.leave();
     const text = files.some(file => /\.txt$/i.test(file.name));
     if (loaded && !hasPages) {
       emptyTitle.textContent = files.length === 1 ? files[0].name : files.length + ' file da convertire';
@@ -576,6 +588,10 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
   }
 
   function applyTool(tool, example = false) {
+    if (tool.id === 'edit-pdf' && lastFiles.length === 1 && isPdf(lastFiles[0])) {
+      studio.open(example ? lastFiles[0] : null);
+      return;
+    }
     choose(tool.id);
     if (tool.id === 'compress-scan' && (tool.target || example)) {
       void openTarget(tool.target || { amount: '500', unit: 'KB' });
@@ -592,6 +608,7 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
     update(lastFiles);
     top();
     if (intent) queueMicrotask(() => applyIntent(true));
+    else if (event.detail.name === 'Proposta-studio.pdf') studio.open(event.detail);
   });
 
   // Preserve the slots of non-PDF files when the PDF engine prepares local copies.
@@ -654,6 +671,7 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
         if (comparing && pdfs.length === files.length) choose(actionPanel.dataset.activeTool);
         else if (!pdfs.length || pdfs.length !== files.length) choose(quick.querySelector('[data-flow-tool]').dataset.flowTool);
         else if (pdfs.length > 1) choose('merge');
+        else if (!previous.length) studio.open();
       }
     }).catch(error => inputError(error.message));
   });
@@ -691,6 +709,7 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
       outcome.hidden = false;
     }
     workspace.status(summary || 'Modifica applicata. Puoi continuare oppure scaricare il PDF.');
+    if (studio.visible()) studio.message(summary || 'Modifica applicata.');
     top();
     return true;
   }
@@ -870,12 +889,23 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
       inputError(error.message || 'Impossibile aprire lo strumento. Riprova.');
     } finally { opening = batchExample = mixedScan = false; repeatQuery = ''; }
   });
+  let resumeStudio = false;
+  const studio = initStudio({
+    workspace, host, busy, pageBar, restoreQuick, showPages, goHome,
+    async replace(file) {
+      if (!await workspace.open([file], true, {operation:'Apertura di un altro PDF'})) return false;
+      lastFiles = workspace.getFiles();
+      bridge.replaceFiles(lastFiles);
+      update(lastFiles);
+      return true;
+    },
+  });
   update(bridge.getAllFiles());
   const reflectBusy = () => {
     const locked = busy();
     if (locked && formatPicker.open) formatPicker.close();
     host.setAttribute('aria-busy', String(locked));
-    for (const panel of [home, quick, actionPanel, merge.panel, fileDetails, picker, $('editor')]) panel.inert = locked;
+    for (const panel of [home, quick, actionPanel, merge.panel, fileDetails, picker, $('editor'), $('studio')]) panel.inert = locked;
     // The editor becomes visible before rendering ends, while it is still inert.
     if (!locked && !$('editor').hidden && document.activeElement === document.body) back.focus({ preventScroll: true });
   };

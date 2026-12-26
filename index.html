@@ -35,7 +35,8 @@
       <h2 id="guideTitle">Come funziona PdfDelta</h2>
       <ol>
         <li><strong>Apri o trascina i file</strong>Puoi scegliere uno strumento anche prima di aprire un file. Fino a 100 MB per file, 200 MB per sessione e 1.000 pagine.</li>
-        <li><strong>Lavora sulle pagine</strong>Seleziona le miniature per spostarle, ruotarle o duplicarle. Con Maiusc selezioni un intervallo. Con Invio apri l’anteprima.</li>
+        <li><strong>Modifica il PDF</strong>Tocca il foglio per scrivere, aggiungere la data o firmare. Trascina un elemento per spostarlo. La firma è grafica. Con Strumenti trovi anche conversione, compressione e oscuramento.</li>
+        <li><strong>Organizza le pagine</strong>Apri Pagine. Seleziona le miniature per spostarle, ruotarle o duplicarle. Con Maiusc selezioni un intervallo. Con Invio apri l’anteprima.</li>
         <li><strong>Controlla cosa è cambiato</strong>Apri Cronologia per confrontare due versioni, ripristinare un passaggio o scaricarne una copia. Puoi provare su un <a href="?demo=confronto" target="_blank" rel="noopener">preventivo di esempio ↗</a>.</li>
         <li><strong>Da Office a PDF</strong>Apri fino a dieci file Word, Excel o PowerPoint. Controlla le pagine e scegli se modificarle o scaricarle. <a href="?demo=office" target="_blank" rel="noopener">Prova tutti e tre i formati ↗</a></li>
         <li><strong>Rispetta un limite di peso</strong>In Comprimi PDF indica il peso massimo e confronta le immagini prima di scaricare. <a href="?demo=compressione" target="_blank" rel="noopener">Prova con una guida illustrata ↗</a></li>
@@ -92,6 +93,7 @@
         <div id="wsError" class="ws-error" role="alert" tabindex="-1" hidden>
           <div><strong>Operazione non riuscita</strong><p id="wsErrorMessage"></p><small>I documenti già aperti restano disponibili.</small></div>
           <button id="wsErrorRetry" type="button">Scegli un altro file</button>
+          <button id="wsDismissError" type="button" aria-label="Chiudi avviso">×</button>
         </div>
         <div class="ws-toolbar" role="group" aria-label="Organizza le pagine">
           <button id="wsUndo" type="button" disabled>Annulla</button><button id="wsRedo" type="button" disabled>Ripeti</button>
@@ -251,6 +253,8 @@
       <link rel="stylesheet" href="split-preview.css" />
       <link rel="stylesheet" href="reader-search.css" />
       <link rel="stylesheet" href="comparison.css" />
+      <link rel="stylesheet" href="studio.css" />
+      <link rel="stylesheet" href="studio-signature.css" />
       <script src="vendor/pdf-lib.min.js" data-library="PDFLib"></script>
       <script src="vendor/jszip.min.js" data-library="JSZip"></script>
       <script src="vendor/qrcode-generator.js" data-library="qrcode"></script>
