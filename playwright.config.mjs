@@ -12,7 +12,8 @@ const projects = ['chromium', 'firefox', 'webkit'].flatMap(browserName => [
 export default defineConfig({
   testDir: './tests/browser',
   timeout: 60000,
-  globalTimeout: 10 * 60 * 1000,
+  // CI splits the six projects across three independent jobs.
+  globalTimeout: (process.env.CI ? 10 : 18) * 60 * 1000,
   expect: { timeout: 15000 },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
