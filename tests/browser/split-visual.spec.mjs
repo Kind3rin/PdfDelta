@@ -31,8 +31,15 @@ async function start(page, demo = false) {
 }
 
 async function download(page, selector, name) {
+  // WebKitGTK normalizes spaces in the suggested filename. Check the original
+  // application request independently, including spaces in duplicate suffixes.
+  await page.evaluate(() => {
+    window.addEventListener('pdfdelta-output', event => { window.requestedName = event.detail.filename; }, { once: true });
+  });
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator(selector).click()]);
-  expect(file.suggestedFilename()).toBe(name);
+  expect(await page.evaluate(() => window.requestedName)).toBe(name);
+  const webkitGTK = process.platform === 'linux' && page.context().browser().browserType().name() === 'webkit';
+  expect(file.suggestedFilename()).toBe(webkitGTK ? name.replaceAll(' ', '_') : name);
   return readFile(await file.path());
 }
 
