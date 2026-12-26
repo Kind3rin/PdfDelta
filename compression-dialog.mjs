@@ -47,7 +47,7 @@ async function shrink(file, limitBytes, signal, report) {
   } finally { batch.dispose(); }
 }
 
-export function openCompression(file, { filename, example, download }) {
+export function openCompression(file, { filename, limit: initialLimit, download }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'compressionDialog';
   dialog.setAttribute('aria-labelledby', 'ctTitle');
@@ -100,7 +100,8 @@ export function openCompression(file, { filename, example, download }) {
   get('Name').title = name;
   get('Before').textContent = size(file.size);
   get('Before').title = number(file.size) + ' byte';
-  input.value = example ? '500' : String(Math.max(1, Math.min(500, Math.floor(file.size / 2000))));
+  unit.value = initialLimit?.unit || 'KB';
+  input.value = initialLimit?.amount ?? String(Math.max(1, Math.min(500, Math.floor(file.size / 2000))));
   let result, run, preview;
   const closed = new Promise(resolve => {
     dialog.onclose = () => {
@@ -212,7 +213,7 @@ export function openCompression(file, { filename, example, download }) {
   document.body.append(dialog);
   dialog.showModal();
   clear();
-  if (example) void calculate();
+  if (initialLimit) void calculate();
   else showPreview(null);
   return closed;
 }

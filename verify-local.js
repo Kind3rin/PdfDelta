@@ -672,7 +672,7 @@ async function main() {
     if (!value.libs.pdfLib || !value.libs.jszip || !value.libs.pdfjs || !value.libs.qrcode) failures.push("librerie mancanti");
     if (value.worker !== `${staticSite.origin}${bundle}/vendor/pdfjs/build/pdf.worker.min.mjs`) failures.push("worker PDF.js non locale");
     const popular = ['scan-to-pdf', 'protect', 'merge', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'];
-    if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 16 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !popular.every(id => value.initialUx.popularTools.includes(id)) || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("82 strumenti")) failures.push("UX iniziale non riuscita");
+    if (value.initialUx.firstHeading !== "Il tuo studio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 16 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !popular.every(id => value.initialUx.popularTools.includes(id)) || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("82 strumenti")) failures.push("UX iniziale non riuscita");
     if (value.merge !== "Documenti-uniti.pdf") failures.push("merge non riuscito");
     if (value.guidedUx.selected !== value.merge || value.guidedUx.runText !== "Unisci e scarica" ||
       !value.guidedUx.singleAction || value.guidedUx.pages !== 2 ||

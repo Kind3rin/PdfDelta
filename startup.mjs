@@ -22,11 +22,21 @@ export function startCatalog(retry) {
   let timer, slowTimer;
   const catalog = createHome({
     bridge: preferences,
-    onTool: tool => request('onTool', tool, tool.name),
+    onTool(tool, pickFile = false) {
+      // Keep the contextual upload view if the picker is cancelled. Only a
+      // synchronous gesture can open it, never a delayed engine callback.
+      request('onTool', tool, tool.name);
+      if (!pickFile || !navigator.userActivation?.isActive) return;
+      if (pending?.value === tool && !failed) {
+        input.accept = tool.accepts.map(type => '.' + type).join(',') || formats;
+        input.click();
+      } else if (actions && !$('flowOpen').hidden && !$('visualWorkspace').hidden && !$('wsEmpty').hidden) input.click();
+    },
     onDemo: () => request('onDemo', null, 'Documento di esempio'),
     onUpload() {
       if (actions) return actions.onUpload();
       // A file chooser opened after an await can lose the gesture on mobile.
+      clearRequest();
       input.click();
     },
     onResume: () => actions?.onResume(),
@@ -37,7 +47,9 @@ export function startCatalog(retry) {
     event.stopImmediatePropagation();
     const files = [...input.files];
     input.value = '';
-    if (files.length) receive(files);
+    if (!files.length) return;
+    if (pending?.key === 'onTool') pending.files = files;
+    else receive(files);
   }, { capture: true, signal });
 
   function receive(files) {
@@ -60,13 +72,14 @@ export function startCatalog(retry) {
 
   function show() {
     if (!pending) return;
+    const hasFiles = pending.key === 'receiveFiles' || pending.files?.length;
     $('engineTitle').textContent = pending.label;
     $('engineText').textContent = failed
       ? (reload ? 'Caricamento interrotto. Ricarica la pagina per riprovare.' +
-        (pending.key === 'receiveFiles' ? ' Dovrai scegliere di nuovo i file.' : '')
+        (hasFiles ? ' Dovrai scegliere di nuovo i file.' : '')
         : 'Alcuni strumenti non sono disponibili. Controlla la connessione e riprova.')
       : slow ? 'La connessione è lenta. Puoi aspettare o tornare al catalogo.' +
-        (pending.key === 'receiveFiles' ? ' Se ricarichi la pagina dovrai scegliere di nuovo i file.' : '')
+        (hasFiles ? ' Se ricarichi la pagina dovrai scegliere di nuovo i file.' : '')
         : 'Preparazione degli strumenti PDF. I file restano sul dispositivo.';
     dialog.querySelector('progress').hidden = failed;
     restore.hidden = !failed && !slow;
@@ -92,6 +105,7 @@ export function startCatalog(retry) {
     clearTimeout(timer);
     pending?.worker?.destroy();
     pending = null;
+    input.accept = formats;
     $('engineTitle').textContent = '';
     if (dialog.open) dialog.close();
   }
@@ -164,6 +178,7 @@ export function startCatalog(retry) {
       pending = null;
       clearRequest();
       if (task) actions[task.key](task.worker ?? task.value);
+      if (task?.files) actions.receiveFiles(task.files);
     },
   };
 }

@@ -46,7 +46,13 @@ export function initWorkspace(bridge) {
   let selectedAnchor, outputName = '';
   const renderTasks = new Map();
   let jobAbort;
-  const status = message => { $('wsStatus').textContent = message; };
+  const pageHint = 'Seleziona o trascina le pagine per riordinarle.';
+  const selectionHint = 'Estrai la selezione o modifica le pagine.';
+  const status = message => {
+    $('wsStatus').toggleAttribute('data-hint', message === pageHint || message === selectionHint);
+    $('wsStatus').toggleAttribute('data-duplicate', Boolean(message) && $('wsOutcome')?.textContent === message);
+    $('wsStatus').textContent = message;
+  };
   const showError = message => {
     status(message);
     $('wsErrorMessage').textContent = message;
@@ -129,8 +135,11 @@ export function initWorkspace(bridge) {
     rename.hidden = !history.pages.length || !filename.hidden;
     rename.disabled = locked;
     const allSelected = selected.size > 0 && selected.size === history.pages.length;
-    const selectLabel = $('wsSelectAll').querySelector('span') || $('wsSelectAll');
+    const selectButton = $('wsSelectAll');
+    const selectLabel = selectButton.querySelector('span') || selectButton;
     selectLabel.textContent = allSelected ? 'Deseleziona tutto' : 'Seleziona tutto';
+    selectButton.setAttribute('aria-label', selectLabel.textContent);
+    selectButton.dataset.short = allSelected ? 'Deseleziona' : 'Tutto';
     $('wsUndo').disabled = locked || !history.canUndo;
     $('wsRedo').disabled = locked || !history.canRedo;
     for (const id of ['wsExport', 'wsOtherFormats', 'wsSelectAll', 'wsFind', 'wsHistory']) $(id).disabled = locked || !history.pages.length;
@@ -206,7 +215,7 @@ export function initWorkspace(bridge) {
       selectedAnchor = null;
       limit = 60;
       render();
-      status('Documento pronto. Seleziona le pagine per organizzarle.');
+      status(pageHint);
     } catch (error) {
       await Promise.allSettled(staged.filter(s => !sources.has(s.key)).map(s => s.task.destroy()));
       if (!sources.size) releaseWorker();
@@ -338,7 +347,8 @@ export function initWorkspace(bridge) {
       }
       canvas.setAttribute('aria-hidden', 'true');
       const caption = document.createElement('span'); caption.className = 'page-caption';
-      caption.textContent = `${position + 1}`;
+      // Separate the position from the next text node (the source file name).
+      caption.textContent = `${position + 1} `;
       const label = document.createElement('small'); label.textContent = source.file.name;
       const expand = iconButton('expand', `Ingrandisci pagina ${position + 1}`);
       expand.className = 'page-expand';
@@ -433,6 +443,7 @@ export function initWorkspace(bridge) {
   function updateSelection() {
     $('wsPages').querySelectorAll('[data-page]').forEach(card => card.setAttribute('aria-pressed', String(selected.has(card.dataset.page))));
     controls();
+    if ($('wsStatus').hasAttribute('data-hint')) status(selected.size ? selectionHint : pageHint);
   }
   $('wsPages').onclick = event => {
     const card = event.target.closest('[data-page]');

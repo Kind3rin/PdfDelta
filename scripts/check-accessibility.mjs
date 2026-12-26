@@ -84,6 +84,12 @@ async function checkViewport(browser, width, height) {
   await page.unrouteAll({ behavior: 'wait' });
   await load('/');
   await inspect(page, 'Home chiara');
+  await page.locator('.view-switch [aria-label="Elenco"]').click();
+  await inspect(page, 'Strumenti in elenco');
+  await page.locator('#homeSearch').fill('200 kb');
+  await inspect(page, 'Ricerca con un limite');
+  await page.locator('#homeSearch').press('Escape');
+  await page.locator('.view-switch [aria-label="Griglia"]').click();
   await page.locator('#themeToggle').click();
   await page.locator('html[data-theme="dark"]').waitFor();
   await page.locator('#seeAll').click();
@@ -166,6 +172,10 @@ async function checkViewport(browser, width, height) {
   await load('/?demo=proposta');
   await page.locator('#wsExport:enabled').waitFor();
   await inspect(page, 'Documento di esempio');
+  const firstPage = page.locator('[data-page]').first();
+  await firstPage.click();
+  await inspect(page, 'Pagina selezionata');
+  await firstPage.click();
   await page.locator('#flowAllTools').click();
   await page.locator('#toolSearch').waitFor();
   await inspect(page, 'Scelta strumento');

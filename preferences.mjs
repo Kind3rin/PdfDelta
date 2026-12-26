@@ -24,7 +24,7 @@ function load() {
   try { favorites = selected(JSON.parse(read(favoritesKey))); }
   catch { favorites = new Set(); }
   const saved = read(themeKey);
-  if (saved === 'dark' || saved === 'light') window.document.documentElement.dataset.theme = saved;
+  if (saved === 'dark' || saved === 'light') setTheme(saved);
 }
 
 function persistFavorites() {
@@ -32,9 +32,14 @@ function persistFavorites() {
   window.dispatchEvent(new Event('pdfdelta-favorites'));
 }
 
+function setTheme(theme) {
+  window.document.documentElement.dataset.theme = theme;
+  window.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#141519' : '#f7f6f2');
+}
+
 function toggleTheme() {
   const root = window.document.documentElement;
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
   remember(themeKey, root.dataset.theme);
   window.dispatchEvent(new Event('pdfdelta-preferences'));
 }
@@ -59,7 +64,7 @@ export const preferences = {
     // the local-edit event that would upload the same settings again.
     favorites = selected(value?.favorites);
     const theme = value?.theme === 'dark' ? 'dark' : 'light';
-    window.document.documentElement.dataset.theme = theme;
+    setTheme(theme);
     remember(themeKey, theme);
     persistFavorites();
   },

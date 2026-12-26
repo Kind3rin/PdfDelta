@@ -3,16 +3,24 @@
 .ws-heading,.ws-primary,.ws-name,.ws-toolbar,.ws-toolbar button,.ws-page-bar>div:first-child,.ws-page-bar button,
 .ws-status,.ws-error,.ws-reader-toolbar,.ws-reader-group,.ws-dialog-head,.editor-toolbar,.editor-actions,.editor-pages,
 .editor-history,.segmented-control,#signaturePadPanel>div,.category-bar { display: flex; align-items: center; gap: 8px }
-.ws-heading { justify-content: space-between; gap: 20px; margin-bottom: 24px }
+/* Document title and actions */
+.ws-heading { justify-content: space-between; gap: 20px; margin-bottom: 20px }
 .ws-heading>div:first-child,.ws-name,.ws-canvas-area,.ws-sidebar,.editor-shell { min-width: 0 }
-.ws-kicker,.ws-divider,.tools-section .eyebrow,.hero-search label,.search-shell span { display: none }
-.ws-name { padding-bottom: 4px }
-#wsTitle { font-size: clamp(22px, 2.3vw, 32px); letter-spacing: -.045em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-#wsRename,.page-expand,.ws-reader-toolbar button { width: 38px; height: 38px; flex: none; display: grid; place-items: center; color: var(--muted) }
-#wsFilename { font-size: 19px; font-weight: 700; width: min(440px, 100%) }
-#wsSummary { font-size: 14px }
-#wsOutcome { margin-top: 6px; color: var(--green); font-size: 14px; font-weight: 700 }
-.ws-primary { flex: none; gap: 12px }
+.ws-heading>div:first-child { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px }
+.ws-kicker {
+  grid-area: 1 / 1 / 3; display: grid; place-items: center; width: 49px; height: 54px;
+  color: var(--accent-ink); background: var(--tint); border-radius: 14px;
+}
+.ws-kicker .icon { width: 27px; height: 27px }
+.ws-divider,.tools-section .eyebrow,.hero-search label,.search-shell span,.ws-dock:empty { display: none }
+.ws-name { grid-column: 2; gap: 4px }
+#wsTitle { font-size: clamp(20px, 1.9vw, 26px); letter-spacing: -.042em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+#wsRename,.page-expand,.ws-reader-toolbar button { width: 36px; height: 36px; flex: none; display: grid; place-items: center; color: var(--muted) }
+#wsRename .icon { width: 17px; height: 17px }
+#wsFilename { font-size: 18px; font-weight: 700; width: min(440px, 100%) }
+#wsSummary { font-weight: 600; font-size: 13px; grid-column: 2 }
+#wsOutcome { grid-column: 2; margin-top: 5px; color: var(--green); font-size: 13px; font-weight: 700; overflow-wrap: anywhere }
+.ws-primary { flex: none; gap: 10px }
 .ws-export { display: flex; align-items: stretch }
 #wsExport { border-radius: 9px 0 0 9px; white-space: nowrap; border-right: 0 }
 #wsOtherFormats { flex: 0 0 44px; padding-inline: 0; border-radius: 0 9px 9px 0; border-left-color: #ffffff59 }
@@ -28,20 +36,40 @@
 .ws-format-list .tool-art { width: 36px; height: 36px }
 .ws-format-list small { display: block; font-size: 13px; font-weight: 500; margin-top: 2px }
 .ws-format-list .icon-right { margin-left: auto; color: var(--muted) }
-.ws-body { display: grid; grid-template-columns: minmax(210px, 22%) minmax(0, 1fr); align-items: start; gap: 24px }
-.ws-sidebar { display: grid; gap: 16px }
+.ws-body { display: grid; grid-template-columns: clamp(224px, 20%, 255px) minmax(0, 1fr); align-items: start; gap: 20px }
+.ws-sidebar { display: grid; align-content: start; gap: 12px }
 .flow-actions,.merge-order,.flow-files,.run-card,.ws-canvas-area {
-  background: var(--surface); border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 1px 3px #201e2a04;
+  background: var(--surface); border-radius: 17px; border: 1px solid var(--line); box-shadow: 0 2px 3px #201e2a04;
 }
-.flow-actions { padding: 18px 12px 12px }
-.flow-actions h2,.ws-page-bar h2,.run-card h2 { font-size: 19px }
+.flow-actions { padding: 18px 10px 10px }
+.flow-actions h2,.ws-page-bar h2,.run-card h2 { font-size: 18px }
 .flow-actions h2 { margin: 0 10px 12px }
-.flow-actions button { padding: 13px 10px; text-align: left; width: 100%; display: flex; align-items: center; gap: 12px; font-weight: 650 }
-.flow-actions button svg { color: var(--muted); width: 19px; height: 19px }
-.flow-actions button:hover,.ws-page-bar button:enabled:hover,#wsRename:hover,.ws-reader-toolbar button:enabled:hover,.editor-toolbar button:enabled:not(.button-accent):hover,.ws-dialog-head button:hover { background: var(--soft); color: var(--ink) }
-#flowAllTools { border-top: 1px solid var(--line); border-radius: 0; margin-top: 7px; padding-top: 16px }
-#flowAllTools .icon-right { margin-left: auto }
-.flow-actions button[aria-pressed=true],.flow-actions button[aria-pressed=true] svg { background: var(--tint); color: var(--accent-ink) }
+.flow-actions button {
+  padding: 7px 10px; text-align: left; width: 100%; display: flex; align-items: center;
+  gap: 11px; font-size: 14px; font-weight: 675;
+}
+.flow-actions .flow-scroll { display: none }
+.flow-actions button svg { flex: none; width: 19px; height: 19px }
+.flow-strip button { --tone: #7651cd }
+.flow-strip [data-flow-tool="compress-scan"] { --tone: #14876b }
+.flow-strip [data-flow-tool="pdf-to-jpg"] { --tone: #c47518 }
+.flow-strip [data-flow-tool="split"] { --tone: #d54d34 }
+.flow-strip [data-flow-tool="protect"] { --tone: #3376cc }
+.flow-strip [data-flow-tool="ocr"] { --tone: #00838b }
+.flow-strip [data-flow-tool="redact"] { --tone: #bc4679 }
+.flow-strip [data-flow-tool="workflow"] { --tone: #5759cb }
+.flow-strip [data-flow-tool="scan-to-pdf"] { --tone: #16887c }
+.flow-strip .icon {
+  width: 32px; height: 32px; padding: 6px; border-radius: 10px; stroke-width: 1.95;
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 11%, var(--surface));
+}
+:root[data-theme=dark] .flow-strip .icon { color: color-mix(in srgb, var(--tone) 55%, white) }
+.flow-actions button:enabled:hover,.ws-page-bar button:enabled:hover,#wsRename:hover,.ws-reader-toolbar button:enabled:hover,.editor-toolbar button:enabled:not(.button-accent):hover,.ws-dialog-head button:hover { background: var(--soft); color: var(--ink) }
+#flowAllTools { background: var(--soft); border-radius: 11px; padding: 12px 14px; margin-top: 8px; gap: 9px }
+#flowAllTools .icon-right { margin-left: auto; width: 16px }
+#flowAllTools:hover { background: var(--line) }
+.flow-strip button[aria-pressed=true] { background: color-mix(in srgb, var(--tone) 9%, var(--surface)) }
+.flow-strip button[aria-pressed=true] .icon { background: var(--tone); color: white }
 .flow-files { padding: 0 18px; font-size: 13px }
 :is(.flow-files,.merge-order) summary { font-size: 14px; cursor: pointer; font-weight: 700; padding-block: 15px }
 .flow-files details { border-top: 1px solid var(--line) }
@@ -50,9 +78,10 @@
 .file-list li { display: grid; align-items: center; gap: 4px; grid-template-columns: minmax(0, 1fr) auto 26px; border-top: 1px solid var(--line); padding-block: 10px; font-size: 12px; color: var(--muted) }
 .file-name { color: var(--ink); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 700 }
 .file-name small { display: none }
-.remove-file,#dismissTool { color: var(--muted); font-size: 22px; font-weight: 500; width: 28px; height: 32px }
+.remove-file,.run-card #dismissTool { color: var(--muted); font-size: 22px; font-weight: 500; width: 28px; height: 32px }
 #wsReset,#clearQueue { padding: 10px 0; margin-bottom: 8px; color: var(--accent-ink); font-size: 13px }
-#dismissTool { position: absolute; right: 9px; top: 10px }
+.run-card #dismissTool { position: absolute; right: 9px; top: 10px }
+.run-card #dismissTool span { display: none }
 .run-card { position: relative; padding: 18px; min-width: 0; overflow-wrap: anywhere }
 #run-title { padding-right: 20px }
 .compatibility-note,.result-panel,.option-note { font-size: 13px; color: var(--muted); margin: 10px 0 }
@@ -69,25 +98,33 @@
 }
 #wsCompareFiles.primary:not([hidden]) ~ #runTool:enabled:hover { background: var(--soft) }
 
-.ws-canvas-area { background: var(--paper); overflow: clip }
+.ws-canvas-area { overflow: clip }
+.flow-loaded:not(.flow-editing) .ws-canvas-area {
+  background-color: color-mix(in srgb, var(--ink) 3%, var(--bg));
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) .8px, transparent 1px);
+  background-size: 17px 17px;
+}
 .flow-loaded:not(.flow-editing) .ws-page-bar { position: sticky; top: 0; z-index: 3 }
-.ws-page-bar { border-radius: 16px 16px 0 0 }
-.page-cell { scroll-margin-top: 180px }
-.ws-page-bar { background: var(--surface); padding: 16px 20px; border-bottom: 1px solid var(--line) }
-.ws-page-bar>div:first-child { flex-wrap: wrap }
-.ws-page-bar p { font-size: 13px; margin: 0 auto 0 8px }
-.ws-page-bar:has(#wsExportSelection:not([hidden])) p { display: none }
-.ws-page-bar h2:has(~ #wsExportSelection:not([hidden])) { margin-right: auto }
-#wsHistory { position: relative }
+.page-cell { scroll-margin-block: 145px 16px }
+.ws-page-bar { background: var(--surface); padding: 10px 14px; border-bottom: 1px solid var(--line) }
+.ws-page-bar>div:first-child { gap: 4px; flex-wrap: wrap }
+.ws-page-bar h2 { margin: 0 10px 0 6px }
 #wsHistory[data-changed=true] { color: var(--accent-ink); background: var(--tint) }
-.ws-page-bar button,.ws-dialog-head button { min-height: 36px; padding: 6px 10px; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 650 }
-.ws-page-bar button svg { width: 17px; height: 17px }
-.ws-toolbar { gap: 5px; flex-wrap: wrap; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line) }
-.ws-toolbar button { color: var(--ink); border: 1px solid var(--line) }
-.ws-toolbar button:disabled { border-color: transparent; opacity: .57 }
+.ws-page-bar button,.ws-dialog-head button { min-height: 38px; padding: 6px 9px; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 675 }
+.ws-page-bar button svg { width: 18px; height: 18px }
+#wsSelectAll { margin-right: auto; color: var(--ink); background: var(--soft) }
+#wsSelectAll:enabled:hover { background: var(--line) }
+#wsCompare:disabled,[data-selected=false] .ws-toolbar { display: none }
+#wsCompare { color: var(--accent-ink) }
+.ws-toolbar { gap: 5px; flex-wrap: wrap; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line) }
+.ws-toolbar button { color: var(--ink); border: 1px solid var(--line); gap: 6px }
 .ws-toolbar [data-edit=remove]:enabled,#wsExportSelection { color: var(--accent-ink) }
-#wsExportSelection { background: var(--tint); border-color: transparent }
+#wsExportSelection { margin-left: auto; background: var(--tint); border-color: transparent }
 .ws-pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 24px }
+.ws-pages:has(.page-cell:only-child) { grid-template-columns: minmax(0, 305px); justify-content: center }
+@media (min-width: 971px) {
+  .ws-pages:has(.page-cell:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 305px)); justify-content: center }
+}
 .page-cell { position: relative; min-width: 0 }
 .page-cell[data-drop]::after { content: ''; position: absolute; top: 0; height: 100%; width: 4px; background: var(--accent); border-radius: 4px }
 .page-cell[data-drop=before]::after { left: -9px }
@@ -96,20 +133,34 @@
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 100%; height: 100%; padding: 12px 14px 43px; border: 2px solid transparent; cursor: grab; border-radius: 13px;
 }
-.page-tile:hover { background: var(--surface) }
+@media (hover: hover) {
+  .page-tile:hover { background: color-mix(in srgb, var(--surface) 70%, transparent) }
+}
 .page-tile:active { cursor: grabbing }
 .page-tile canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 356px; background: white; box-shadow: 0 2px 6px #1c1c3015, 0 9px 16px #2129360d }
 .page-tile[data-loading] canvas { width: 100%; height: auto; aspect-ratio: 1 / 1.414; opacity: .5 }
 .page-tile small { display: none }
-.page-caption { min-width: 27px; padding: 3px 8px; border-radius: 7px; font-weight: 700; position: absolute; bottom: 6px; font-size: 13px }
-.page-expand { position: absolute; top: 4px; right: 4px; border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line); width: 34px; height: 34px }
-.page-expand:hover { color: var(--accent-ink); border-color: currentColor }
+.page-caption {
+  min-width: 28px; padding: 3px 8px; border-radius: 8px; font-weight: 750; position: absolute;
+  bottom: 6px; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+}
+.page-expand {
+  position: absolute; bottom: 3px; right: 10px; border-radius: 10px; width: 36px; height: 36px;
+}
+.page-expand:hover { color: var(--accent-ink); background: var(--surface) }
 .page-tile[aria-pressed=true] { border-color: var(--accent); background: var(--tint) }
-.page-tile[aria-pressed=true] .page-caption { color: white; background: var(--accent) }
-.page-tile[aria-pressed=true]::before { content: '✓'; position: absolute; top: 6px; left: 6px; background: var(--accent); border-radius: 50%; width: 25px; height: 25px; line-height: 25px; color: white }
+.page-tile[aria-pressed=true] .page-caption { color: white; background: var(--accent); border-color: transparent }
+.page-tile[aria-pressed=true]::before { content: '✓'; position: absolute; bottom: 6px; left: 12px; background: var(--accent); border-radius: 50%; width: 25px; height: 25px; line-height: 25px; color: white }
+.flow-multiple .page-caption { left: 7px }
+.flow-multiple .page-tile[aria-pressed=true]::before { display: none }
+.flow-multiple .page-tile small {
+  position: absolute; left: 43px; right: 43px; bottom: 10px; text-align: left;
+  display: block; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 #wsMore { display: block; padding: 12px 24px; background: var(--surface); margin: auto auto 22px }
-.ws-status { justify-content: center; padding: 22px; text-align: center; font-size: 13px; color: var(--muted); overflow-wrap: anywhere }
-.ws-status:has(#wsCancel:not([hidden])) { position: fixed; bottom: 18px; width: min(650px, 95%); left: 50%; transform: translateX(-50%); background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line); border-radius: 16px; color: var(--ink); z-index: 4 }
+.ws-status { justify-content: center; padding: 12px; text-align: center; font-size: 13px; color: var(--muted); overflow-wrap: anywhere }
+.flow-loaded:has(#wsOutcome:not([hidden])) .ws-status:has(#wsStatus[data-duplicate]):has(#wsCancel[hidden]) { display: none }
+.ws-status:has(#wsCancel:not([hidden])) { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; color: var(--ink) }
 #wsCancel,#wsErrorRetry { flex: none; color: var(--accent-ink); background: var(--surface); padding: 11px 14px }
 .ws-error { flex-wrap: wrap; justify-content: space-between; padding: 18px; background: var(--tint); border-radius: 13px; margin-bottom: 20px; overflow-wrap: anywhere }
 .ws-error strong { color: var(--accent-ink) }
@@ -143,7 +194,7 @@
 
 /* Editing is a distinct mode. Only applied changes can be exported. */
 .flow-editing .ws-body { display: block }
-.flow-editing :is(.ws-sidebar,.ws-page-bar,.ws-heading,.ws-status,#wsMore),
+.flow-editing :is(.ws-sidebar,.ws-page-bar,.ws-heading,.ws-status,.ws-dock,#wsMore),
 .editor-ready .editor-empty-state,.editor-shell:not(.editor-ready) :is(.editor-toolbar,canvas) { display: none }
 .editor-band { background: var(--surface) }
 #flowBack { padding: 16px 22px; color: var(--muted) }
@@ -191,65 +242,147 @@
 .tool-meta { font-size: 12px }
 .compatible .tool-meta { color: var(--green) }
 
-@media (max-width: 1220px) {
-  .ws-page-bar p { display: none }
-  .ws-page-bar>div h2 { margin-right: auto }
+/* The document has its own scrolling area. Controls never cover the last page. */
+body:has(.visual-workspace.flow-loaded:not([hidden])) > .footer { display: none }
+@media (min-height: 500px) {
+  body:has(.visual-workspace.flow-loaded:not([hidden],.flow-editing)) {
+    display: flex; flex-direction: column; height: 100dvh;
+  }
+  .app-shell:has(.visual-workspace.flow-loaded:not([hidden],.flow-editing)) {
+    display: flex; flex-direction: column; flex: 1; min-height: 0;
+  }
+  .visual-workspace.flow-loaded:not(.flow-editing) {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 20px;
+  }
+  .flow-loaded:not(.flow-editing) .ws-body { flex: 1; min-height: 0; align-items: stretch }
+  .flow-loaded:not(.flow-editing) :is(.ws-status,.ws-dock,.ws-heading) { flex-shrink: 0 }
+  .flow-loaded .ws-status { max-height: 14dvh; overflow-y: auto }
+  .flow-loaded .ws-error { max-height: 20dvh; overflow-y: auto }
 }
-@media (max-width: 1110px) {
+@media (min-width: 768px) and (min-height: 500px) {
+  .flow-loaded:not(.flow-editing) :is(.ws-sidebar,.ws-canvas-area) {
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .flow-loaded:not(.flow-editing) .ws-sidebar { padding-bottom: 6px }
+}
+@media (max-width: 1120px) {
   .ws-body { gap: 14px }
-  .ws-pages { padding: 14px; gap: 8px }
-  .flow-actions button { padding: 12px 6px; gap: 7px; font-size: 13px }
+  .ws-pages { padding: 14px; gap: 9px }
+  .flow-actions button { padding: 6px; gap: 8px; font-size: 13px }
+  .ws-page-bar { padding: 9px 10px }
+  .ws-page-bar>div:first-child :is(#wsUndo,#wsRedo,#wsCompare) span { display: none }
+  .ws-toolbar button { font-size: 12px; padding: 6px; gap: 4px }
 }
 @media (max-width: 970px) {
   .ws-pages { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .ws-page-bar { padding: 10px }
-  .ws-toolbar button { font-size: 12px; padding: 7px; gap: 4px }
-  .ws-toolbar { padding-top: 8px }
+  .ws-page-bar>div:first-child #wsHistory span { display: none }
+  .ws-toolbar { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 3px }
+  .ws-toolbar button {
+    border: 0; min-height: 49px; justify-content: center; flex-direction: column;
+    padding: 4px 0; gap: 4px; font-size: 11px; line-height: 1.15;
+  }
+  .ws-toolbar span { display: none }
+  .ws-toolbar button::after { content: attr(data-short) }
+  #wsExportSelection { margin-left: 0 }
 }
 @media (max-width: 767px) {
   .visual-workspace { margin-top: 18px }
-  .ws-heading { flex-wrap: wrap; gap: 13px; margin-bottom: 14px }
-  .ws-heading>div:first-child { width: 100% }
-  .ws-primary { width: 100%; gap: 8px }
-  .ws-primary button { flex: 1; padding-inline: 5px; font-size: 13px; gap: 6px }
-  .ws-export { flex: 1.35; min-width: 0 }
-  .ws-body { display: flex; flex-direction: column; align-items: stretch; gap: 12px }
+  .visual-workspace.flow-loaded:not(.flow-editing) { width: 100%; margin-top: 0 }
+  .ws-heading { margin: 0; padding: 10px 15px 12px; background: var(--surface); border-bottom: 1px solid var(--line) }
+  .ws-heading>div:first-child { width: 100%; column-gap: 10px }
+  .ws-kicker { width: 39px; height: 44px; border-radius: 12px }
+  .ws-kicker .icon { width: 23px; height: 23px }
+  .ws-name { justify-content: space-between }
+  #wsTitle { font-size: 18px; letter-spacing: -.033em }
+  #wsRename { width: 36px; height: 30px }
+  #wsSummary { font-size: 12px }
+  #wsOutcome { margin-top: 3px; font-size: 12px }
+  .ws-error { border-radius: 0; margin: 0; padding: 10px 14px }
+  .ws-body { display: flex; flex-direction: column; align-items: stretch; gap: 10px }
+  .flow-loaded:not(.flow-editing) .ws-body { overflow-y: auto; scrollbar-width: thin }
+  .flow-loaded:not(.flow-editing) .ws-body > *,
+  .flow-loaded:not(.flow-editing) .ws-sidebar > * { flex: none }
   .flow-loaded:not(.flow-editing) .ws-sidebar { display: contents }
-  .flow-loaded .flow-files[data-count="1"] { order: 2 }
-  .flow-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 5px }
-  .flow-actions h2 { display: none }
-  .flow-actions button,#flowAllTools { flex-direction: column; gap: 5px; font-size: 11px; line-height: 1.15; text-align: center; padding: 6px 1px; border: 0; border-radius: 9px; min-height: 56px; margin: 0; overflow-wrap: anywhere }
-  .flow-actions button svg { flex: none; color: var(--accent-ink) }
-  .flow-actions button:only-child,#flowAllTools { background: var(--soft) }
-  .flow-actions:not(:has(#quickOcr:not([hidden]))) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  #flowAllTools .icon-right { display: none }
-  :is(.flow-files,.merge-order) summary { padding: 10px 0 }
-  :is(.flow-files,.merge-order) { border-radius: 11px }
+  .flow-loaded .ws-sidebar > :is(.run-card,.merge-order,.flow-files) { margin: 10px 10px 0 }
+  .flow-loaded .flow-files[data-count="1"],.flow-loaded.flow-multiple .flow-files { order: 2; margin: 0 10px 10px }
+  .flow-loaded .ws-canvas-area { border: 0; border-radius: 0 }
+  .flow-loaded .ws-page-bar { padding: 4px 10px; border-block: 1px solid var(--line) }
+  .ws-sidebar:not(:has(.run-card:not([hidden]),.merge-order:not([hidden]))) + .ws-canvas-area .ws-page-bar { border-top: 0 }
+  .ws-page-bar>div:first-child { gap: 3px }
+  .ws-page-bar>div:first-child button { min-width: 39px; min-height: 40px; padding: 5px 8px; justify-content: center }
+  .ws-page-bar h2 { display: none }
+  #wsSelectAll { font-size: 12px; padding-inline: 9px; min-height: 35px }
+  .ws-toolbar { margin-top: 3px; padding-top: 5px }
   .ws-pages { padding: 10px; gap: 6px }
-  .ws-toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
-  .ws-toolbar button { min-height: 44px; flex-direction: column; justify-content: center; line-height: 1.15; font-size: 11px; padding: 3px; gap: 4px }
-  .ws-toolbar #wsSelectAll { font-size: 12px }
-  [data-selected=false] .ws-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  [data-selected=false] .ws-toolbar button { flex-direction: row; font-size: 12px; gap: 7px; min-height: 40px }
-  [data-selected=false] .ws-toolbar [data-edit] { display: none }
-  [data-selected=false] .ws-toolbar #wsCompare:disabled { display: none }
-  [data-selected=false] .ws-toolbar:has(#wsCompare:disabled)::after {
-    content: 'Tocca una pagina per modificarla'; align-self: center; padding-inline: 5px;
-    text-align: center; font-size: 12px; color: var(--muted); line-height: 1.3;
-  }
-  [data-selected=true] .ws-toolbar #wsCompare { grid-column: span 2 }
-  .ws-toolbar #wsCompare:enabled { color: var(--accent-ink); border-color: currentColor }
-  .ws-page-bar>div:first-child { gap: 4px }
-  #wsFind { margin-left: auto }
-  #wsExportSelection:not([hidden]) + #wsFind { margin-left: 0 }
-  .ws-page-bar>div:first-child button { min-width: 38px; min-height: 38px; padding: 5px; justify-content: center }
-  .ws-page-bar>div:first-child :is(#wsUndo,#wsRedo,#wsHistory) span { display: none }
-  #wsExportSelection { font-size: 12px }
-  .page-tile { padding: 9px 8px 35px }
-  .page-caption { bottom: 3px }
-  .page-expand { height: 32px; width: 32px; top: 1px; right: 1px }
+  .ws-pages:has(.page-cell:only-child) { grid-template-columns: minmax(0, clamp(160px, 70dvh - 270px, 275px)) }
+  .page-tile { padding: 10px 9px 37px }
+  .page-caption { font-size: 12px; bottom: 4px }
+  .page-expand { height: 36px; width: 39px; bottom: 1px; right: 3px }
   .page-expand .icon { width: 16px }
-  .ws-status { padding: 16px; flex-wrap: wrap }
+  .ws-status { padding: 7px 12px; font-size: 12px; line-height: 1.4 }
+  .ws-status:has(#wsCancel:not([hidden])) { border-radius: 0 }
+  :is(.flow-files,.merge-order) summary { padding: 11px 0 }
+  :is(.flow-files,.merge-order) { border-radius: 12px }
+
+  /* Two rows at thumb height. The strip stays directly scrollable even when
+     a tool is selected. Its arrows and the complete chooser sit outside it. */
+  .ws-dock { padding: 0 9px calc(9px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line) }
+  .flow-actions {
+    display: flex; align-items: center; min-width: 0; border: 0; border-radius: 0; padding: 5px 0;
+    box-shadow: none; margin: 0 -3px;
+  }
+  .flow-actions h2,.flow-actions button span,#flowAllTools .icon-right { display: none }
+  .flow-strip {
+    display: grid; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none;
+    overscroll-behavior-x: contain; gap: 2px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  }
+  .flow-actions:has(#quickOcr:not([hidden])) .flow-strip {
+    --slots: 4;
+    grid-auto-columns: calc((100% + 2px) / var(--slots) - 2px);
+    scroll-snap-type: x mandatory;
+  }
+  .flow-actions .flow-strip button,#flowAllTools {
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    flex: 1 0 auto; gap: 4px; padding: 5px 1px; width: auto; min-width: 0; min-height: 56px; scroll-snap-align: start;
+    font-size: 11px; line-height: 1.15; font-weight: 720; margin: 0;
+  }
+  .flow-strip button::after,#flowAllTools::after { content: attr(data-short) }
+  .flow-strip .icon { width: 29px; height: 29px; padding: 5px; border-radius: 9px }
+  .flow-strip button:focus-visible { outline-offset: -3px }
+  .flow-scroll .icon { width: 20px; stroke-width: 2.4 }
+  .flow-actions .flow-scroll:disabled { opacity: .3 }
+  #flowAllTools { min-width: 52px; flex-grow: 0; margin-left: 3px; gap: 9px }
+  .ws-primary { width: 100%; gap: 8px }
+  .ws-primary button { min-height: 46px; flex: 1; padding-inline: 6px; font-size: 14px; gap: 6px }
+  .ws-export { flex: 1.35; min-width: 0 }
+  .flow-configuring .ws-heading { gap: 7px }
+  .flow-configuring .ws-heading>div:first-child { column-gap: 0; grid-template-columns: 0 minmax(0, 1fr) }
+  .flow-configuring .ws-kicker { display: none }
+  .flow-configuring .ws-primary { width: auto; gap: 3px }
+  .flow-configuring .ws-export { flex: none }
+  .flow-configuring .ws-primary span { display: none }
+  .flow-configuring .ws-primary :is(#wsExport,#wsOtherFormats,#wsImport) {
+    width: 44px; height: 44px; min-height: 44px; justify-content: center; padding: 0;
+    color: var(--ink); background: var(--soft); border: 0; box-shadow: none;
+  }
+  .flow-configuring .ws-primary #wsOtherFormats { border-left: 1px solid var(--line) }
+  .flow-configuring .ws-primary :is(#wsExport,#wsImport) .icon { display: block }
+  .flow-configuring .ws-primary :is(#wsExport,#wsOtherFormats,#wsImport):enabled:hover { background: var(--line) }
+  .flow-configuring .run-card { padding: 16px; scroll-margin-top: 10px }
+  .flow-configuring .ws-status:has(#wsStatus[data-hint]):has(#wsCancel[hidden]) { display: none }
+  .flow-configuring #run-title { padding-right: 0 }
+  .flow-configuring .tool-options { margin: 12px 0 0; gap: 9px }
+  .flow-configuring .tool-options .option-note { margin: 3px 0 }
+  .ws-tool-actions { display: flex; align-items: stretch; gap: 8px }
+  .ws-tool-actions #runTool { flex: 1; min-height: 46px; padding: 9px 14px; line-height: 1.24; overflow-wrap: anywhere }
+  .ws-tool-actions #dismissTool {
+    flex: none; display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 0 14px; border: 1px solid var(--edge); background: var(--surface);
+  }
+  .ws-tool-actions #dismissTool .icon { width: 16px }
+  .flow-configuring:has(#wsCompareFiles.primary:not([hidden])) #runTool {
+    color: var(--ink); border-color: var(--edge); background: var(--soft); box-shadow: none;
+  }
   .ws-reader-toolbar,.ws-reader-group { gap: 1px }
   .ws-reader-toolbar { padding: 8px 4px }
   .ws-reader-toolbar button { width: 34px; height: 42px }
@@ -270,19 +403,44 @@
   .editor-stage { padding: 8px }
   .ws-empty h1 { font-size: 26px }
 }
-@media (max-width: 550px) {
-  #wsExportSelection span { display: none }
-  #wsExportSelection { background: var(--tint) }
+@media (max-width: 659px) {
+  .flow-actions:has(#quickOcr:not([hidden])) .flow-scroll {
+    display: grid; place-items: center; flex: 0 0 31px; min-height: 48px; color: var(--muted); padding: 0;
+  }
 }
-@media (max-width: 380px) {
+@media (max-width: 368px) {
+  .flow-actions:has(#quickOcr:not([hidden])) .flow-strip { --slots: 3 }
+}
+@media (min-width: 495px) and (max-width: 659px) {
+  .flow-actions:has(#quickOcr:not([hidden])) .flow-strip { --slots: 6 }
+}
+@media (min-width: 660px) and (max-width: 767px) {
+  .flow-actions:has(#quickOcr:not([hidden])) .flow-strip { --slots: 8 }
+}
+@media (max-width: 410px) {
+  #wsSelectAll span { display: none }
+  #wsSelectAll::after { content: attr(data-short) }
+  .ws-page-bar>div:first-child button { padding-inline: 5px; min-width: 37px }
+  .ws-primary button { font-size: 13px }
+}
+@media (max-width: 360px) {
   #wsExport .icon { display: none }
   #wsFormatPicker { padding: 20px 14px 14px }
   .ws-format-list button { padding: 11px 8px; gap: 10px }
-  .flow-actions { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  #flowAllTools { grid-column: span 2 }
-  .ws-toolbar #wsSelectAll { font-size: 11px }
-  .ws-page-bar h2 { font-size: 16px }
-  .ws-page-bar>div:first-child button { min-width: 31px; padding: 3px }
+  .ws-heading { padding-inline: 10px }
+  #wsTitle { font-size: 17px }
+  .ws-toolbar { gap: 1px }
+  .ws-toolbar button { font-size: 10px }
+  .flow-configuring .ws-primary { gap: 2px }
+  .flow-configuring #wsRename { width: 30px }
+  .ws-tool-actions #dismissTool { padding-inline: 10px; font-size: 13px }
+  .flow-multiple .page-tile small { left: 39px; right: 37px; bottom: 8px; font-size: 11px }
+  .flow-actions:has(#quickOcr:not([hidden])) .flow-scroll { flex-basis: 27px }
+  .ws-page-bar>div:first-child { gap: 1px }
+  #wsSelectAll { padding-inline: 6px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow-strip { scroll-behavior: smooth }
 }
 
 #wsHome { display: flex; gap: 7px; color: var(--muted); padding: 10px 0; margin-bottom: 12px }
@@ -421,10 +579,10 @@
 .flow-loaded.flow-multiple .flow-files { order: 2 }
 @media (min-width: 768px) {
   .flow-multiple .ws-body { grid-template-columns: minmax(255px, 24%) minmax(0, 1fr) }
+  .flow-loaded .ws-body:has(.run-card:not([hidden])) { grid-template-columns: clamp(256px, 27%, 306px) minmax(0, 1fr) }
 }
 @media (max-width: 767px) {
   .flow-multiple .ws-export { flex: 1.65 }
-  .flow-multiple .flow-actions { order: 1 }
   .merge-order button { width: 44px; min-height: 44px }
   .merge-order li { padding-block: 2px }
   #mergeCompare { margin: 0 }

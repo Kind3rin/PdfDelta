@@ -46,7 +46,7 @@ const runtimeFiles = new Set([
   "comparison.css",
   "reader-search.css",
   "icons.mjs",
-  "paper.svg",
+  "studio-paper.svg", "tool-search.mjs", "stationery.mjs",
   "delta.svg",
   "demo.mjs",
   "tool-progress.mjs",
