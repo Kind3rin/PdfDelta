@@ -1,6 +1,7 @@
 import { viewportAtScale } from './pdf-engine.mjs';
 import { createOcr } from './ocr-engine.mjs';
 import { prepareScan, originalPoint } from './scan-geometry.mjs';
+import { imageOperations, maskNative, combineText } from './ocr-mixed.mjs';
 
 export function pageRange(value, count) {
   if (!value.trim()) return Array.from({ length: count }, (_, i) => i + 1);
@@ -14,7 +15,7 @@ export function pageRange(value, count) {
   return [...pages].sort((a, b) => a - b);
 }
 
-async function scan(page, engine, signal) {
+async function scan(page, recognize, signal, mixed) {
   // Avoid unnecessary upscaling for typical 150 dpi scans; cap peak memory.
   const box = page.getViewport({ scale: 1 });
   const scale = Math.min(2, 3300 / Math.max(box.width, box.height), Math.sqrt(6200000 / (box.width * box.height)));
@@ -22,18 +23,24 @@ async function scan(page, engine, signal) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
-  const task = page.render({ canvasContext: canvas.getContext('2d'), viewport, background: '#fff' });
+  const task = page.render({
+    canvasContext: canvas.getContext('2d', { willReadFrequently: !!mixed }),
+    viewport, background: '#fff', recordOperations: !!mixed,
+  });
   const stop = () => task.cancel();
   signal.addEventListener('abort', stop, { once: true });
   try {
     await task.promise;
     signal.throwIfAborted();
+    const mask = mixed && maskNative(canvas, viewport, page.recordedBBoxes, mixed);
+    if (mixed && !mask) return null;
     const prepared = prepareScan(canvas);
     if (prepared.canvas !== canvas) canvas.width = canvas.height = 0;
     try {
-      const result = await engine.recognize(prepared.canvas);
+      const result = await recognize(prepared.canvas);
       signal.throwIfAborted();
-      return { ...result, viewport, angle: prepared.angle, inverse: prepared.inverse };
+      const entry = { ...result, viewport, angle: prepared.angle, inverse: prepared.inverse };
+      return mixed ? combineText(entry, mixed.text, mask) : entry;
     } finally { prepared.canvas.width = prepared.canvas.height = 0; }
   } finally {
     signal.removeEventListener('abort', stop);
@@ -42,30 +49,39 @@ async function scan(page, engine, signal) {
 }
 
 // The returned entries hold text and geometry only. No raster page is retained.
-export async function readScans(reader, { pages, language, signal, progress, onPage }) {
+export async function readScans(reader, { pages, language, signal, progress, onPage, mixed = false }) {
   const results = [];
   let engine;
   let index = 0;
   const report = (stage, fraction) => progress(stage, (index + Math.max(0, Math.min(1, fraction))) / pages.length);
+  async function recognize(canvas) {
+    if (!engine) engine = await createOcr({
+      language, signal,
+      onProgress: fraction => report(engine ? 'Riconoscimento pagina ' + numberInProgress() : 'Preparazione OCR', fraction),
+    });
+    signal.throwIfAborted();
+    return engine.recognize(canvas);
+  }
   try {
     for (const number of pages) {
       signal.throwIfAborted();
       report('Lettura pagina ' + number, 0);
       const page = await reader.getPage(number);
       try {
-        const { items } = await page.getTextContent();
+        const content = await page.getTextContent();
         signal.throwIfAborted();
-        const text = items.map(i => (i.str || '') + (i.hasEOL ? '\n' : ' ')).join('').trim();
+        const text = content.items.map(i => (i.str || '') + (i.hasEOL ? '\n' : ' ')).join('').trim();
         let entry;
         if (text) {
           entry = { text, existing: true, words: [] };
+          if (mixed === true) {
+            const operators = await imageOperations(page, signal);
+            if (operators && content.items.length <= 20000) {
+              entry = await scan(page, recognize, signal, { operators, content, text }) || entry;
+            }
+          }
         } else {
-          if (!engine) engine = await createOcr({
-            language, signal,
-            onProgress: fraction => report(engine ? 'Riconoscimento pagina ' + numberInProgress() : 'Preparazione OCR', fraction),
-          });
-          signal.throwIfAborted();
-          entry = await scan(page, engine, signal);
+          entry = await scan(page, recognize, signal);
         }
         entry.number = number;
         results.push(entry);

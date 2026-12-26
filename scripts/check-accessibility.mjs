@@ -93,6 +93,15 @@ async function checkViewport(browser, width, height) {
   await page.locator('#versionsClear').click();
   await page.locator('#versionsConfirm').waitFor();
   await inspect(page, 'Conferma rimozione versioni');
+  await load('/?demo=misto');
+  await page.locator('#ocrStart:enabled').waitFor();
+  await inspect(page, 'OCR su pagine miste');
+  await page.locator('#ocrStart').click();
+  await page.locator('#ocrReview').waitFor();
+  await inspect(page, 'Risultato OCR');
+  await page.locator('#ocrReview').click();
+  await page.locator('#ocrCorrection').waitFor();
+  await inspect(page, 'Verifica OCR');
   await page.close();
 }
 

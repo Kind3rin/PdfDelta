@@ -221,22 +221,26 @@ function createReaderSearch(dialog, history, sources, currentPage, goTo, resize)
     scanning = false;
     updateCount();
     if (errors) note.textContent = `Ricerca incompleta. Pagine non leggibili: ${errors}.`;
-    else if (!readable) {
-      note.textContent = 'Nessun testo ricercabile. Usa l’OCR per leggere le scansioni. ';
+    else if (!total) {
+      note.textContent = !readable ? 'Nessun testo ricercabile. Usa l’OCR per leggere le scansioni. '
+        : readable < history.pages.length ? 'Nessun risultato. Alcune pagine senza testo potrebbero richiedere l’OCR. '
+        : 'Nessun risultato. Prova con un’altra parola. ';
       const ocr = document.querySelector('#quickOcr');
       if (ocr?.getClientRects().length && !ocr.disabled) {
         const run = document.createElement('button');
-        run.textContent = 'Avvia OCR';
+        run.textContent = readable ? 'Cerca nelle immagini' : 'Avvia OCR';
         run.type = 'button';
         run.onclick = () => {
-          dialog.addEventListener('close', () => ocr.click(), { once: true });
+          const query = field.value;
+          dialog.addEventListener('close', () => {
+            if (readable) window.dispatchEvent(new CustomEvent('pdfdelta-search-images', { detail: query }));
+            else ocr.click();
+          }, { once: true });
           dialog.close();
         };
         note.append(run);
       }
-    } else if (!total) note.textContent = readable < history.pages.length
-      ? 'Nessun risultato. Alcune pagine senza testo potrebbero richiedere l’OCR.'
-      : 'Nessun risultato. Prova con un’altra parola.';
+    }
     if (note.textContent) resize();
   }
   function clearSearch() {

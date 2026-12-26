@@ -1,7 +1,7 @@
 import { PageHistory, needsComposition, pdfFilename } from './workspace-model.mjs';
 import { limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
 import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
-import { createDemo, createDemoBatch, createOfficeDemo } from './demo.mjs';
+import { createDemo, createDemoBatch, createOfficeDemo, createMixedDemo } from './demo.mjs';
 import { createHistory } from './workspace-history.mjs';
 
 export function initWorkspace(bridge) {
@@ -514,8 +514,10 @@ export function initWorkspace(bridge) {
     const example = $('wsDemo').dataset;
     const compareQuotes = example.compare === 'true';
     delete example.compare;
+    const mixed = example.mixed === 'true';
+    delete example.mixed;
     const success = await job(async () => {
-      file = example.scan === 'true'
+      file = mixed ? await createMixedDemo() : example.scan === 'true'
         ? await (await import('./ocr-document.mjs')).createScanDemo()
         : compareQuotes || example.office === 'true' ? await createOfficeDemo() : await createDemo();
       example.office = 'false';

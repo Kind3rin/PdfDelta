@@ -40,6 +40,8 @@ const BUNDLE = [
   "./office-pptx.mjs",
   "./ocr.mjs",
   "./ocr-document.mjs",
+  "./ocr-mixed.mjs",
+  "./ocr-review.mjs",
   "./ocr-engine.mjs",
   "./scan-geometry.mjs",
   "./ocr.css",

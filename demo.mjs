@@ -136,3 +136,61 @@ export async function createDemoBatch() {
   }
   return examples;
 }
+
+// The cover text is native, while each receipt is a separate raster image.
+// The example can only be searched in full after adding the OCR layer.
+export async function createMixedDemo() {
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+  const doc = await PDFDocument.create();
+  doc.setTitle('Nota spese | Studio Laguna');
+  doc.setAuthor('PdfDelta');
+  const normal = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const ink = rgb(.12, .14, .2), teal = rgb(.04, .42, .37);
+  const canvas = document.createElement('canvas');
+  canvas.width = 942;
+  canvas.height = 1000;
+  const ctx = canvas.getContext('2d');
+  const receipts = [
+    ['Cartoleria Rialto', 'Venezia', '12 aprile', '3817', [['Carta naturale', '36,00'], ['Quaderni', '18,50'], ['Matite', '8,00']], '62,50'],
+    ['Tipografia Aurora', 'Treviso', '14 aprile', '4502', [['Cataloghi', '150,00'], ['Manifesti', '90,00'], ['Cartoline', '48,00']], '288,00'],
+  ];
+  try {
+    for (const [i, [shop, city, date, code, rows, total]] of receipts.entries()) {
+      const page = doc.addPage([595, 842]);
+      const text = (value, x, top, size, font = normal, color = ink) =>
+        page.drawText(value, { x, y: 842 - top, size, font, color });
+      text('STUDIO LAGUNA', 45, 54, 15, bold, teal);
+      text('AMMINISTRAZIONE', 442, 54, 11, bold);
+      page.drawRectangle({ x: 45, y: 760, width: 505, height: 2, color: teal });
+      text('Nota spese', 43, 149, 49, bold);
+      text('Progetto Forma    /    Giustificativo ' + (i + 1), 45, 185, 17);
+      text('Documento di esempio', 45, 800, 12);
+      text('Pagina ' + (i + 1) + ' di 2', 473, 800, 12);
+      ctx.fillStyle = '#f6f5f0';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      function print(value, x, y, font = '40px Arial', align = 'left') {
+        ctx.fillStyle = '#212326';
+        ctx.font = font;
+        ctx.textAlign = align;
+        ctx.fillText(value, x, y);
+      }
+      print(shop, 471, 124, 'bold 61px Arial', 'center');
+      print(city + ', ' + date + ' 2026', 471, 207, '38px Arial', 'center');
+      print('Ricevuta ' + code, 471, 276, '38px Arial', 'center');
+      ctx.fillRect(70, 342, 802, 3);
+      for (const [r, [product, price]] of rows.entries()) {
+        print(product, 74, 438 + r * 92);
+        print(price, 868, 438 + r * 92, '40px Arial', 'right');
+      }
+      ctx.fillRect(70, 690, 802, 3);
+      print('Totale EUR', 74, 801, 'bold 48px Arial');
+      print(total, 868, 801, 'bold 48px Arial', 'right');
+      print('Pagamento con carta', 471, 916, '36px Arial', 'center');
+      const jpg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .88));
+      const image = await doc.embedJpg(await jpg.arrayBuffer());
+      page.drawImage(image, { x: 62, y: 104, width: 471, height: 500 });
+    }
+  } finally { canvas.width = canvas.height = 0; }
+  return new File([await doc.save()], 'Nota-spese.pdf', { type: 'application/pdf' });
+}

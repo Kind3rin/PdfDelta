@@ -1,9 +1,9 @@
 import { icon } from './icons.mjs';
 import { readScans, pageRange, addTextLayer } from './ocr-document.mjs';
 import { viewportFor, readBytes } from './pdf-engine.mjs';
-import { originalPoint } from './scan-geometry.mjs';
+import { createReview } from './ocr-review.mjs';
 
-export async function openOcr(file, { onApply }) {
+export async function openOcr(file, { onApply, mixed = false }) {
   const panel = document.createElement('dialog');
   panel.id = 'ocr';
   panel.setAttribute('aria-labelledby', 'ocrTitle');
@@ -23,8 +23,8 @@ export async function openOcr(file, { onApply }) {
       </section>
       <section class="ocr-options">
         <div id="ocrSetup">
-          <h3>Da scansione a PDF ricercabile</h3>
-          <p>Il testo viene aggiunto sopra le immagini senza cambiarne l’aspetto. Le pagine che contengono già testo restano invariate.</p>
+          <h3>Crea un PDF ricercabile</h3>
+          <p>Leggi le scansioni e verifica il testo. L’aspetto delle pagine resta invariato.</p>
           <label>Lingua del documento
             <select id="ocrLanguage"><option value="ita">Italiano</option><option value="eng">Inglese</option><option value="ita+eng">Italiano e inglese</option></select>
           </label>
@@ -32,11 +32,19 @@ export async function openOcr(file, { onApply }) {
             <input id="ocrRange" type="text" placeholder="Tutte le pagine" autocomplete="off" maxlength="400">
             <small>Lascia vuoto per tutte, oppure scrivi 1-3, 5.</small>
           </label>
-          <div class="ocr-note">${icon('shield')}<p>Al primo utilizzo scarichi il motore e la lingua sul dispositivo, fino a 7 MB. Il documento resta qui.</p></div>
+          <label class="ocr-mixed">
+            <input id="ocrMixed" type="checkbox">
+            <span>Leggi anche le immagini su pagine con testo<small>Utile per ricevute e ritagli in un documento.</small></span>
+          </label>
+          <div class="ocr-note">${icon('shield')}<p>I file restano qui. Il primo utilizzo scarica fino a 7 MB per il riconoscimento.</p></div>
         </div>
         <div id="ocrResult" hidden>
           <h3 id="ocrHeading">Testo della pagina</h3>
           <p id="ocrConfidence"></p>
+          <div id="ocrActions" hidden>
+            <button type="button" id="ocrReview"><span id="ocrPending"></span>${icon('right')}</button>
+            <button type="button" class="icon-button" id="ocrUndo" title="Annulla correzione" aria-label="Annulla correzione">${icon('undo')}</button>
+          </div>
           <div id="ocrWords" tabindex="0"></div>
           <div class="ocr-tools">
             <button id="ocrCopy" class="button">${icon('copy')}Copia testo</button>
@@ -44,22 +52,24 @@ export async function openOcr(file, { onApply }) {
           </div>
           <button id="ocrReset">Cambia impostazioni</button>
         </div>
-        <div class="ocr-bottom">
-          <p id="ocrStatus" role="status"></p>
-          <progress id="ocrProgress" max="1" aria-label="Avanzamento OCR" hidden></progress>
-          <button id="ocrCancel" class="button" hidden>Annulla operazione</button>
-          <button id="ocrStart" class="button primary" disabled>${icon('ocr')}Riconosci testo</button>
-          <button id="ocrApply" class="button primary" hidden>Applica al PDF ${icon('next')}</button>
-        </div>
       </section>
+    </div>
+    <div class="ocr-bottom">
+      <p id="ocrStatus" role="status"></p>
+      <progress id="ocrProgress" max="1" aria-label="Avanzamento OCR" hidden></progress>
+      <button id="ocrCancel" class="button" hidden>Annulla operazione</button>
+      <button id="ocrStart" class="button primary" disabled>${icon('ocr')}Riconosci testo</button>
+      <button id="ocrApply" class="button primary" hidden>Applica al PDF ${icon('next')}</button>
     </div>
     <dialog id="ocrEdit" aria-labelledby="ocrEditTitle">
       <h3 id="ocrEditTitle">Controlla la parola</h3>
+      <p id="ocrReason"></p>
       <canvas aria-label="Dettaglio della scansione"></canvas>
       <input id="ocrCorrection" type="text" maxlength="100" aria-label="Correggi parola" autocomplete="off">
       <p>La modifica riguarda il testo copiato e ricercabile. L’immagine resta invariata.</p>
       <div class="ocr-tools">
-        <button class="button" id="ocrDiscard">Annulla</button>
+        <button id="ocrDiscard">Chiudi</button>
+        <button class="button" id="ocrSkip" hidden>Salta</button>
         <button class="button primary" id="ocrConfirm">Conferma</button>
       </div>
     </dialog>`;
@@ -71,6 +81,7 @@ export async function openOcr(file, { onApply }) {
   };
   panel.querySelector('.ocr-filename').textContent = file.name;
   document.body.append(panel);
+  $('ocrMixed').checked = mixed;
   panel.showModal();
 
   let task, reader, rendering, operation, pages = [], entries, index = 0, version = 0;
@@ -83,96 +94,15 @@ export async function openOcr(file, { onApply }) {
       rendering?.cancel();
       const canvas = panel.querySelector('canvas');
       canvas.width = canvas.height = 0;
+      review.reset();
       panel.remove();
       try { await task?.destroy(); } finally { resolve(); }
     };
   });
-  const uncertain = word => !word.edited && (word.confidence < 80 || /\d/.test(word.text));
-  // Confidence scores may be high even for an incorrect date or reference.
-  // Always flag numbers and compare against pixels from the same PDF page.
-  const detail = $('ocrEdit');
-  const input = $('ocrCorrection');
-  const sample = detail.querySelector('canvas');
-  detail.oncancel = event => event.stopPropagation();
-  detail.onclose = () => { sample.width = sample.height = 0; };
-  $('ocrDiscard').onclick = () => detail.close();
-  input.oninput = () => { $('ocrConfirm').disabled = !input.value.trim(); };
-  input.onkeydown = event => {
-    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); $('ocrConfirm').click(); }
-  };
-  function compareWord(entry, word) {
-    const source = panel.querySelector('.ocr-view canvas');
-    const box = word.bbox, { width, height } = entry.viewport;
-    const [cx, cy] = originalPoint(entry.inverse, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
-    const w = (box.x1 - box.x0) / width * source.width;
-    const h = (box.y1 - box.y0) / height * source.height;
-    const scale = Math.min(4, 56 / h, 530 / w);
-    sample.width = 600;
-    sample.height = 136;
-    const ctx = sample.getContext('2d');
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, 600, 136);
-    ctx.translate(300, 68);
-    ctx.scale(scale, scale);
-    ctx.save();
-    ctx.rotate(-entry.angle * Math.PI / 180);
-    ctx.drawImage(source, -cx / width * source.width, -cy / height * source.height);
-    ctx.restore();
-    ctx.strokeStyle = '#db333b';
-    ctx.lineWidth = 2 / scale;
-    ctx.strokeRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6);
-    input.value = word.text;
-    input.oninput();
-    detail.showModal();
-    input.focus();
-    input.select();
-  }
-  function showResult(entry) {
-    $('ocrHeading').textContent = 'Testo della pagina ' + entry.number;
-    if (entry.angle) $('ocrHeading').textContent += ' · ' + Math.abs(entry.angle).toLocaleString('it-IT') + '° corretti';
-    wordBox.replaceChildren();
-    if (entry.existing || !entry.words.length) {
-      $('ocrConfidence').textContent = entry.existing ? 'Testo già presente nel PDF.' : 'Nessun testo rilevato.';
-      wordBox.textContent = entry.text || 'Prova a ruotare il foglio o a scegliere un’altra lingua.';
-      return;
-    }
-    const updateConfidence = () => {
-      const count = entry.words.filter(uncertain).length;
-      $('ocrConfidence').textContent = count
-        ? 'Tocca le parole evidenziate per verificare numeri e letture incerte.'
-        : 'Controlla il testo. Tocca una parola per correggerla.';
-    };
-    updateConfidence();
-    let previous;
-    for (const word of entry.words) {
-      const { x0, y0, y1 } = word.bbox;
-      const newLine = previous && (x0 < previous.x0 || y0 > previous.y1 || y1 < previous.y0);
-      if (previous) wordBox.append(document.createTextNode(newLine ? '\n' : ' '));
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = word.text;
-      button.title = 'Correggi parola';
-      button.classList.toggle('uncertain', uncertain(word));
-      button.onclick = () => {
-        if (operation || wordBox.inert) return;
-        compareWord(entry, word);
-        $('ocrConfirm').onclick = () => {
-          const value = input.value.trim();
-          if (value) {
-            word.text = value;
-            word.edited = true;
-            button.textContent = value;
-            button.classList.remove('uncertain');
-            updateConfidence();
-          }
-          detail.close();
-        };
-      };
-      wordBox.append(button);
-      previous = word.bbox;
-    }
-    wordBox.scrollTop = 0;
-  }
+  const review = createReview(panel, {
+    getEntries: () => entries, getIndex: () => index,
+    showPage(n) { index = n; return display(); },
+  });
   async function display() {
     const current = ++version;
     rendering?.cancel();
@@ -181,7 +111,8 @@ export async function openOcr(file, { onApply }) {
     $('ocrNext').disabled = index === pages.length - 1;
     panel.querySelector('.ocr-pager').hidden = reader.numPages === 1;
     $('ocrPage').textContent = 'Pagina ' + number + ' di ' + reader.numPages;
-    if (entries) showResult(entries[index]);
+    if (entries) review.show(entries[index]);
+    $('ocrActions').inert = true;
     wordBox.inert = true;
     try {
       const page = await reader.getPage(number);
@@ -196,17 +127,18 @@ export async function openOcr(file, { onApply }) {
       old.width = old.height = 0;
       rendering = page.render({ canvasContext: canvas.getContext('2d'), viewport });
       await rendering.promise;
-      if (current === version) wordBox.inert = false;
+      if (current === version) wordBox.inert = $('ocrActions').inert = false;
     } catch {
       if (current === version && panel.open) status('Anteprima non disponibile.', true);
     }
   }
   function text(entry) {
-    if (!entry.words.some(w => w.edited)) return entry.text.trim();
+    if (entry.mixed || !entry.words.some(w => w.edited)) return entry.text.trim();
     return entry.words.map(({text, bbox}, i, all) =>
       (i === 0 ? '' : bbox.x0 < all[i-1].bbox.x0 || bbox.y0 > all[i-1].bbox.y1 ? '\n' : ' ') + text).join('');
   }
   function setWorking(running) {
+    panel.querySelector('.ocr-pager').inert = running;
     $('ocrSetup').inert = $('ocrResult').inert = running;
     $('ocrStart').hidden = running || !!entries;
     $('ocrApply').hidden = running || !entries?.some(item => item.words.length);
@@ -233,7 +165,7 @@ export async function openOcr(file, { onApply }) {
     const numbers = pageRange($('ocrRange').value, reader.numPages);
     status('Controllo delle pagine…');
     const results = await readScans(reader, {
-      pages: numbers, language: $('ocrLanguage').value, signal,
+      pages: numbers, mixed: $('ocrMixed').checked, language: $('ocrLanguage').value, signal,
       progress(message, fraction) {
         $('ocrProgress').value = fraction;
         status(message + ' · ' + Math.round(fraction * 100) + '%');
@@ -252,15 +184,17 @@ export async function openOcr(file, { onApply }) {
     status([scanned && (scanned === 1 ? '1 pagina riconosciuta' : scanned + ' pagine riconosciute'), existing && 'Già leggibili ' + existing, empty && 'Senza testo ' + empty].filter(Boolean).join(' · '));
     void display();
     wordBox.focus({ preventScroll: true });
-    panel.scrollTop = 0;
+    panel.scrollTop = panel.querySelector('.ocr-body').scrollTop = 0;
   });
   $('ocrReset').onclick = () => {
+    review.reset();
     entries = undefined;
     index = 0;
     pages = pageRange('', reader.numPages);
     $('ocrSetup').hidden = false;
     $('ocrResult').hidden = true;
     status('');
+    panel.scrollTop = panel.querySelector('.ocr-body').scrollTop = 0;
     setWorking(false);
     void display();
   };

@@ -507,6 +507,14 @@ export function initFlow(bridge, workspace) {
 
   let opening = false;
   let batchExample = false;
+  let mixedScan = false;
+  let repeatQuery = '';
+  window.addEventListener('pdfdelta-search-images', event => {
+    if (opening || busy()) return;
+    mixedScan = true;
+    repeatQuery = event.detail;
+    $('quickOcr').click();
+  });
   window.addEventListener('pdfdelta-interactive', async event => {
     const tool = event.detail;
     if (opening || busy()) return;
@@ -531,11 +539,24 @@ export function initFlow(bridge, workspace) {
         await openRedaction(file, { onApply });
       } else if (tool === 'ocr') {
         const { openOcr } = await import('./ocr.mjs');
-        await openOcr(file, { onApply });
+        let applied = false;
+        await openOcr(file, {
+          mixed: mixedScan,
+          async onApply(output, summary) {
+            applied = await onApply(output, summary);
+            return applied;
+          },
+        });
+        if (applied && repeatQuery && !host.hidden) {
+          $('wsFind').click();
+          const field = $('wsQuery');
+          field.value = repeatQuery;
+          field.dispatchEvent(new Event('input'));
+        }
       }
     } catch (error) {
       inputError(error.message || 'Impossibile aprire lo strumento. Riprova.');
-    } finally { opening = batchExample = false; }
+    } finally { opening = batchExample = mixedScan = false; repeatQuery = ''; }
   });
   update(bridge.getAllFiles());
   const reflectBusy = () => {
@@ -564,11 +585,15 @@ export function initFlow(bridge, workspace) {
     $('homeWorkflow').click();
   } else {
     const id = new Map([
-      ['ocr', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf'],
+      ['ocr', 'ocr'], ['misto', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf'],
       ['word', 'pdf-to-word'], ['excel', 'pdf-to-excel'], ['powerpoint', 'pdf-to-powerpoint'],
     ]).get(demo);
     if (id) {
       home.querySelector('[data-home-tool="' + id + '"]').click();
+      if (demo === 'misto') {
+        $('wsDemo').dataset.mixed = 'true';
+        mixedScan = true;
+      }
       $('wsDemo').click();
     }
   }
