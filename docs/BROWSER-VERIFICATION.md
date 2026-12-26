@@ -1,16 +1,16 @@
 # Verifica dei flussi nel browser
 
-La versione 2.4.0 comprende **498 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
+La versione 2.4.1 comprende **504 verifiche** distribuite in sei configurazioni. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |
 | --- | ---: | ---: |
-| Chromium | 83 casi | 83 casi |
-| Firefox | 83 casi | 83 casi |
-| WebKit | 83 casi | 83 casi |
+| Chromium | 84 casi | 84 casi |
+| Firefox | 84 casi | 84 casi |
+| WebKit | 84 casi | 84 casi |
 
 ## Cosa viene controllato
 
-- [Avvio con risorse ritardate](../tests/browser/startup.spec.mjs) e ripresa dopo un errore di rete sui CSS con lo stesso indirizzo.
+- [Avvio con risorse ritardate e risposte 503](../tests/browser/startup.spec.mjs) e ripresa dopo un errore di rete sui CSS con lo stesso indirizzo.
 - Dieci esempi aperti con link condivisi e archivio di tre documenti, senza caricamento di file personali.
 - [Cronologia](../tests/browser/history.spec.mjs), confronto di versioni e di [due PDF](../tests/browser/comparison-files.spec.mjs), download di una copia precedente, gestione di pagine assenti e controllo di un importo cambiato di una cifra nei due report.
 - [Navigazione da tastiera](../tests/browser/accessibility.spec.mjs), preferiti e ritorno dall'editor. Il comando separato `npm run test:accessibility` usa axe-core su 14 viste a 320, 390 e 1440 pixel. Segnala anche i controlli manuali richiesti. Non certifica la conformità WCAG.

@@ -1,5 +1,10 @@
 # Cronologia delle versioni
 
+## 2.4.1 · 26 dicembre 2026
+
+- Se un foglio di stile o una libreria di avvio manca dopo il caricamento, il browser riprova una volta senza cambiare indirizzo. Se il problema persiste, resta il comando **Riprova**.
+- I comandi di revisione OCR diventano disponibili quando è pronto anche il ritaglio da controllare. Il focus iniziale raggiunge il pulsante di verifica quando ci sono parole da esaminare.
+
 ## 2.4.0 · 26 dicembre 2026
 
 - **[Nota spese di esempio](https://pdfdelta.vercel.app/?demo=misto)** con due ricevute. L’OCR può includere le immagini nelle pagine con testo già selezionabile.

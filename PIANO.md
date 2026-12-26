@@ -1,5 +1,18 @@
 # PdfDelta — piano di prodotto
 
+## 2.4.1 · Recupero degli stili e avvio della revisione
+
+Un controllo WebKit mobile su GitHub Pages ha ricevuto una risposta HTTP
+503 su `reader-search.css` e 18 risposte 200. La [prova di avvio](tests/browser/startup.spec.mjs)
+simula il primo errore su quello stile e sulla libreria degli archivi,
+controlla un solo nuovo tentativo per risorsa e cerca una parola nel PDF.
+Un secondo caso mantiene il guasto e verifica il recupero manuale.
+
+Su WebKit desktop la prima freccia premuta dopo l’OCR è arrivata quando
+il testo era ancora inattivo. La [revisione](tests/browser/ocr-review.spec.mjs)
+ora verifica la disponibilità immediata della tastiera insieme al pulsante
+di applicazione. La prova pubblica impiega link con parametri su entrambi i siti.
+
 ## 2.4.0 · Cercare dentro un’immagine e controllare le cifre
 
 La [nota spese](https://pdfdelta.vercel.app/?demo=misto) contiene immagini

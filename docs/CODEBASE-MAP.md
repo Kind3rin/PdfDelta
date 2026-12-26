@@ -1,4 +1,4 @@
-# PdfDelta 2.4 · Mappa del codice
+# PdfDelta 2.4.1 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -280,7 +280,9 @@ modificare prima del download.
    per riga. L’ordine è una stima geometrica, da verificare sulle colonne.
 6. [ocr-review.mjs](../ocr-review.mjs) propone le parole ancora da verificare
    che contengono cifre oppure hanno una confidenza inferiore a 80 su 100.
-   Ogni ritaglio mostra la parola sulla scansione. Si può confermare,
+   [ocr.mjs](../ocr.mjs) attende il disegno dell’anteprima prima di mostrare
+   il risultato. I comandi di revisione si attivano quando la pagina può
+   fornire il ritaglio della parola. Si può confermare,
    saltare o correggere la lettura e annullare una correzione anche dopo
    aver cambiato pagina. Restano modificabili anche le altre parole OCR.
 7. `addTextLayer` aggiunge alla copia PDF solo le parole OCR, in modalità
@@ -382,10 +384,13 @@ Se la rete manca o l’hosting risponde con un errore 5xx, recupera la pagina
 senza parametri dalla cache dell’app. L’indirizzo originale resta nella barra.
 
 Il modulo di avvio verifica le tre librerie globali e le regole dei sette fogli
-di stile locali. Una risorsa ancora in arrivo al momento del controllo può
-completarsi fino a 900 ms dopo l’evento `load`. Se le dipendenze sono pronte
-si parte subito. Il [test di avvio](../tests/browser/startup.spec.mjs)
-ritarda la disponibilità delle risorse e simula anche un CSS irraggiungibile.
+di stile locali. Se le dipendenze sono pronte, l’app parte subito. Altrimenti
+attende fino a 900 ms dopo l’evento `load`, poi richiede una seconda volta
+solo le risorse mancanti. Il nuovo tentativo dura fino a 3,5 secondi senza
+ricaricare la pagina. Se fallisce, l’utente può riprovare mantenendo i
+parametri dell’indirizzo. I [test di avvio](../tests/browser/startup.spec.mjs)
+simulano risorse in ritardo, un CSS irraggiungibile e un errore 503
+temporaneo su `reader-search.css` e JSZip.
 
 Il service worker installa 268 URL, compresi i sei moduli Office, i moduli per
 le pagine miste e la revisione OCR e i cinque per cronologia e confronto. Il worker Tesseract,

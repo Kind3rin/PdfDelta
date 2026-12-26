@@ -1,10 +1,10 @@
-# PdfDelta 2.4 · Dipendenze del browser
+# PdfDelta 2.4.1 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.4.
+Verifica locale del 26 dicembre 2026 sui sorgenti della 2.4.1.
 Dai **41 moduli applicativi** elencati in [sw.js](../sw.js) risultano **72
 collegamenti interni**. Sono 55 import statici, 16 import dinamici e il worker
 qpdf. Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
@@ -116,11 +116,11 @@ test, script di build, CSS, pagine HTML e documentazione.
 | Misura | Valore |
 | --- | ---: |
 | File di codice | 42 |
-| Nodi | 493 |
-| Relazioni | 1.424 |
-| Relazioni estratte | 1.256 |
-| Relazioni inferite | 168 |
-| Comunità nell’ultima esecuzione | 23 |
+| Nodi | 496 |
+| Relazioni | 1.430 |
+| Relazioni estratte | 1.261 |
+| Relazioni inferite | 169 |
+| Comunità nell’ultima esecuzione | 22 |
 
 I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
 (68), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).

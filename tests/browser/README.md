@@ -20,8 +20,9 @@ The suite runs Chromium, Firefox and WebKit at desktop (1440×1050) and mobile
 because Playwright does not support Firefox's mobile emulation option. This is not
 physical-device testing and the WebKit runtime is not the Safari application.
 
-The 83 cases run in six configurations for a total of 498 checks. Covered journeys include
+The 84 cases run in six configurations for a total of 504 checks. Covered journeys include
 
+- A transient 503 on both a stylesheet and a library recovers without a second navigation.
 - Ten demo links with tracking parameters and standalone batch examples.
 - History navigation, downloads of older revisions, branching and discarding history.
 - Visual and textual comparison of two PDFs and printable HTML reports.
