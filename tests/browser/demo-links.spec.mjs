@@ -36,6 +36,13 @@ test('demo links open only built-in examples and leave processing to the visitor
   await page.goto(link('ocr'));
   await expect(page.locator('#ocrStart')).toBeEnabled();
   await expect(page.locator('#ocr .ocr-filename')).toHaveText('Conferma-ordine.pdf');
+  for (const [demo, pages] of [['docx', 1], ['xlsx', 1], ['pptx', 2]]) {
+    await page.goto(link(demo));
+    await expect(page.locator('#officeSummary')).toContainText('1 di 1', { timeout: 15000 });
+    await expect(page.locator('#officeList button')).toContainText('.' + demo);
+    await expect(page.locator('#officeNumber')).toHaveText('1 / ' + pages);
+    await expect(page.locator('#officeSheet canvas')).toBeVisible();
+  }
   await page.goto(link('https://example.invalid/untrusted.pdf'));
   await expect(page.locator('#homeUpload')).toBeVisible();
   await expect(page.locator('[data-page]')).toHaveCount(0);

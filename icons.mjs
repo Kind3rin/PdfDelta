@@ -55,6 +55,7 @@ const symbols = {
   'edit-pdf': sheet + '<path class="detail" d="M11 16h9m-9 6h6m-6 10h3"/><path d="M20 39l2-8 15-15q5-2 6 6L28 37zM33 20l6 6"/>',
   'pdf-to-jpg': sheet + '<rect x="14" y="18" width="28" height="22" rx="4"/><path class="detail" d="m15 35 7-7 6 6 5-5 8 8M34 24h.2"/>',
   'images-to-pdf': '<rect x="3" y="5" width="31" height="27" rx="4"/><path class="detail" d="m4 26 9-9 8 8 5-5 7 7M24 12h.2"/><path d="M19 19h15l7 7v15H19zM33 19v8h8m-17 5h10m-10 4h6"/>',
+  'office-to-pdf': '<rect x="3" y="4" width="24" height="31" rx="4"/><path class="detail" d="M10 12h10m-10 6h6"/><path d="M17 11h15l9 9v20H17zM32 11v9h9"/><path class="detail" d="M23 27h11m-11 6h7"/>',
   'pdf-to-word': sheet + '<rect x="13" y="17" width="29" height="24" rx="4"/><path class="detail" d="m19 23 4 12 4.5-12L32 35l4-12"/>',
   'pdf-to-excel': sheet + '<rect x="13" y="17" width="29" height="24" rx="4"/><path class="detail" d="m19 23 10 12m0-12L19 35m15-11h3m-3 5h3m-3 5h3"/>',
   'pdf-to-powerpoint': sheet + '<rect x="13" y="17" width="29" height="24" rx="4"/><path class="detail" d="M20 35V23h5a4 4 0 0 1 0 8h-5m13-8v6h6M38 33h-5v4"/>',

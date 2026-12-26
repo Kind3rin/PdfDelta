@@ -3,7 +3,8 @@ import { createMergePanel } from './workspace-merge.mjs';
 import { icon, toolIcon } from './icons.mjs';
 import { tools } from './tool-catalog.mjs';
 
-const formats = '.pdf,.jpg,.jpeg,.png,.txt';
+const formats = '.pdf,.jpg,.jpeg,.png,.txt,.docx,.xlsx,.pptx';
+const isOffice = file => /\.(docx|xlsx|pptx)$/i.test(file.name);
 const isPdf = file => /\.pdf$/i.test(file.name);
 const same = (a, b) => a.length === b.length && a.every((file, i) => file === b[i]);
 const $ = id => document.getElementById(id);
@@ -237,6 +238,7 @@ export function initFlow(bridge, workspace) {
     bridge,
     onTool(tool) {
       if (busy()) return;
+      if (tool.id === 'office-to-pdf') return choose(tool.id);
       if (tool.id === 'workflow' && !lastFiles.length) return choose(tool.id);
       home.hidden = true;
       host.hidden = false;
@@ -320,8 +322,13 @@ export function initFlow(bridge, workspace) {
   window.addEventListener('pdfdelta-input-error', event => inputError(event.detail));
   function receiveFiles(files) {
     if (!files.length || busy()) return;
+    if (files.some(isOffice) && !intent) {
+      if (!files.every(isOffice)) return inputError('Converti prima i file Office. Potrai aggiungere gli altri documenti dopo la conversione.');
+      void importOffice(files);
+      return;
+    }
     if (files.some(file => !/\.(pdf|jpg|jpeg|png|txt)$/i.test(file.name))) {
-      return inputError('Scegli documenti PDF, immagini JPG o PNG oppure file TXT.');
+      return inputError('Scegli PDF, DOCX, XLSX, PPTX, immagini JPG o PNG oppure file TXT.');
     }
     if (intent?.accepts && files.some(file => !intent.accepts.includes(file.name.split('.').pop().toLowerCase()))) {
       return inputError('Per questo strumento scegli file ' + intent.accepts.join(', ').toUpperCase() + '.');
@@ -338,14 +345,14 @@ export function initFlow(bridge, workspace) {
   document.addEventListener('dragover', event => {
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
-    if (event.target.closest?.('#workflow')) return;
+    if (event.target.closest?.('#workflow,#officeDialog')) return;
     if (!busy() && $('editor').hidden && !document.querySelector('dialog[open]')) $('dropHint').hidden = false;
   });
   document.addEventListener('dragleave', event => { if (!event.relatedTarget) $('dropHint').hidden = true; });
   document.addEventListener('drop', event => {
     if (!event.dataTransfer.files.length) return;
     event.preventDefault();
-    if (event.target.closest?.('#workflow')) return;
+    if (event.target.closest?.('#workflow,#officeDialog')) return;
     event.stopImmediatePropagation();
     $('dropHint').hidden = true;
     if ($('editor').hidden && !document.querySelector('dialog[open]')) receiveFiles([...event.dataTransfer.files]);
@@ -526,6 +533,34 @@ export function initFlow(bridge, workspace) {
   });
 
   let opening = false;
+  async function importOffice(files = [], example) {
+    if (opening || busy()) return;
+    opening = true;
+    picker.close();
+    try {
+      const { openOffice } = await import('./office-dialog.mjs');
+      await openOffice({
+        files, example, download: bridge.download,
+        async add(results) {
+          if (lastFiles.some(file => !isPdf(file))) throw new Error('Per aggiungere le pagine, prima converti o chiudi gli altri file.');
+          if (!await workspace.open(results, false, { operation: 'Office in PDF' })) {
+            throw new Error($('wsErrorMessage').textContent || 'Impossibile aggiungere le pagine. Puoi scaricare il PDF qui.');
+          }
+          intent = null;
+          lastFiles = workspace.getFiles();
+          bridge.replaceFiles(lastFiles);
+          showPages();
+          update(lastFiles);
+          restoreQuick();
+          if (lastFiles.length > 1) merge.panel.open = true;
+          workspace.status('Conversione completata. Puoi modificare le pagine, firmare o scaricare.');
+          top();
+        },
+      });
+    } catch (error) {
+      inputError(error.message || 'Impossibile aprire il convertitore Office.');
+    } finally { opening = false; }
+  }
   let batchExample = false;
   let mixedScan = false;
   let repeatQuery = '';
@@ -537,6 +572,7 @@ export function initFlow(bridge, workspace) {
   });
   window.addEventListener('pdfdelta-interactive', async event => {
     const tool = event.detail;
+    if (tool === 'office-to-pdf') return importOffice();
     if (opening || busy()) return;
     picker.close();
     if (lastFiles.some(file => !isPdf(file))) return inputError('Converti prima le immagini o i testi in PDF.');
@@ -600,7 +636,9 @@ export function initFlow(bridge, workspace) {
   // Only launch built-in examples. Never read a file, URL, recipe or user
   // instruction from the query string, or start a download on navigation.
   const demo = new URLSearchParams(location.search).get('demo');
-  if (demo === 'proposta') $('homeDemo').click();
+  if (demo === 'office') void importOffice([], 'all');
+  else if (['docx', 'xlsx', 'pptx'].includes(demo)) void importOffice([], demo);
+  else if (demo === 'proposta') $('homeDemo').click();
   else if (demo === 'confronto') {
     $('wsDemo').dataset.compare = 'true';
     $('homeDemo').click();

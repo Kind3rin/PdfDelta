@@ -85,6 +85,7 @@ export async function validateOutput(tool, output) {
       const joined = texts.join('\n');
       if (tool === 'workflow') require(texts.length === 3 && texts.every(text => text.includes('BOZZA')), 'filigrana incompleta');
       if (tool === 'redact') require(texts.length === 3 && !joined.trim(), 'dati testuali residui o pagine mancanti');
+      if (tool === 'office-to-pdf') require(joined.includes('Preventivo') && joined.includes('Forma'), 'testo Office assente');
       if (tool === 'ocr') require(texts.length === 1 && joined.includes('3718') && joined.includes('Venezia'), 'livello OCR mancante');
       const expectedText = { 'edit-pdf': ['Campo compilato', 'Firma PdfDelta'], 'extract-by-text': ['FindMe target'], 'remove-by-text': ['Keep this page'], 'cover-page': ['Archivio PdfDelta'], 'merge': ['PdfDelta verify', 'Second side'], 'merge-mixed': ['PdfDelta verify', 'Second side'] };
       for (const text of expectedText[tool] || []) require(joined.includes(text), `contenuto mancante: ${text}`);

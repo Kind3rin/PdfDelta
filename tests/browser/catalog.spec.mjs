@@ -26,7 +26,7 @@ test('keyboard search, guest favorites, color theme and all visible tools persis
   await search.fill('attività inesistente');
   await expect(page.locator('#homeNoResults')).toBeVisible();
   await page.locator('#homeNoResults button').click();
-  await expect(page.locator('[data-home-tool]')).toHaveCount(79);
+  await expect(page.locator('[data-home-tool]')).toHaveCount(80);
   await search.fill('firma');
   await page.locator('[data-save="edit-pdf"]').click();
   await expect(page.locator('[data-save="edit-pdf"]')).toHaveAttribute('aria-pressed', 'true');

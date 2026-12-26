@@ -3,7 +3,7 @@ import { icon, toolIcon } from './icons.mjs';
 
 const active = tools.filter(tool => ['attivo', 'parziale'].includes(tool.status));
 const popular = [
-  'merge', 'split', 'compress-scan', 'edit-pdf', 'pdf-to-jpg', 'images-to-pdf',
+  'merge', 'split', 'compress-scan', 'edit-pdf', 'office-to-pdf', 'images-to-pdf',
   'ocr', 'redact', 'workflow', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint',
 ].map(id => active.find(tool => tool.id === id));
 const labels = {
@@ -13,6 +13,7 @@ const labels = {
   'edit-pdf': ['Compila e firma', 'Aggiungi testo, disegni e firme.'],
   'pdf-to-jpg': ['PDF in JPG', 'Trasforma le pagine in immagini JPG.'],
   'images-to-pdf': ['Immagini in PDF', 'Riunisci foto JPG e PNG in un PDF.'],
+  'office-to-pdf': ['Office in PDF', 'Da Word, Excel e PowerPoint.'],
   'pdf-to-word': ['PDF in Word', 'Modifica testi e tabelle in un DOCX.'],
   'pdf-to-excel': ['PDF in Excel', 'Porta i dati delle tabelle in Excel.'],
   'pdf-to-powerpoint': ['PDF in PowerPoint', 'Crea diapositive con testi modificabili.'],
