@@ -1,5 +1,11 @@
 # PdfDelta — piano di prodotto
 
+## 2.11.0 · Compressione con un limite per gli allegati
+
+La [guida illustrata](https://pdfdelta.vercel.app/?demo=compressione) apre direttamente il confronto con un limite di 500 KB. Si possono ingrandire le pagine e spostare il divisore, cambiare il limite o interrompere il calcolo. Ogni tentativo usa l’originale. Le prove controllano i byte scaricati e verificano che il testo resti ricercabile, anche nel caso in cui nessun profilo raggiunga il peso richiesto.
+
+La [misura ripetibile](docs/COMPRESSION.md) aggiunge un rendiconto sintetico con dieci grafici. La prova offline parte da una cache precedente e da un link con parametro di tracciamento. Restano aperte le misure di memoria su telefono fisico, l’uso con tecnologie assistive e il confronto con utenti non tecnici della fase 2.
+
 ## 2.10.1 · Compressione in serie
 
 Il lotto con 50 PDF illustrati usa un unico worker PDF.js, avviato soltanto quando serve leggere la prima immagine. L’annullamento interrompe l’attesa del worker. Alla ripresa, i risultati già pronti restano nella coda e il nuovo lettore viene chiuso al termine. La [verifica delle automazioni](tests/browser/workflows.spec.mjs) ritarda il download del lettore, interrompe il lotto e riapre lo ZIP dopo il secondo tentativo. Restano da estendere i casi complessi e le misure di memoria su telefono fisico.

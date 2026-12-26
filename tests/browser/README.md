@@ -20,7 +20,7 @@ The suite runs Chromium, Firefox and WebKit at desktop (1440×1050) and mobile
 because Playwright does not support Firefox's mobile emulation option. This is not
 physical-device testing and the WebKit runtime is not the Safari application.
 
-The 173 cases run in six configurations for a total of 1,038 checks. Covered journeys include
+The 179 cases run in six configurations for a total of 1,074 checks. Covered journeys include
 
 - Search and highlighting for OCR amounts, including decimal separators split by spaces.
 - Scanning, automatic corners, touch and keyboard crop adjustments, EXIF orientation, preview, export, recovery and OCR hand-off.
@@ -29,10 +29,11 @@ The 173 cases run in six configurations for a total of 1,038 checks. Covered jou
 - Earlier catalog access, file selection, local preferences, delayed PDF engine, cancellation, recovery and worker reuse during export.
 - A transient 503 on both a stylesheet and a library recovers without a second navigation.
 - Document order, shared resources, visual splitting, bookmarks, actual byte limits and grayscale scans.
-- Sixteen demo links with tracking parameters and standalone batch examples.
+- Target file size, protected input, cancellation, comparison, download and undo with the illustrated travel guide.
+- Shared demo links with tracking parameters and standalone batch examples.
 - History navigation, downloads of older revisions, branching and discarding history.
 - Visual and textual comparison of two PDFs and printable HTML reports.
-- Keyboard navigation and editor focus. The separate Chromium accessibility audit checks 102 views using axe-core.
+- Keyboard navigation and editor focus. The separate Chromium accessibility audit checks 111 views using axe-core.
 - Word, Excel and PowerPoint imports and exports, headers and page fields, print areas, charts, reordered files, excluded pages and merged PDF contents.
 - Mixed pages with existing text, multi-page corrections, undo, TXT, PDF and resumed search.
 - Thumbnail recycling on short documents, cancellation and very tall receipt pages.

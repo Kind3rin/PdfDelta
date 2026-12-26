@@ -1,4 +1,4 @@
-# PdfDelta 2.10.1 · Mappa del codice
+# PdfDelta 2.11.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -50,6 +50,10 @@ voci hanno stato `bloccato` e rimangono escluse dalla home.
 | [comparison-text.mjs](../comparison-text.mjs) | Confronto delle righe estratte e delle parole cambiate |
 | [comparison-report.mjs](../comparison-report.mjs) | Report HTML locale delle pagine diverse e di quelle da verificare |
 | [app.js](../app.js) | Stato dei file e degli strumenti, opzioni, gestori delle operazioni, editor ed emissione dei risultati |
+| [compression-dialog.mjs](../compression-dialog.mjs) | Limite in KB o MB, calcolo, annullamento, confronto, download e applicazione |
+| [compression-target.mjs](../compression-target.mjs) | Scelta del profilo in base ai byte ottenuti a ogni tentativo |
+| [compression-preview.mjs](../compression-preview.mjs) | Confronto della stessa pagina con cursore, zoom e spostamento |
+| [compression-demo.mjs](../compression-demo.mjs) | Creazione locale della guida illustrata Atlante alpino |
 | [office-dialog.mjs](../office-dialog.mjs) | Coda Office, anteprime PDF, avvisi per documento, download e apertura dei risultati |
 | [office-results.mjs](../office-results.mjs) | Conteggio e copia delle pagine incluse, anche in un PDF unico |
 | [office-import.mjs](../office-import.mjs) | Caricamento del convertitore DOCX, XLSX o PPTX e generazione di un PDF per sorgente |
@@ -251,10 +255,36 @@ il flusso di JSZip. Il codice sincrono deve raggiungere il controllo successivo.
 - **Raster**. Ricrea ogni pagina come immagine. Si perdono testo selezionabile
   e campi interattivi.
 
-Un risultato di compressione viene accettato solo se più piccolo. Il riscontro
-di un dizionario con `ByteRange` interrompe la compressione per evitare di
-riscrivere un possibile documento firmato. Per più file, l'eventuale ZIP
-comprende anche le sorgenti invariate.
+Un risultato di compressione viene accettato solo se più piccolo.
+`assertUnsigned()` di [pdf-protect-worker.mjs](../pdf-protect-worker.mjs)
+blocca la riscrittura di un possibile documento firmato. Per più file,
+l’eventuale ZIP comprende anche le sorgenti invariate.
+
+### Compressione con limite di peso
+
+Il comando **Imposta limite in KB o MB** apre `openTarget()`. Se sono
+presenti più PDF, **Limite sul PDF unito** prepara un unico documento
+nell’ordine corrente. Il coordinatore controlla le firme delle sorgenti
+prima della composizione. Con `?demo=compressione` il workspace genera
+**Atlante alpino** e avvia il primo calcolo a 500 KB.
+
+`limitInBytes()` interpreta unità decimali, con 1 KB pari a 1.000 byte.
+`chooseTarget()` restituisce subito l’originale se è già entro il limite.
+Altrimenti prova fino a cinque profili automatici, partendo ogni volta
+dagli stessi byte. Il primo profilo entro il limite mantiene il maggior
+dettaglio fra quelli proposti. Senza immagini compatibili basta una
+riscrittura strutturale. Se il limite resta irraggiungibile, la finestra
+segnala lo scarto della copia più piccola o l’assenza di riduzioni.
+
+`mountComparison()` usa un solo worker per la coppia di anteprime.
+Mostra la pagina selezionata e consente di confrontare lo stesso
+dettaglio prima e dopo la compressione. Il download conserva il documento
+aperto. **Applica al documento** passa la copia scelta al workspace
+e abilita l’annullamento dalla cronologia.
+
+[Profili e limiti](COMPRESSION.md) ·
+[Test della scelta](../verify-compression-target.test.mjs) ·
+[Prove del dialogo](../tests/browser/compression-target.spec.mjs).
 
 `pdfdelta-output` con `apply` attiva l'importazione del nuovo PDF. L'utente
 scarica il documento quando ha finito. Altri formati come immagini e ZIP si
@@ -562,6 +592,10 @@ usa subito i costruttori di pdf-lib. L’avvio evita `modulepreload` perché
 WebKit può riutilizzare il risultato di un precaricamento fallito anche
 dopo la riconnessione e la ricarica della pagina.
 
+I due fogli di stile aggiuntivi di `#compressionResources` si caricano
+all’apertura del dialogo per il limite di peso. `bootstrap.mjs` passa
+al coordinatore la funzione di caricamento, che riusa `ensure()`.
+
 Per CSS e librerie `ensure()` verifica le regole o la variabile globale.
 Ogni richiesta ha un limite di 20 secondi. Dopo il caricamento, se serve,
 la verifica prosegue fino a 900 ms. Dopo una pausa di 350 ms si richiedono
@@ -570,7 +604,7 @@ risorse del workspace, **Riprova** mantiene il catalogo e l’azione in
 attesa. Per un import di modulo fallito occorre ricaricare la pagina e,
 se necessario, scegliere di nuovo i file. Il link conserva i parametri.
 
-Nella build il service worker installa **136 URL**. Per i percorsi con
+Nella build il service worker installa **142 URL**. Per i percorsi con
 l’hash della versione può riusare i byte già presenti nella cache HTTP.
 Una nuova versione prepara la propria cache prima dell’attivazione.
 Un errore temporaneo consente un solo tentativo aggiuntivo per URL,
@@ -581,7 +615,7 @@ Il file `cmaps.bin`
 raggruppa 168 mappe dei caratteri di PDF.js. Il worker risponde alle richieste
 dei singoli file `.bcmap` estraendo gli intervalli indicati dal manifesto
 delle dimensioni. I file individuali rimangono disponibili nella build
-e vengono installati separatamente in sviluppo, per un totale di 303 URL.
+e vengono installati separatamente in sviluppo, per un totale di 309 URL.
 Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
@@ -609,14 +643,21 @@ sul sito pubblicato restano distinti dai test locali.
   `npm run benchmark:startup -- dist/site` dopo la build. Esegue tre
   prove per scenario con Chromium a freddo, rete e CPU limitate e
   service worker disabilitato. Misura separatamente catalogo ed esempio PDF.
-- [Suite Playwright](../tests/browser/) con 173 casi per ciascuna delle sei
-  configurazioni, per un totale di 1.038 test elencati in 46 file.
+- [Benchmark di compressione](../scripts/benchmark-compression-target.mjs)
+  con `node scripts/benchmark-compression-target.mjs`. Tre ripetizioni per
+  browser con limiti di 500 e 200 KB. Controlla il peso effettivo, la ricerca
+  nel lettore e la presenza di testo e illustrazioni su ogni pagina scaricata.
+- La [suite Node](../package.json) comprende 79 test. La
+  [suite Playwright](../tests/browser/) elenca 179 casi per ciascuna delle sei
+  configurazioni, per un totale di 1.074 test in 47 file.
   Copre caricamento, download, riapertura, editor, strumenti multifile,
   compressione e anteprime. Le viewport mobili
   simulano le dimensioni dello schermo. Restano da verificare i dispositivi
   reali, i documenti complessi e l'usabilità con persone non tecniche.
 - [Audit axe-core](../scripts/check-accessibility.mjs) con `npm run test:accessibility`
-  in Chromium a 1.440, 390 e 320 pixel. Distingue violazioni automatiche e
+  in Chromium a 1.440, 390 e 320 pixel. Le 37 schermate per larghezza
+  includono il confronto delle copie e il superamento del limite, per
+  un totale di 111 verifiche. Distingue violazioni automatiche e
   verifiche manuali. [I test da tastiera](../tests/browser/accessibility.spec.mjs)
   controllano ricerca, preferiti, scelta degli strumenti e focus nell’editor.
   Restano da verificare le interazioni con lettori di schermo reali.
@@ -653,7 +694,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.10.1 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.11 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

@@ -11,6 +11,12 @@ in **648 ms** contro i **2.374 ms** della versione iniziale, in mediana su quest
 | 3 | `f49519c` | 487 ms | 223 ms | 523 ms |
 | 3 | Nuovo workspace | 379 ms | 152 ms | 398 ms |
 
+## Come preparare un allegato da 500 KB
+
+Un modulo accetta un solo PDF e rifiuta i file oltre 500 KB. Il primo problema è scoprire se la copia rientra nel limite. Il secondo è capire se si leggono ancora i dettagli importanti. Il [confronto interattivo](https://pdfdelta.vercel.app/?demo=compressione) mostra la stessa zona delle due pagine. Si può ingrandire una didascalia o un grafico e spostare il divisore per confrontare le copie.
+
+Con la guida illustrata il secondo profilo di compressione è sufficiente per scendere sotto 500 KB. Un rendiconto di dieci pagine richiede più tentativi. Con il limite di 200 KB la guida rientra e il rendiconto resta sopra la soglia. Il programma segnala di quanti byte e lascia scegliere se scaricare comunque la copia più leggera. [Misure e limiti della prova](COMPRESSION.md).
+
 ## Quanto si aspetta al primo accesso
 
 Su uno schermo stretto, con la connessione rallentata, la schermata di avvio poteva restare in primo piano finché tutte le librerie PDF non erano disponibili. Chi voleva solo cercare uno strumento doveva aspettare anche il lettore delle pagine.

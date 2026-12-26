@@ -8,6 +8,10 @@
 
 ## Provalo in un minuto
 
+**[Porta la guida illustrata sotto 500 KB](https://pdfdelta.vercel.app/?demo=compressione)**. Trascina il divisore su una montagna e ingrandisci l’immagine. Poi scegli **200 KB** per vedere quanto cambia il dettaglio. Puoi scaricare la copia o applicarla e tornare all’originale con **Annulla**. La [prova su due documenti](docs/COMPRESSION.md) mostra anche cosa succede se il limite è troppo basso.
+
+[![Confronto fra l’originale e la copia compressa dell’Atlante alpino](docs/compression.jpg)](https://pdfdelta.vercel.app/?demo=compressione)
+
 **[Prepara il dossier del festival Forma](https://pdfdelta.vercel.app/?demo=office)**. Controlla il totale di 4.990,00 € nel preventivo Word e nel foglio Excel. Nella presentazione lascia solo la seconda diapositiva con il grafico delle ore. Spostala all’inizio con le frecce e premi **Unisci in PDF**. Il dossier avrà tre pagine. **Scarica ZIP** salva i tre documenti separati con le stesse scelte.
 
 <p>
@@ -153,6 +157,7 @@ npm run test:accessibility
 npm run benchmark
 npm run build
 npm run benchmark:startup -- dist/site
+npm run benchmark:compression
 npm run benchmark:history
 npm run benchmark:free
 npm run benchmark:ocr
@@ -160,6 +165,6 @@ npm run benchmark:ocr:corpus
 npm run test:upgrade
 ```
 
-Per verificare una versione già pubblicata, esegui `npm run test:published` dal commit corrispondente. Chromium visita Vercel e GitHub Pages con profili temporanei, confronta la versione con quella locale e verifica OCR, ricerca e download senza rete. Usa soltanto la nota spese di esempio. Le schermate di controllo vengono salvate in `dist/published`. Per un solo sito aggiungi `-- vercel` o `-- pages`.
+Per verificare una versione già pubblicata, esegui `npm run test:published` dal commit corrispondente. Chromium visita Vercel e GitHub Pages con profili temporanei, confronta la versione con quella locale e verifica OCR, ricerca e download senza rete. Usa soltanto esempi sintetici, inclusi la guida illustrata, il dossier Office e le ricevute. Le schermate di controllo vengono salvate in `dist/published`. Per un solo sito aggiungi `-- vercel` o `-- pages`.
 
 `npm run build` controlla le dipendenze del sito e prepara **dist/site** con i soli file di distribuzione. Vercel e GitHub Pages servono lo stesso pacchetto statico. Per usare gli strumenti PDF non servono chiavi API, un server di elaborazione o un account. Per i test in Linux vedi le [istruzioni Playwright](tests/browser/README.md).

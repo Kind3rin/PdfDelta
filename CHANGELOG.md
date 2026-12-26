@@ -1,5 +1,12 @@
 # Cronologia delle versioni
 
+## 2.11.0 · 26 dicembre 2026
+
+- In **Comprimi PDF** puoi indicare un peso massimo in KB o MB. Il risultato mostra il risparmio e segnala quanto manca se la copia supera ancora il limite.
+- Confronto delle pagine originali e compresse con divisore, zoom e navigazione da tastiera. Il download diretto lascia invariato il documento aperto. Puoi anche applicare la modifica e annullarla.
+- Nuova [guida illustrata di esempio](https://pdfdelta.vercel.app/?demo=compressione), disponibile anche dopo l’installazione offline. Gli stili del confronto si caricano solo su richiesta.
+- Controllo delle firme digitali sulle sorgenti prima di ricomporre le pagine per la compressione. La copia aperta con password richiede conferma per il download in chiaro anche quando è già sotto il limite.
+
 ## 2.10.1 · 26 dicembre 2026
 
 - **Automazioni** riutilizza un unico lettore delle immagini per comprimere il lotto, anche con la cache del browser disabilitata. Se interrompi l’avvio del lettore, puoi riprendere dalla coda. La [prova su 50 documenti](MARKET_ANALYSIS.md) controlla anche le singole copie nello ZIP.
