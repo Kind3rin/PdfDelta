@@ -1,8 +1,12 @@
 {
   "name": "pdfdelta",
-  "version": "1.0.0",
-  "description": "Toolkit PDF statico, gratuito e pensato per hosting free senza costi nascosti.",
+  "version": "2.0.0",
+  "description": "Strumenti PDF gratuiti per modificare, unire e firmare documenti nel browser.",
   "scripts": {
+    "start": "node scripts/serve.cjs",
+    "build": "node audit-zero-cost.js && node scripts/build-site.mjs",
+    "benchmark": "node scripts/benchmark-workspace.mjs",
+    "verify": "npm test && npm run build && node verify-local.js && node verify-workspace.cjs",
     "test": "node --test verify-model.test.mjs verify-security.test.js verify-account.test.mjs",
     "test:browsers": "node verify-browsers.mjs",
     "test:browsers:install": "node verify-browsers.mjs install",
