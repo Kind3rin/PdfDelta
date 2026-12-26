@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "PdfDelta 2.5 · Come si preparano i PDF",
-    "subtitle": "Riordina i documenti, scegli dove dividerli o riduci il peso delle scansioni. Il browser elabora i file sul dispositivo.",
+    "title": "PdfDelta 2.6 · Tra Office e PDF",
+    "subtitle": "Apri un documento Word, Excel o PowerPoint e controlla la copia PDF prima di salvarla. Il browser elabora i file sul dispositivo.",
     "output": "pdfdelta.html",
     "locale": "it",
     "feedback_links": false,
@@ -28,10 +28,10 @@
       }
     },
     "views": [
+      {"id":"office","label":"Office e PDF","focus":["files","flow","office","layout","excel","output"],"note":"Converti documenti Word, Excel e PowerPoint. Verifica gli avvisi e apri le copie PDF nel workspace o scaricale."},
       {"id":"parts","label":"Ordine e divisione","focus":["files","flow","workspace","tools","engine","output"],"note":"Riordina i PDF o dividi il documento corrente. Se una pagina supera da sola il limite in MB, il motore segnala quale."},
       {"id":"search","label":"Ricerca e OCR","focus":["reader","ocr","ocrWorker","languages","mixed","ocrReview"],"note":"Se la ricerca non trova il termine, prova l’OCR nelle immagini. Correggi le parole e applica il risultato per ripetere la ricerca."},
       {"id":"edit","label":"Versioni e confronto","focus":["history","reader","versions","comparison","changes","report"],"note":"Esamina due versioni o due PDF aperti. Il confronto usa i pixel o il testo estratto. Per due file puoi scaricare un report HTML."},
-      {"id":"office","label":"Da PDF a Office","focus":["office","page","layout","tables","excel","output"],"note":"Word e PowerPoint possono separare testo e grafica. Excel ricostruisce le colonne dai frammenti di testo allineati."},
       {"id":"redact","label":"Oscuramento dei dati","focus":["redaction","review","output","engine"],"note":"Seleziona le aree e controlla la copia. Tutte le pagine diventano immagini prive del testo originale selezionabile."}
     ],
     "translations": {
@@ -54,14 +54,14 @@
   "components": [
     {"id":"report","type":"external","label":"Report HTML","sublabel":"comparison-report.mjs","pos":[30,20],"size":[180,64],"explanation":"Due PDF aperti possono produrre un report locale per posizione. Il report include le pagine con differenze o da verificare. Può contenere dati riservati."},
     {"id":"hosting","type":"cloud","label":"Hosting statico","sublabel":"Pages o Vercel","pos":[260,20],"size":[180,64],"explanation":"La build assegna ai moduli e alle librerie un percorso legato al contenuto. Le pagine e il service worker mantengono URL stabili."},
-    {"id":"cache","type":"database","label":"Cache dell’app","sublabel":"sw.js","pos":[490,20],"size":[180,64],"explanation":"L’installazione richiede 274 URL. Il motore OCR e i modelli linguistici si scaricano su richiesta. I PDF restano fuori dalla cache."},
-    {"id":"home","type":"frontend","label":"Catalogo strumenti","sublabel":"home.mjs · icons.mjs","pos":[720,20],"size":[180,64],"explanation":"La ricerca nella home filtra gli strumenti. La ricerca nel lettore trova testo nel PDF corrente."},
+    {"id":"cache","type":"database","label":"Cache dell’app","sublabel":"sw.js","pos":[490,20],"size":[180,64],"explanation":"L’installazione richiede 282 URL. Il motore OCR e i modelli linguistici si scaricano su richiesta. I PDF restano fuori dalla cache."},
+    {"id":"home","type":"frontend","label":"Catalogo strumenti","sublabel":"home.mjs · icons.mjs","pos":[720,20],"size":[180,64],"explanation":"La home propone 80 strumenti, di cui due con supporto parziale. Cerca Office in PDF per convertire file DOCX, XLSX e PPTX."},
     {"id":"preferences","type":"frontend","label":"Tema e preferiti","sublabel":"account-preferences.mjs","pos":[950,20],"size":[180,64],"explanation":"Il registro locale distingue gli utenti. I modelli di automazione sono salvati separatamente."},
     {"id":"account","type":"cloud","label":"Account facoltativo","sublabel":"Google · Supabase","pos":[1180,20],"size":[180,64],"explanation":"I documenti e le firme rimangono nel browser anche dopo l’accesso."},
     {"id":"changes","type":"backend","label":"Pixel e testo","sublabel":"comparison-*.mjs","pos":[30,120],"size":[180,64],"explanation":"comparison-pixels.mjs confronta i rendering alla stessa scala. comparison-text.mjs individua le righe cambiate e le parole diverse. Il testo può includere contenuti nascosti."},
-    {"id":"demo","type":"frontend","label":"Esempi locali","sublabel":"PDF · OCR · Office · Confronto","pos":[260,120],"size":[180,64],"explanation":"Prova ?demo=dividi per un dossier di tre capitoli con segnalibri, ?demo=misto per una nota spese con ricevute nelle immagini o ?demo=confronto per due versioni di un preventivo."},
-    {"id":"files","type":"external","label":"File in memoria","sublabel":"PDF · JPG · PNG · TXT","pos":[490,120],"size":[180,64],"explanation":"La coda conserva la posizione delle immagini e dei testi mentre il workspace aggiorna le sorgenti PDF."},
-    {"id":"flow","type":"frontend","label":"Flusso dei file","sublabel":"workspace-flow.mjs","pos":[720,120],"size":[180,64],"explanation":"Il coordinatore passa il documento corrente a split.mjs. Le parti si scaricano separatamente o in uno ZIP. Il PDF aperto resta disponibile."},
+    {"id":"demo","type":"frontend","label":"Esempi locali","sublabel":"PDF · OCR · Office · Confronto","pos":[260,120],"size":[180,64],"explanation":"Prova ?demo=docx, ?demo=xlsx o ?demo=pptx. Il browser genera un documento Office di esempio a partire dallo stesso preventivo PDF e lo riconverte in PDF."},
+    {"id":"files","type":"external","label":"File in memoria","sublabel":"PDF · Office · Foto · TXT","pos":[490,120],"size":[180,64],"explanation":"La finestra Office accetta fino a dieci file, 25 MiB per documento e 100 MiB totali. Le sorgenti restano sul dispositivo."},
+    {"id":"flow","type":"frontend","label":"Flusso dei file","sublabel":"workspace-flow.mjs","pos":[720,120],"size":[180,64],"explanation":"Il coordinatore apre office-dialog.mjs, che elabora i file in sequenza. Puoi controllare anteprime e avvisi prima di aggiungere i PDF al workspace."},
     {"id":"tools","type":"frontend","label":"Strumenti","sublabel":"app.js · tool-catalog.mjs","pos":[950,120],"size":[180,64],"explanation":"Il catalogo descrive formati e limiti. Per dividere il PDF, split-preview.mjs mostra miniature e pagine ingrandite prima di scegliere i tagli."},
     {"id":"editor","type":"frontend","label":"Compila e firma","sublabel":"editor-*.mjs","pos":[1180,120],"size":[180,64],"explanation":"Le modalità selezionate sono segnalate anche ai lettori di schermo. La firma è grafica e le aggiunte conservano una cronologia distinta."},
     {"id":"comparison","type":"frontend","label":"Prima e dopo","sublabel":"workspace-comparison.mjs","pos":[30,220],"size":[180,64],"explanation":"Esamina le pagine nella stessa posizione con il cursore, le viste affiancate, le differenze visive o il confronto del testo."},
@@ -79,15 +79,15 @@
     {"id":"mixed","type":"backend","label":"Pagine miste","sublabel":"ocr-mixed.mjs","pos":[30,420],"size":[180,64],"explanation":"Sulla pagina renderizzata il filtro copre il testo preesistente. Dopo il riconoscimento combina le parole delle immagini con il testo originale per la lettura."},
     {"id":"ocrWorker","type":"backend","label":"Worker OCR","sublabel":"ocr-engine.mjs","pos":[260,420],"size":[180,64],"explanation":"Un worker Tesseract.js 7 con WebAssembly SIMD riconosce una pagina alla volta. Alla fine del lavoro o su annullamento il worker viene terminato."},
     {"id":"languages","type":"database","label":"Lingue su richiesta","sublabel":"Italiano · inglese","pos":[490,420],"size":[180,64],"explanation":"Il service worker può riusare i dati linguistici scaricati nella versione corrente se il browser li conserva."},
-    {"id":"output","type":"external","label":"Download locale","sublabel":"PDF · Office · HTML · ZIP","pos":[720,420],"size":[180,64],"explanation":"Le copie PDF possono riaprirsi nel workspace. Le parti di un PDF diviso, i documenti Office e i report si scaricano direttamente."},
+    {"id":"output","type":"external","label":"Download locale","sublabel":"PDF · Office · HTML · ZIP","pos":[720,420],"size":[180,64],"explanation":"Le copie da Office si possono scaricare come PDF singoli o in un archivio ZIP. Puoi anche aprirle nel workspace per modificare le pagine."},
     {"id":"review","type":"frontend","label":"Verifica della copia","sublabel":"Anteprima con PDF.js","pos":[950,420],"size":[180,64],"explanation":"Il browser riapre il PDF generato. Controlla tutte le pagine prima di applicarlo. I dati fuori dalle aree restano leggibili."},
     {"id":"redaction","type":"backend","label":"Oscura dati","sublabel":"redaction.mjs","pos":[1180,420],"size":[180,64],"explanation":"Ogni pagina viene rasterizzata. I pixel selezionati diventano neri prima della compressione. Il nuovo PDF perde campi, allegati, firme digitali e testo selezionabile."},
     {"id":"ocrReview","type":"frontend","label":"Verifica delle parole","sublabel":"ocr-review.mjs","pos":[30,520],"size":[180,64],"explanation":"La verifica guidata mostra il ritaglio originale per le parole che contengono cifre o hanno confidenza inferiore a 80. Puoi confermare, correggere, saltare o annullare."},
-    {"id":"layout","type":"backend","label":"Word e PowerPoint","sublabel":"DOCX · PPTX","pos":[260,520],"size":[180,64],"explanation":"La modalità modificabile posiziona il testo sopra uno sfondo. Se la separazione risulta incerta, la pagina resta un’immagine. Word offre anche testo continuo e tabelle."},
-    {"id":"page","type":"backend","label":"Testo e grafica","sublabel":"office-page.mjs","pos":[490,520],"size":[180,64],"explanation":"PDF.js fornisce coordinate, glifi e operazioni di disegno. Il browser confronta il rendering con e senza testo prima di creare uno sfondo separato."},
-    {"id":"office","type":"backend","label":"Conversioni Office","sublabel":"office-export.mjs","pos":[720,520],"size":[180,64],"explanation":"Il coordinatore legge l’intervallo di pagine richiesto e carica il generatore del formato scelto. Testo continuo e fogli Excel possono includere testo nascosto nel PDF."},
+    {"id":"layout","type":"backend","label":"Word e PowerPoint","sublabel":"DOCX · PPTX","pos":[260,520],"size":[180,64],"explanation":"Per DOCX e PPTX, import-docx.mjs e import-pptx.mjs ridisegnano i contenuti compatibili nel PDF. Nel verso opposto PdfDelta può separare testo e grafica."},
+    {"id":"page","type":"backend","label":"Testo e grafica","sublabel":"office-package.mjs","pos":[490,520],"size":[180,64],"explanation":"office-page.mjs analizza le pagine PDF da esportare. Per il percorso inverso office-package.mjs legge le parti del documento Office e scarta le relazioni esterne."},
+    {"id":"office","type":"backend","label":"Conversioni Office","sublabel":"office-import.mjs","pos":[720,520],"size":[180,64],"explanation":"office-import.mjs carica il convertitore DOCX, XLSX o PPTX per produrre il PDF. office-export.mjs prepara i documenti Office a partire dalle pagine PDF selezionate."},
     {"id":"tables","type":"backend","label":"Righe e colonne","sublabel":"office-tables.mjs","pos":[950,520],"size":[180,64],"explanation":"Word e Excel usano gli allineamenti ripetuti e le distanze fra le colonne per riconoscere tabelle. Le celle vuote conservano la posizione dei dati successivi."},
-    {"id":"excel","type":"backend","label":"Fogli Excel","sublabel":"office-xlsx.mjs","pos":[1180,520],"size":[180,64],"explanation":"Un foglio per tabella o per pagina con testo. Il file conserva i codici con zeri iniziali, usa numeri e date riconosciuti e tratta le formule presenti nel PDF come testo."}
+    {"id":"excel","type":"backend","label":"Fogli Excel","sublabel":"import-xlsx.mjs","pos":[1180,520],"size":[180,64],"explanation":"import-xlsx.mjs impagina le celle visibili e usa solo i risultati salvati delle formule. Per esportare una tabella in Excel, office-xlsx.mjs riconosce date, importi e codici."}
   ],
   "connections": [
     {"id":"download-shell","from":"hosting","to":"cache","fromSide":"right","toSide":"left"},
@@ -129,7 +129,7 @@
     {"id":"review-words","from":"mixed","to":"ocrReview","fromSide":"bottom","toSide":"top"}
   ],
   "cards": [
-    {"dot":"cyan","title":"Dalla pagina al file","items":["Sposta blocchi di pagine per ordinare i PDF","Dividi per pagine, tagli, segnalibri o dimensione","Scarica le parti singolarmente o insieme in uno ZIP"]},
+    {"dot":"cyan","title":"Office in PDF","items":["Controlla il testo e le immagini nell’anteprima","Verifica gli avvisi per ogni documento","Scarica i PDF o aprili per modificare le pagine"]},
     {"dot":"emerald","title":"Automazioni locali","items":["Fino a 50 PDF per coda e 200 MiB in ingresso","Un errore non blocca le altre copie","I modelli salvati includono il testo delle filigrane"]},
     {"dot":"rose","title":"Oscuramento permanente","items":["Ogni pagina diventa un’immagine","Controlla la copia prima di condividerla","L’originale può restare nella cronologia della scheda"]}
   ]

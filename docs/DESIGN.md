@@ -2,6 +2,12 @@
 
 Chi arriva può partire dal file o dal risultato che vuole ottenere. Le due strade convergono nella stessa sessione. **Prova con un esempio** genera un documento modificabile, così si può esplorare il prodotto senza un PDF a portata di mano.
 
+## Controllare i file Office prima di scaricarli
+
+L’anteprima mostra il PDF generato. Ogni documento conserva il proprio esito e gli avvisi di conversione. Su telefono l’elenco scorre di lato sotto il foglio e i due comandi in basso distinguono i PDF da modificare dai file da scaricare. Con un documento il download è un PDF, con più risultati è uno ZIP. L’azione **Scarica questo PDF** salva il singolo file selezionato.
+
+[![Preventivo Word e tre documenti in attesa di revisione](office-import-desktop.png)](https://pdfdelta.vercel.app/?demo=office)
+
 ## Spostare documenti e scegliere tagli
 
 Nella [prova a 390 pixel](JOURNEYS.md), dopo aver scelto due PDF il nome del primo file e due comandi rossi rendevano ambiguo il risultato. Ora il titolo indica il file di destinazione e il riepilogo conta sorgenti e pagine. **Unisci e scarica** rimane visibile accanto ad **Aggiungi file**. L’elenco sposta blocchi contigui per rispettare le pagine già alternate. Le prime miniature vengono prima degli strumenti aggiuntivi su telefono.

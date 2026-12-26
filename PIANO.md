@@ -1,5 +1,11 @@
 # PdfDelta — piano di prodotto
 
+## 2.6.0 · Da Office al PDF sul dispositivo
+
+[Office in PDF](https://pdfdelta.vercel.app/?demo=office) porta a 80 gli strumenti visibili, due con supporto parziale. Il [test ripetibile](scripts/benchmark-office.mjs) trasforma quattro DOCX, tre XLSX e tre PPTX in dieci PDF. Verifica lo ZIP e confronta testo e dimensioni delle tredici pagine nell’unione. Un secondo lotto con file nativi ha prodotto sedici pagine. Il [confronto dei lotti gratuiti](MARKET_ANALYSIS.md) si riferisce al numero di documenti per operazione.
+
+I [riscontri nei programmi di origine](docs/OFFICE.md) riguardano campioni sintetici. Restano aperti caratteri non latini, tabelle complesse, grafici Excel, SmartArt e fedeltà della paginazione. La verifica automatica copre 63 schermate. Prove con utenti alla prima esperienza, telefoni fisici e tecnologie assistive restano da svolgere.
+
 ## 2.5.0 · Unione, divisione e scansioni grigie
 
 Le [misure prima e dopo](docs/JOURNEYS.md) mostrano un’azione in meno
@@ -215,14 +221,14 @@ La firma disegnata attuale non equivale a un servizio di firma digitale.
 - [ ] Separare catalogo, motore PDF, stato e UI dall'attuale `app.js` monolitico.
   Catalogo, motore e modello workspace estratti; handler storici ed editor ancora in app.js.
 - [x] Riaprire gli output PDF/ZIP/DOCX nei test e verificarne contenuto e struttura.
-  Tutti i 79 strumenti attivi hanno un caso sintetico. La validazione copre PDF, ZIP, DOCX, XLSX, PPTX e immagini. Varianti e corpus complesso restano da ampliare.
+  Tutti gli 80 strumenti attivi hanno un caso sintetico. La validazione copre PDF, ZIP, DOCX, XLSX, PPTX e immagini. Varianti e corpus complesso restano da ampliare.
 - [x] CI riproducibile, timeout dei test e verifiche Chromium, Firefox e WebKit con viewport desktop e mobile.
   Windows e Linux con Node 22. Prove fisiche su smartphone ancora aperte.
 - [ ] Limiti risorse, rilascio canvas/documenti, file malformati/cifrati e concorrenza.
 - [x] [Verifica degli header in hosting](docs/HOSTING-HEADERS.md) sui due siti. GitHub Pages ignora `_headers` e ha una propria durata della cache.
 
 Uscita: regressioni verdi, dipendenze aggiornate e nessun problema critico noto
-aperto nelle aree verificate. I test riaprono i risultati dei 79 strumenti attivi;
+aperto nelle aree verificate. I test riaprono i risultati degli 80 strumenti attivi;
 non certificano ogni opzione, documento complesso o proprietà semantica dei report.
 
 ## Fase 2 — semplicità e identità visiva

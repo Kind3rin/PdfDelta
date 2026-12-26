@@ -1,13 +1,14 @@
 # Quanti documenti si possono elaborare gratis?
 
-**PdfDelta 2.1 · 26 dicembre 2026**. Unire 30 documenti e preparare
-50 allegati separati per la posta sono due casi riproducibili senza account.
-I file di prova vengono generati localmente.
+**PdfDelta 2.6.0 · 26 dicembre 2026**. Tre prove riproducibili senza account
+misurano l’unione di PDF, la compressione per la posta e la conversione di file
+Office. I file di prova vengono generati localmente.
 
 | Operazione in una volta | PdfDelta, prova completata | iLovePDF Basic, limite pubblicato |
 | --- | --- | --- |
 | Unire PDF | 30 PDF in ordine in un unico download | 25 file |
 | Comprimere PDF | 50 PDF compressi singolarmente in uno ZIP | 2 file |
+| Da Office a PDF | 10 documenti misti in uno ZIP, poi un PDF unito | 1 file |
 | Salvare una sequenza | Modelli locali personalizzabili, con importazione ed esportazione JSON | Workflows esclusi dal piano Basic |
 
 I valori per iLovePDF provengono dalle sezioni sulle dimensioni dei lotti e
@@ -24,7 +25,25 @@ sul dispositivo può ridurre la capacità effettiva.
 npm ci
 npm run test:browsers:install -- chromium
 npm run benchmark:free
+npm run benchmark:office
 ```
+
+### Conversione Office nella versione 2.6.0
+
+[La prova](scripts/benchmark-office.mjs) genera quattro DOCX, tre XLSX e tre PPTX
+con titoli distinti. Cronometra dalla selezione alla lettura dello ZIP, con
+la pagina già aperta. Verifica CRC, ordine, nomi, testo e numero di pagine
+per file. Poi riapre il PDF unito e confronta testo e dimensioni delle
+tredici pagine con le copie singole. Il browser ammette solo richieste GET
+allo stesso sito durante la prova.
+
+Su Windows, con Chromium 153.0.8010.12, lo ZIP ha richiesto 4,392 s su
+desktop e 4,001 s simulando un Pixel 7 sullo stesso PC. È una misura per
+profilo durante altre verifiche. La prova non include telefoni fisici.
+La coda accetta fino a 25 MiB per documento e 100 MiB complessivi.
+La [fedeltà della conversione](docs/OFFICE.md) varia con i contenuti.
+
+### Unione e compressione misurate nella versione 2.1
 
 [Lo script](scripts/benchmark-free.mjs) crea 50 file da una pagina con un
 identificativo distinto, titolo, autore e lo stesso PNG sintetico di 600 × 400 px.

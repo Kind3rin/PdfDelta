@@ -1,5 +1,12 @@
 # Cronologia delle versioni
 
+## 2.6.0 · 26 dicembre 2026
+
+- **[Office in PDF](https://pdfdelta.vercel.app/?demo=office)** accetta fino a dieci DOCX, XLSX e PPTX insieme. Il browser prepara i PDF sul dispositivo. Ogni anteprima include uno zoom e segnala eventuali differenze. Il foglio di calcolo può passare da verticale a orizzontale.
+- Puoi scaricare un PDF, ottenere uno ZIP oppure aggiungere le pagine a una sessione già aperta. I file illeggibili restano separati. Puoi rimuoverli o ritentare senza perdere i risultati pronti.
+- Aggiunti quattro esempi e controlli di riapertura dello ZIP e del PDF unito anche senza rete. Le prove con documenti generati in [Word](docs/IMPORT-DOCX.md), [Excel](docs/IMPORT-XLSX.md) e [PowerPoint](docs/IMPORT-PPTX.md) indicano cosa controllare prima di condividere.
+- L’esportazione Excel mantiene gli anni a quattro cifre senza aggiungere il separatore delle migliaia fuori dalle colonne di importi.
+
 ## 2.5.0 · 26 dicembre 2026
 
 - **[Dividi PDF](https://pdfdelta.vercel.app/?demo=dividi)** con miniature ingrandibili, tagli manuali, gruppi regolari e capitoli dai segnalibri. Puoi rinominare i risultati, scaricare un solo gruppo o ottenere uno ZIP.

@@ -1,4 +1,20 @@
-# Dal preventivo ai documenti modificabili
+# PDF, Word, Excel e PowerPoint
+
+## Dai file Office a un PDF
+
+[Prova il dossier Forma](https://pdfdelta.vercel.app/?demo=office). Apri uno o più documenti in **Office in PDF** o trascinali sulla pagina iniziale. Il PDF mostrato in anteprima è quello scaricabile. Apri **Cosa può cambiare** per leggere le note. Il comando **Apri** aggiunge i risultati all’area di lavoro. Se avevi già modificato un PDF, **Annulla** rimuove le pagine aggiunte conservando le modifiche precedenti.
+
+| Sorgente | Cosa verificare | Prova con il programma di origine |
+| --- | --- | --- |
+| [Word](IMPORT-DOCX.md) | Ritorni a capo, tabelle e margini | Tre pagine con lo stesso testo estratto pagina per pagina |
+| [Excel](IMPORT-XLSX.md) | Orientamento e celle visibili anche fuori dall’area di stampa | Due fogli, quattro pagine e totale di 84.499,46 € |
+| [PowerPoint](IMPORT-PPTX.md) | Grafici, forme e font | Testo selezionabile e ordine delle diapositive visibili |
+
+Le formule usano il valore salvato nel file. Aggiorna i calcoli in Excel prima di convertire. I caratteri PDF standard possono modificare la larghezza delle parole e sostituire i simboli mancanti. Grafici e altri oggetti complessi possono essere omessi.
+
+Il [lettore](../office-package.mjs) accetta DOCX, XLSX e PPTX fino a 25 MiB per documento e dieci file per volta. Ingressi e risultati hanno ciascuno un limite complessivo di 100 MiB. Per documento valgono anche i limiti di 500 pagine, 2.500 voci di archivio, 64 MiB espansi, 10 MiB per parte XML e 16 MiB per immagine. Un dispositivo con poca memoria può fermarsi prima. I vecchi formati DOC, XLS e PPT, gli archivi cifrati e le macro sono esclusi. Le risorse esterne non vengono scaricate.
+
+## Dal preventivo ai documenti modificabili
 
 [Prova Word](https://pdfdelta.vercel.app/?demo=word) · [Prova Excel](https://pdfdelta.vercel.app/?demo=excel) · [Prova PowerPoint](https://pdfdelta.vercel.app/?demo=powerpoint)
 

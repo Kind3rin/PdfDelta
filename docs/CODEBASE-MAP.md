@@ -1,4 +1,4 @@
-# PdfDelta 2.5.0 · Mappa del codice
+# PdfDelta 2.6.0 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -8,6 +8,10 @@
 applicazione, workspace con motore PDF e coordinatore, poi registra il service
 worker dopo l'avvio riuscito. L'account viene inizializzato separatamente
 per lasciare disponibili gli strumenti anche senza connessione al servizio.
+
+La home propone **80 strumenti**. Il catalogo ne indica 78 come attivi e due
+con supporto parziale, Office in PDF e Accessibilità di base. Le altre sei
+voci hanno stato `bloccato` e rimangono escluse dalla home.
 
 | Punto di ingresso | Responsabilità |
 | --- | --- |
@@ -29,6 +33,9 @@ per lasciare disponibili gli strumenti anche senza connessione al servizio.
 | [comparison-text.mjs](../comparison-text.mjs) | Confronto delle righe estratte e delle parole cambiate |
 | [comparison-report.mjs](../comparison-report.mjs) | Report HTML locale delle pagine diverse e di quelle da verificare |
 | [app.js](../app.js) | Stato dei file e degli strumenti, opzioni, gestori delle operazioni, editor ed emissione dei risultati |
+| [office-dialog.mjs](../office-dialog.mjs) | Coda Office, anteprime PDF, avvisi per documento, download e apertura dei risultati |
+| [office-import.mjs](../office-import.mjs) | Caricamento del convertitore DOCX, XLSX o PPTX e generazione di un PDF per sorgente |
+| [office-package.mjs](../office-package.mjs) | Lettura controllata dei componenti ZIP, dei file XML e delle relazioni interne |
 | [office-export.mjs](../office-export.mjs) | Analisi delle pagine selezionate e scelta del generatore Word, Excel o PowerPoint |
 | [ocr.mjs](../ocr.mjs) | Scelta di lingua e pagine, gestione del riconoscimento e applicazione del risultato |
 | [ocr-mixed.mjs](../ocr-mixed.mjs) | Isolamento delle immagini nelle pagine con testo, filtro delle parole e ordine di lettura |
@@ -212,6 +219,40 @@ selezione di testi e firme e coordinate PDF con rotazione, ritaglio e scala.
 [editor-history.mjs](../editor-history.mjs) conserva fino a 50 modifiche alle
 aggiunte, separatamente dalla cronologia delle pagine. Il salvataggio copia le
 annotazioni prima delle attese asincrone. La firma digitata o disegnata è grafica.
+
+## Da Office a PDF
+
+Il coordinatore `importOffice()` in [workspace-flow.mjs](../workspace-flow.mjs)
+apre [la finestra Office](../office-dialog.mjs) per file scelti o trascinati,
+per lo strumento `office-to-pdf` e per gli esempi `?demo=docx`, `?demo=xlsx`
+e `?demo=pptx`. [office-examples.mjs](../office-examples.mjs) usa il preventivo
+per gli esempi Word ed Excel e due diapositive panoramiche per PowerPoint.
+Il foglio dell’esempio Excel si chiama **Preventivo Forma**.
+
+La coda accoglie fino a dieci file, 25 MiB per file e 100 MiB complessivi.
+La conversione procede in sequenza. Un errore in un documento lascia
+disponibili le altre copie. Il totale dei PDF preparati è limitato a 100 MiB.
+La finestra usa PDF.js per l’anteprima. Consente il download singolo o ZIP
+e, tramite `add(results)`, l’apertura dei PDF pronti nel workspace.
+
+[office-package.mjs](../office-package.mjs) controlla la directory ZIP,
+esclude macro e controlli attivi riconosciuti, limita i dati espansi a
+64 MiB e scarta le relazioni esterne. I controlli XML limitano la profondità
+a 128 livelli e rifiutano dichiarazioni di entità e DTD.
+[office-import.mjs](../office-import.mjs) sceglie il modulo
+per formato. Il contesto condiviso offre lettura, caratteri standard PDF,
+immagini locali, annullamento, avvisi e un limite di 500 pagine per PDF.
+
+| Sorgente | Come viene ricostruita la pagina |
+| --- | --- |
+| [DOCX](../import-docx.mjs) | Testo visibile, stili di paragrafo, elenchi, tabelle e immagini compatibili. Numerazioni, colonne e oggetti mobili possono cambiare. |
+| [XLSX](../import-xlsx.mjs) | Fogli visibili in A4 con orientamento automatico o scelto dall’utente. Le formule usano solo i risultati memorizzati. [Prove e limiti](IMPORT-XLSX.md). |
+| [PPTX](../import-pptx.mjs) | Diapositive visibili con testo, forme, immagini e tabelle compatibili. Animazioni, SmartArt e grafici complessi restano esclusi. |
+
+[Interfaccia di importazione](../tests/browser/office-import.spec.mjs) ·
+[Test Word](../tests/browser/import-docx.spec.mjs) ·
+[Test Excel](../tests/browser/import-xlsx.spec.mjs) ·
+[Test PowerPoint](../tests/browser/import-pptx.spec.mjs).
 
 ## Da PDF a Office
 
@@ -485,7 +526,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.5 con **36 componenti, 37 collegamenti, 5 viste guidate
+logici della 2.6 con **36 componenti, 37 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

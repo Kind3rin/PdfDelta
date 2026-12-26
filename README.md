@@ -8,6 +8,16 @@
 
 ## Provalo in un minuto
 
+**[Prepara il dossier del festival Forma](https://pdfdelta.vercel.app/?demo=office)**. Sfoglia il preventivo Word, controlla il totale nel foglio Excel e apri le diapositive. Con **Scarica ZIP** ottieni tre PDF separati. Con **Apri 3 PDF** puoi spostare la presentazione all’inizio e scaricare un solo PDF di quattro pagine.
+
+<p>
+  <img src="docs/office-import-word.png" width="30%" alt="Preventivo con il totale di 4.990 euro">
+  <img src="docs/office-import-excel.png" width="30%" alt="Foglio di calcolo ingrandito con ore e tariffe">
+  <img src="docs/office-import-slides.png" width="30%" alt="Diapositiva di apertura del festival in modalità scura">
+</p>
+
+Puoi provare anche i singoli esempi [DOCX](https://pdfdelta.vercel.app/?demo=docx), [XLSX](https://pdfdelta.vercel.app/?demo=xlsx) e [PPTX](https://pdfdelta.vercel.app/?demo=pptx). Con i tuoi file controlla **Cosa può cambiare**. Caratteri, grafici e impaginazione possono differire. Il [convertitore locale](docs/OFFICE.md) accetta fino a dieci file, 25 MiB ciascuno e 100 MiB in tutto.
+
 **[Dividi il dossier dello Studio Laguna](https://pdfdelta.vercel.app/?demo=dividi)**. Scegli **Segnalibri** per ottenere proposta, preventivo e nota spese. Tocca le forbici per cambiare un taglio. Con **Dimensione** puoi invece indicare il peso massimo di ogni allegato. Il browser misura le parti prima di scaricarle. Su telefono apri **Nomi e file** per rinominarle o scaricarne una sola.
 
 [![Tre capitoli del dossier separati grazie ai segnalibri, con i nomi dei file modificabili](docs/split-desktop.png)](https://pdfdelta.vercel.app/?demo=dividi)
@@ -33,7 +43,7 @@ Apri un esempio senza caricare file. Scegli [organizzazione pagine](https://pdfd
 3. Apri **Compila e firma**, inserisci un testo o disegna una firma, trascinala nella posizione desiderata e applica le modifiche.
 4. Scegli **Scarica PDF**. Puoi riaprire il file per controllare il risultato.
 
-Il catalogo include 79 strumenti. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
+Il catalogo include 80 strumenti. Premi `/` nella pagina iniziale per cercarli. Puoi anche trascinare più documenti sulla pagina, organizzarli insieme e scaricare solo una selezione.
 
 ## Dal preventivo ai file Office
 
@@ -77,7 +87,7 @@ Il riconoscimento in italiano e inglese richiede WebAssembly SIMD. Le pagine con
 - Il service worker conserva le risorse dell'app per l'uso offline. Attendi il completamento della prima installazione online e riapri la pagina per ricevere gli aggiornamenti. **Scarica il documento prima di ricaricare o chiudere la scheda.**
 - L'accesso Google è facoltativo. La sincronizzazione tramite Supabase riguarda soltanto tema e preferiti. [Dati e privacy](https://pdfdelta.vercel.app/privacy.html)
 
-La sessione accetta fino a 100 MiB per file, 200 MiB complessivi e 1.000 pagine. La memoria disponibile può ridurre questi limiti. Una firma disegnata o digitata è un segno grafico. Ricomporre le pagine può invalidare firme digitali e perdere moduli o allegati. Conserva gli originali. I PDF con password di apertura richiedono un passaggio esterno. I layout Office complessi possono cambiare.
+La sessione PDF accetta fino a 100 MiB per file, 200 MiB complessivi e 1.000 pagine. La memoria disponibile può ridurre questi limiti. Una firma disegnata o digitata è un segno grafico. Ricomporre le pagine può invalidare firme digitali e perdere moduli o allegati. Conserva gli originali. I PDF con password di apertura richiedono un passaggio esterno. I layout Office complessi possono cambiare.
 
 ## Dal codice alle misure
 
@@ -90,14 +100,14 @@ Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due mi
 | [Risorse condivise](docs/COMPOSITION.md) | Dimensioni e contenuto di 17 pagine alternate con immagini ripetute |
 | [Scansioni in scala di grigio](docs/COMPRESSION-GRAY.md) | Dimensione del risultato, errore sui pixel e preservazione del testo |
 | [Elaborazione in serie](MARKET_ANALYSIS.md) | Confronto con i piani gratuiti e prova su 30 e 50 documenti |
-| [Esportazione Office](docs/OFFICE.md) | Confronto visivo e prove in Word, Excel e PowerPoint sul PC |
+| [Importazione ed esportazione Office](docs/OFFICE.md) | Confronto visivo e prove in Word, Excel e PowerPoint sul PC |
 | [Qualità OCR](docs/OCR-QUALITY.md) | 60 prove abbinate su una lettera sintetica con diversi angoli e livelli di compressione |
 | [Testi in italiano e inglese](docs/OCR-CORPUS.md) | 144 letture su 72 pagine sintetiche, con controllo separato di importi, codici e date |
 | [Hosting](docs/HOSTING-HEADERS.md) | Risposte HTTP osservate su Vercel e GitHub Pages |
 | [Architettura](docs/CODEBASE-MAP.md) | Moduli, responsabilità e percorso dei documenti |
 | [Memoria e cronologia](docs/HISTORY-BENCHMARK.md) | Uso di risorse su 120 pagine, rimozione delle versioni e chiusura |
 | [Design](docs/DESIGN.md) | Identità visiva e interazioni |
-| [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno dei 79 strumenti |
+| [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno degli 80 strumenti |
 | [Verifica browser](docs/BROWSER-VERIFICATION.md) | Percorsi coperti e limiti delle prove |
 | [Cronologia](CHANGELOG.md) | Versione, distribuzione e ripristino |
 | [Librerie locali](vendor/THIRD_PARTY.md) | Provenienza e licenze |
