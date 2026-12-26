@@ -44,6 +44,8 @@ Per la **3.0.0** la CI ha superato 191 casi in ciascuno dei sei profili, **1.146
 
 La 3.1 contiene 200 prove per profilo. Nelle prime due esecuzioni su GitHub, WebKit desktop ha raggiunto il limite di dieci minuti dopo 181 e 179 prove superate. La matrice suddivide questo profilo in due gruppi paralleli. La pubblicazione richiede il successo di entrambi e degli altri cinque profili, oltre alla verifica Windows.
 
+Nel controllo Windows il passaggio da tablet a telefono sposta i comandi di esportazione nella barra inferiore. La conferma delle dimensioni da Chrome può arrivare prima di questo spostamento. Su 30 passaggi in locale, il controllo immediato ha riscontrato 7 misure transitorie di 380 pixel su 375 disponibili. La verifica ora aspetta il caricamento dei caratteri e due fotogrammi, poi misura una volta sola. Dopo la correzione sono riusciti 30 cicli di quattro misure da 390 a 1920 pixel, senza tolleranza sullo scorrimento orizzontale.
+
 Per elencare i casi presenti nel checkout corrente usare `npm run test:browsers -- --list`. Le [istruzioni di esecuzione](../tests/browser/README.md) includono anche la matrice Linux di GitHub Actions.
 
 | Motore Playwright | Desktop 1440 × 1050 | Schermo stretto 390 × 844 |

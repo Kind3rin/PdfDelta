@@ -9,7 +9,9 @@ Lo Studio crea campi di testo, caselle di spunta ed elenchi. La [scheda di iscri
 - [x] Verificare creazione, compilazione, duplicazione e annullamento dei campi. I [test dell’interfaccia](tests/browser/studio-fields.spec.mjs) hanno superato i sei profili Playwright e controllato i valori dei campi nel PDF scaricato.
 - [x] Controllare lo [zoom dello Studio](tests/browser/studio-touch.spec.mjs). Superate 18 esecuzioni su 18 in sei profili simulati. Il gesto a due dita è stato simulato solo in Chromium mobile.
 - [ ] Ripetere zoom, posizionamento e compilazione su telefoni fisici e con persone alla prima esperienza.
-- [ ] Confermare per la 3.1 accessibilità, integrazione continua, passaggio dalla cache precedente, funzionamento offline e risultati su entrambi i siti pubblicati.
+- [x] Verificare su Vercel il passaggio dalla 3.0, l’apertura con `fbclid`, la compilazione offline e un risultato sintetico per ciascuna delle 82 voci. I 132 controlli automatici di schermata con axe non hanno trovato violazioni. Restano le verifiche manuali.
+- [x] Riaprire con PDFium la scheda vuota e quella già compilata, modificare tutti i campi e leggere i quattro valori salvati con PDF.js.
+- [ ] Confermare l’esito complessivo della matrice Linux e Windows e verificare la stessa versione su GitHub Pages.
 
 ## 3.0.0 · Modificare un PDF direttamente sulla pagina
 

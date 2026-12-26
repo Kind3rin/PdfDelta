@@ -108,9 +108,18 @@ async function main() {
     fs.mkdirSync('dist/verification', { recursive: true });
     for (const [name, width, height] of [['desktop', 1440, 1050], ['wide', 1920, 1080], ['tablet', 768, 1024], ['mobile', 390, 844]]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-      await evaluate('window.scrollTo(0, 0)');
-      const overflow = await evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth');
-      if (overflow) throw new Error('Overflow ' + name);
+      // CDP confirms the new metrics before matchMedia moves the export
+      // controls to the mobile dock. Measure the rendered layout once.
+      const bounds = await evaluate(`(async () => {
+        window.scrollTo(0, 0);
+        await document.fonts.ready;
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const {scrollWidth, clientWidth} = document.documentElement;
+        return {viewport:innerWidth, scrollWidth, clientWidth};
+      })()`);
+      if (bounds.viewport !== width || bounds.scrollWidth > bounds.clientWidth) {
+        throw new Error('Unexpected width for ' + name + ' at ' + width + 'px: ' + JSON.stringify(bounds));
+      }
       const layout = await evaluate(`(() => { const side = document.querySelector('.ws-sidebar').getBoundingClientRect(); const stage = document.querySelector('.ws-canvas-area'); const box = stage.getBoundingClientRect(); const page = document.querySelector('[data-page] canvas').getBoundingClientRect(); return { sideWidth:side.width, sideRight:side.right, stageLeft:box.left, pageHeight:page.height, columns:getComputedStyle(document.querySelector('.ws-pages')).gridTemplateColumns.split(' ').length, nestedScroll:stage.scrollHeight > stage.clientHeight + 1 && ['auto','scroll'].includes(getComputedStyle(stage).overflowY) }; })()`);
       if (width >= 768 && (layout.sideWidth > 280 || layout.sideRight > layout.stageLeft + 1 || layout.columns < 2)) throw new Error('Desktop columns collapsed: ' + name);
       if (width >= 1440 && layout.pageHeight < 260) throw new Error('Thumbnails too small: ' + name);
