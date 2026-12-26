@@ -580,10 +580,11 @@ export function initWorkspace(bridge) {
       if (readerWorker) preparedWorker?.destroy();
       else readerWorker = preparedWorker ?? createReaderWorker();
       status('Creazione del documento di esempio…');
-      file = example.split === 'true' ? await createSplitDemo() : mixed ? await createMixedDemo() : example.scan === 'true'
+      file = example.compress === 'true' ? await (await import('./compression-demo.mjs')).createCompressionDemo()
+        : example.split === 'true' ? await createSplitDemo() : mixed ? await createMixedDemo() : example.scan === 'true'
         ? await (await import('./ocr-document.mjs')).createScanDemo()
         : compareQuotes || example.office === 'true' ? await createOfficeDemo() : await createDemo();
-      example.office = example.split = 'false';
+      example.compress = example.office = example.split = 'false';
       example.scan = 'false';
       await importFiles([file], true);
       if (compareQuotes) {

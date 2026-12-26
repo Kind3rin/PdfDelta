@@ -1,3 +1,5 @@
+import { waitForReader } from './pdf-engine.mjs';
+
 // Automatic mode replaces individual image streams in place. Page content,
 // text, fields, links and attachments stay in the document object graph.
 const { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFDict, PDFArray, JpegEmbedder } = window.PDFLib;
@@ -218,13 +220,21 @@ async function rasterCopy(reader, options, progress, renderPage, encode) {
   return output;
 }
 
-export async function compressPdf(file, options, progress, renderPage, encode, batch) {
+export function canvasToBlob(canvas, type = "image/png", quality = 0.95) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Impossibile generare l'immagine raster."));
+    }, type, quality);
+  });
+}
+
+export async function compressPdf(file, options, progress, renderPage, encode = canvasToBlob, batch) {
   const bytes = await window.PdfEngine.readBytes(file);
   let doc = await PDFDocument.load(bytes, { updateMetadata: false });
   const objects = doc.context.enumerateIndirectObjects();
-  if (objects.some(([, obj]) => obj instanceof PDFDict && obj.has(key('ByteRange')))) {
-    throw new Error('Il PDF contiene una firma digitale. La riscrittura potrebbe invalidarla. Usa una copia non firmata.');
-  }
+  const { assertUnsigned } = await import('./pdf-protect-worker.mjs');
+  assertUnsigned(doc);
   const images = [];
   if (options.method === 'auto') {
     let excluded;
@@ -237,13 +247,14 @@ export async function compressPdf(file, options, progress, renderPage, encode, b
       if (info) images.push({ ref, stream, info });
     }
   }
+  progress.onImages?.(images.length);
   if (options.method === 'raster' || images.length) {
     progress.signal.throwIfAborted();
     const worker = await batch?.getWorker();
     progress.signal.throwIfAborted();
     const task = window.pdfjsLib.getDocument({ isEvalSupported: false, data: bytes.slice(), owner: 'workspace', worker });
     try {
-      const reader = await task.promise;
+      const reader = await waitForReader(progress.signal, task.promise, task);
       if (options.method === 'raster') doc = await rasterCopy(reader, options, progress, renderPage, encode);
       else await shrinkImages(doc, reader, images, options, progress, encode);
     } finally { await task.destroy(); }

@@ -173,6 +173,16 @@ async function checkViewport(browser, width, height) {
   await page.locator('[data-flow-tool="compress-scan"]').click();
   await page.locator('#runTool:enabled').waitFor();
   await inspect(page, 'Compressione');
+  await page.locator('#wsCompressionTarget').click();
+  await page.locator('.compression-preview[data-ready][data-single]').waitFor();
+  await inspect(page, 'Limite di peso');
+  await load('/?demo=compressione');
+  await page.locator('.compression-preview[data-ready]:not([data-single])').waitFor();
+  await inspect(page, 'Anteprima compressa');
+  await page.locator('#ctValue').fill('1');
+  await page.locator('#ctRun').click();
+  await page.locator('#compressionDialog[data-state=miss] .compression-preview[data-ready]').waitFor();
+  await inspect(page, 'Limite superato');
   await load('/?demo=firma');
   await page.locator('#editorPageInfo', { hasText: '1 / 3' }).waitFor();
   await inspect(page, 'Editor');

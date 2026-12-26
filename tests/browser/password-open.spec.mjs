@@ -39,6 +39,29 @@ async function enter(page, value = password) {
   await page.locator('#passwordInput').press('Enter');
 }
 
+test('a size limit already met on a protected input still requires confirmation before plain download', async ({ page }) => {
+  const downloads = [];
+  page.on('download', file => downloads.push(file));
+  await visit(page);
+  await choose(page, file('Contratto.pdf', protectedBytes));
+  await enter(page);
+  await expect(page.locator('#wsExport')).toBeEnabled();
+  await page.locator('[data-flow-tool="compress-scan"]').click();
+  await page.locator('#wsCompressionTarget').click();
+  await page.locator('[data-limit="2000"]').click();
+  await expect(page.locator('#compressionDialog')).toHaveAttribute('data-state', 'already');
+  let prompt;
+  page.once('dialog', async dialog => {
+    prompt = dialog.message();
+    await dialog.dismiss();
+  });
+  await page.locator('#ctDownload').click();
+  expect(prompt).toContain('senza password');
+  await page.locator('#ctClose').click();
+  await expect(page.locator('#resultPanel')).toContainText('Download annullato');
+  expect(downloads).toEqual([]);
+});
+
 test('opening password can be retried locally, with explicit plain export and intact PDF contents', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.name));

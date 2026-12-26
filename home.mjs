@@ -11,7 +11,7 @@ const popular = [
 const labels = {
   merge: ['Unisci PDF', 'Combina più file in un unico PDF.'],
   split: ['Dividi PDF', 'Scegli i tagli o il peso massimo.'],
-  'compress-scan': ['Comprimi PDF', 'Riduci le dimensioni del tuo PDF.'],
+  'compress-scan': ['Comprimi PDF', 'Riduci il peso o imposta un limite in KB o MB.'],
   'edit-pdf': ['Compila e firma', 'Aggiungi testo, disegni e firme.'],
   'pdf-to-jpg': ['PDF in JPG', 'Trasforma le pagine in immagini JPG.'],
   'scan-to-pdf': ['Scanner PDF', 'Ritaglia e raddrizza le foto di documenti.'],
@@ -63,7 +63,7 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
       <span class="sr-only" id="homeCount" role="status"></span>
       <div class="home-grid"></div>
       <div id="homeNoResults" hidden><h3></h3><p></p><button class="button">Mostra tutti gli strumenti</button></div>
-      <button id="seeAll" class="button">Tutti i ${active.length} strumenti ${icon('next')}</button>
+      <button id="seeAll" class="button">Tutti gli ${active.length} strumenti ${icon('next')}</button>
     </div>`;
   const $ = sel => home.querySelector(sel);
   const filters = $('.home-filters'), search = $('#homeSearch'), grid = $('.home-grid');

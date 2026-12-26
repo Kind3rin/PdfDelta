@@ -181,7 +181,7 @@ export const tools = [
     icon: "J",
     status: "attivo",
     accepts: ["pdf"],
-    description: "Riduci il peso delle immagini mantenendo il testo selezionabile.",
+    description: "Riduci le immagini o imposta un limite in KB o MB. In automatico il testo resta selezionabile.",
     options: [
       {
         id: "method", type: "select", label: "Metodo", value: "auto",

@@ -4,7 +4,7 @@ import { icon } from './icons.mjs';
 
 const $ = id => document.getElementById(id);
 const examples = new Set([
-  'scanner', 'office', 'docx', 'xlsx', 'pptx', 'proposta', 'confronto', 'automazioni',
+  'compressione', 'scanner', 'office', 'docx', 'xlsx', 'pptx', 'proposta', 'confronto', 'automazioni',
   'ocr', 'misto', 'oscuramento', 'firma', 'proteggi', 'dividi', 'word', 'excel', 'powerpoint',
 ]);
 

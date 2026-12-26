@@ -7,7 +7,7 @@ const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v66');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v67');
 const PAGES = [
   "./",
   "./index.html",
@@ -35,6 +35,12 @@ const BUNDLE = [
   "./demo.mjs",
   "./tool-progress.mjs",
   "./pdf-compress.mjs",
+  "./compression-target.mjs",
+  "./compression-demo.mjs",
+  "./compression-dialog.mjs",
+  "./compression-dialog.css",
+  "./compression-preview.mjs",
+  "./compression-preview.css",
   "./office-import.mjs",
   "./office-package.mjs",
   "./office-dialog.mjs",

@@ -49,8 +49,9 @@ async function start() {
   if (!styled) throw new Error('Stili del catalogo non disponibili.');
   const catalog = startCatalog(prepare);
   notice.remove();
-  const resources = Array.from(document.getElementById('engineResources').content.children,
-    template => ({ template, current: null }));
+  const group = id => Array.from(document.getElementById(id).content.children, template => ({ template, current: null }));
+  const resources = group('engineResources');
+  const compression = group('compressionResources');
 
   // Do not modulepreload the module graph. After a network failure WebKit
   // can reuse a failed preload across a reload, even after reconnection.
@@ -70,7 +71,7 @@ async function start() {
       }
       const { workspaceBridge } = await import('./app.js');
       const workspace = initWorkspace(workspaceBridge);
-      const actions = initFlow(workspaceBridge, workspace, catalog);
+      const actions = initFlow(workspaceBridge, workspace, catalog, () => ensure(compression));
       catalog.connect(actions);
       // Sign-in must check for unsaved documents before navigating away.
       import('./account.mjs').then(({ initAccount }) => initAccount(workspaceBridge))

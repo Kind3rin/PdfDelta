@@ -4,7 +4,7 @@ import { initPreferences, preferences } from './preferences.mjs';
 import { createPageRenderer } from './editor-renderer.mjs';
 import { annotationGeometry, markAt, placeMark } from './editor-geometry.mjs';
 import { AnnotationHistory } from './editor-history.mjs';
-import { compressPdf } from './pdf-compress.mjs';
+import { compressPdf, canvasToBlob } from './pdf-compress.mjs';
 import { ToolProgress, writeArchive } from './tool-progress.mjs';
 const { PDFDocument, StandardFonts, rgb, degrees, PDFName } = window.PDFLib || {};
 let activeJob = null;
@@ -1341,15 +1341,6 @@ async function queueReport() {
   });
 
   downloadBlob(new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" }), "pdfdelta-coda.csv");
-}
-
-function canvasToBlob(canvas, type = "image/png", quality = 0.95) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("Impossibile generare l'immagine raster."));
-    }, type, quality);
-  });
 }
 
 async function canvasToPngBytes(canvas) {

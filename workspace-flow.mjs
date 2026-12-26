@@ -12,7 +12,7 @@ function label(button, symbol, text) {
 }
 
 // All entry points share one file list and a single, ordered PDF session.
-export function initFlow(bridge, workspace, { home, selectGroup }) {
+export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressionStyles) {
   bridge.setWorkspaceBusy(workspace.isBusy);
   const host = $('visualWorkspace');
   const sidebar = host.querySelector('.ws-sidebar');
@@ -111,6 +111,51 @@ export function initFlow(bridge, workspace, { home, selectGroup }) {
     if (id === 'edit-pdf') void bridge.run();
   }
   const isComparison = id => id === 'compare-visual' || id === 'compare-text';
+  const target = document.createElement('button');
+  target.id = 'wsCompressionTarget';
+  target.className = 'button';
+  target.type = 'button';
+  target.hidden = true;
+  target.setAttribute('aria-haspopup', 'dialog');
+  $('toolOptions').before(target);
+  target.onclick = () => openTarget(false);
+
+  async function checkSources() {
+    // Composing reordered pages can drop catalog-level signature dictionaries.
+    const { assertUnsigned } = await import('./pdf-protect-worker.mjs');
+    workspace.getDocuments().forEach(assertUnsigned);
+  }
+
+  async function openTarget(example) {
+    if (busy() || opening || !lastFiles.length || !lastFiles.every(isPdf)) return;
+    opening = true;
+    const current = workspace.getFiles();
+    try {
+      target.disabled = true;
+      target.setAttribute('aria-busy', 'true');
+      const [styled, { openCompression }] = await Promise.all([
+        loadCompressionStyles(), import('./compression-dialog.mjs'), checkSources(),
+      ]);
+      if (!styled) throw new Error('Impossibile caricare l’anteprima. Riprova con “Imposta limite”.');
+      if (busy() || host.hidden || actionPanel.hidden || target.hidden || !same(current, workspace.getFiles())) return;
+      target.disabled = false;
+      target.removeAttribute('aria-busy');
+      const file = await workspace.prepareDocument();
+      if (!file) return;
+      const result = await openCompression(file, {
+        example, filename: $('wsTitle').textContent, download: bridge.download,
+      });
+      if (result) {
+        if (await applyDocument(result.file, result.summary, 'Comprimi PDF')) $('wsExport').focus({ preventScroll: true });
+      } else target.focus({ preventScroll: true });
+    } catch (error) {
+      inputError(error.message || 'Impossibile preparare la compressione.');
+    } finally {
+      target.disabled = false;
+      target.removeAttribute('aria-busy');
+      opening = false;
+    }
+  }
   const compareFiles = document.createElement('button');
   compareFiles.id = 'wsCompareFiles';
   compareFiles.type = 'button';
@@ -190,6 +235,8 @@ export function initFlow(bridge, workspace, { home, selectGroup }) {
     }
     actionPanel.hidden = false;
     actionPanel.dataset.activeTool = tool.id;
+    target.hidden = tool.id !== 'compress-scan' || !lastFiles.length || !lastFiles.every(isPdf);
+    if (!target.hidden) label(target, 'compare', lastFiles.length > 1 ? 'Limite sul PDF unito' : 'Imposta limite in KB o MB');
     const pair = lastFiles.length === 2 && lastFiles.every(isPdf);
     const addSecond = isComparison(tool.id) && lastFiles.length === 1 && isPdf(lastFiles[0]);
     compareFiles.hidden = !addSecond && !(pair && (tool.id === 'merge' || isComparison(tool.id)));
@@ -250,6 +297,7 @@ export function initFlow(bridge, workspace, { home, selectGroup }) {
         choose(tool.id);
       } else {
         intent = tool;
+        $('wsDemo').dataset.compress = String(tool.id === 'compress-scan');
         $('wsDemo').dataset.scan = String(tool.id === 'ocr');
         $('wsDemo').dataset.split = String(tool.id === 'split');
         $('wsDemo').dataset.office = String(['pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'].includes(tool.id));
@@ -303,6 +351,7 @@ export function initFlow(bridge, workspace, { home, selectGroup }) {
     if (!$('editor').hidden && bridge.hasAnnotations() && !confirm('Scartare le aggiunte non applicate e uscire dall’editor?')) return;
     showPages();
     intent = null;
+    $('wsDemo').dataset.compress = 'false';
     $('wsDemo').dataset.scan = 'false';
     $('wsDemo').dataset.split = 'false';
     $('wsDemo').dataset.office = 'false';
@@ -455,7 +504,11 @@ export function initFlow(bridge, workspace, { home, selectGroup }) {
     bridge.replaceFiles(lastFiles);
     update(lastFiles);
     top();
-    if (intent) queueMicrotask(applyIntent);
+    if (intent) queueMicrotask(() => {
+      const compress = intent?.id === 'compress-scan';
+      applyIntent();
+      if (compress) void openTarget(true);
+    });
   });
 
   // Preserve the slots of non-PDF files when the PDF engine prepares local copies.
@@ -531,6 +584,7 @@ export function initFlow(bridge, workspace, { home, selectGroup }) {
   bridge.beforeRun = async tool => {
     await pending;
     const current = workspace.getFiles();
+    if (['compress-scan', 'optimize'].includes(tool.id) && workspace.hasEdits()) await checkSources();
     const needsOneDocument = current.length > 1 && ['edit-pdf', 'reorder-pages', 'nup', 'booklet'].includes(tool.id);
     if (!current.length || (!workspace.hasEdits() && !needsOneDocument)) return null;
     const separate = ['merge-mixed', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'].includes(tool.id) || (tool.minFiles > 1 && tool.id !== 'merge');
@@ -759,7 +813,7 @@ export function initFlow(bridge, workspace, { home, selectGroup }) {
       return choose('workflow');
     }
     const id = new Map([
-      ['ocr', 'ocr'], ['misto', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf'],
+      ['compressione', 'compress-scan'], ['ocr', 'ocr'], ['misto', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf'],
       ['proteggi', 'protect'], ['dividi', 'split'], ['word', 'pdf-to-word'], ['excel', 'pdf-to-excel'], ['powerpoint', 'pdf-to-powerpoint'],
     ]).get(demo);
     if (!id) return;
