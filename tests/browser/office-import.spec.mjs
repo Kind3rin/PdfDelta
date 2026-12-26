@@ -185,6 +185,7 @@ test('unreadable print area cannot leak the previous full Excel PDF after changi
 
 test('direct Office import appends to rotated PDF, failed files are isolated and undo restores the original', async ({ page }) => {
   await visit(page, 'proposta');
+  await page.locator('#studioPages').click();
   await page.locator('[data-page]').first().click();
   await page.locator('[data-edit="rotate"]').click();
   const good = await paragraphs('riepilogo.docx', ['Riepilogo del mese', 'Totale 932,70 €']);

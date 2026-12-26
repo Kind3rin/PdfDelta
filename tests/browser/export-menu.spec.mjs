@@ -23,6 +23,7 @@ test('export formats require PDF pages and share the PDF download lock', async (
   }
   await page.reload();
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   await expect(primary).toHaveAccessibleName('Scarica PDF');
   await expect(trigger).toBeEnabled();
   // Capture the synchronous lock even on machines where the download is instant.
@@ -41,6 +42,7 @@ test('export formats require PDF pages and share the PDF download lock', async (
 
 test('keyboard and pointer open the format tools without starting an export', async ({ page }) => {
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   const trigger = page.getByRole('button', { name: 'Esporta in un altro formato' });
   const picker = page.getByRole('dialog', { name: 'Esporta come' });
   const rows = picker.locator('[data-export-tool]');
@@ -77,6 +79,7 @@ test('the split control and dark dialog fit a 320 pixel viewport', async ({ page
   await page.locator('#themeToggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   const trigger = page.locator('#wsOtherFormats');
   await expect(trigger).toBeEnabled();
   const bounds = await page.locator('.ws-primary button').evaluateAll(buttons =>

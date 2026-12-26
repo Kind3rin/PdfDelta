@@ -12,6 +12,7 @@ async function open(page) {
     const { workspaceBridge } = await import(new URL('./app.js', document.getElementById('entry').src).href);
     workspaceBridge.addFiles([new File([await pdf.save()], 'pagina.pdf', { type: 'application/pdf' })]);
   });
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
   await page.locator('[data-flow-tool="edit-pdf"]').click();
   await expect(page.locator('#editorPageInfo')).toHaveText('1 / 1');

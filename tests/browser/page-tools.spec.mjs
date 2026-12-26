@@ -25,6 +25,7 @@ async function open(page, files) {
   await page.goto(process.env.PDFDELTA_TEST_URL || local.origin);
   await expect(page.locator('#visualWorkspace')).toHaveAttribute('data-flow', 'ready');
   await page.locator('#wsFiles').setInputFiles(files);
+  if (!Array.isArray(files) || files.length === 1) await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
   await expect(page.locator('[data-position="0"]:not([data-loading])')).toBeVisible();
 }

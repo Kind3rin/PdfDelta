@@ -125,6 +125,7 @@ test('size measurement never auto-downloads, rejects one oversize page and check
 test('the quick action splits current rotations and does not apply the output to the source', async ({ page }) => {
   await start(page);
   await page.locator('#wsFiles').setInputFiles(await input('Piano.pdf', [200, 210]));
+  await page.locator('#studioPages').click();
   await page.locator('[data-page]').first().click();
   await page.locator('[data-edit="rotate"]').click();
   await page.locator('[data-flow-tool="split"]').click();

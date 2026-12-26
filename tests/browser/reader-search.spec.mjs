@@ -19,6 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 async function load(page, bytes) {
   await page.locator('#wsFiles').setInputFiles({ name: 'prova.pdf', mimeType: 'application/pdf', buffer: Buffer.from(bytes) });
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsFind')).toBeEnabled();
   await expect(page.locator('#wsFind')).toBeVisible();
 }

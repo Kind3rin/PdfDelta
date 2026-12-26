@@ -83,6 +83,7 @@ test('OCR corrects a word in text and PDF while preserving the original pixels a
 
 test('OCR skips selectable pages, retains their text and can cancel a new scan', async ({page}) => {
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   await page.locator('#quickOcr').click();
   await page.locator('#ocrStart').click();
   await expect(page.locator('#ocrWords')).toContainText('Proposta di progetto');

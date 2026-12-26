@@ -151,6 +151,7 @@ test('target compression stops mid-encode, then retries with the current page ro
     window.original = new File([await doc.save()], 'Foto.pdf', { type: 'application/pdf' });
     bridge.addFiles([original]);
   });
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
   await page.locator('[data-page]').first().click();
   await page.locator('[data-edit=rotate]').click();
@@ -211,6 +212,7 @@ test('a failed optional stylesheet leaves regular tools usable and reloads on re
   });
   await start(page);
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
   expect(requests).toBe(0);
   await page.locator('[data-flow-tool="compress-scan"]').click();

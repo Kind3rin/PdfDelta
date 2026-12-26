@@ -25,6 +25,7 @@ async function open(page, name = 'Progetto.pdf', widths = [280, 320, 360]) {
   }
   const buffer = Buffer.from(await pdf.save());
   await page.locator('#wsFiles').setInputFiles({ name, buffer, mimeType: 'application/pdf' });
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsTitle')).toHaveText(name);
   await expect(page.locator('#wsHistory')).toBeEnabled();
   return buffer;

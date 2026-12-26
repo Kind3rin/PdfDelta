@@ -45,6 +45,7 @@ test('home, example, rotation, undo/redo and downloaded PDF reopened', async ({ 
   const start = performance.now();
   const activate = locator => testInfo.project.use.hasTouch ? locator.tap() : locator.click();
   await activate(page.getByRole('button', { name: 'Prova con un esempio', exact: true }));
+  await activate(page.locator('#studioPages'));
   await expect(page.locator('[data-page]')).toHaveCount(3);
   await expect(page.locator('#wsExport')).toBeEnabled();
   const openedMs = performance.now() - start;
@@ -99,6 +100,7 @@ test('home, example, rotation, undo/redo and downloaded PDF reopened', async ({ 
     const uploadButton = reopened.getByRole('button', { name: 'Apri un documento', exact: true });
     if (testInfo.project.use.hasTouch) await uploadButton.tap(); else await uploadButton.click();
     await (await choosing).setFiles(outputPath);
+    await activate(reopened.locator('#studioPages'));
     await expect(reopened.locator('[data-page]')).toHaveCount(3);
     await expect(reopened.locator('#wsExport')).toBeEnabled();
     await orientation(reopened, true);
@@ -141,6 +143,7 @@ test('failed PDF import shows a visible recoverable error', async ({ page, site 
   const retry = page.getByRole('button', { name: 'Scegli un altro file', exact: true });
   if (testInfo.project.use.hasTouch) await retry.tap(); else await retry.click();
   await (await retrying).setFiles({ name: 'documento-valido.pdf', mimeType: 'application/pdf', buffer: Buffer.from(valid) });
+  await page.locator('#studioPages').click();
   await expect(page.locator('[data-page]')).toHaveCount(1);
   await expect(page.locator('#wsExport')).toBeEnabled();
   await expect(page.locator('#wsError')).toBeHidden();
@@ -161,6 +164,7 @@ test('locally opens a restricted PDF and preserves it after a password-required 
   const choosing = page.waitForEvent('filechooser');
   await activate(page.getByRole('button', { name: 'Apri un documento', exact: true }));
   await (await choosing).setFiles(restricted);
+  await activate(page.locator('#studioPages'));
   await expect(page.locator('[data-page]')).toHaveCount(2);
   await expect(page.locator('#wsExport')).toBeEnabled();
   await expect(page.locator('#wsTitle')).toHaveText('owner-restricted.pdf');

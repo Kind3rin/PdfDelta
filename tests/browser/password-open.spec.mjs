@@ -45,6 +45,7 @@ test('a size limit already met on a protected input still requires confirmation 
   await visit(page);
   await choose(page, file('Contratto.pdf', protectedBytes));
   await enter(page);
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
   await page.locator('[data-flow-tool="compress-scan"]').click();
   await page.locator('#wsCompressionTarget').click();
@@ -102,6 +103,7 @@ test('opening password can be retried locally, with explicit plain export and in
   await info.attach('password-retry', { body: await page.screenshot(), contentType: 'image/png' });
   await enter(page);
   await expect(page.locator('#passwordDialog')).toHaveCount(0);
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsTitle')).toHaveText('Contratto.pdf');
   await expect(page.locator('[data-page]')).toHaveCount(2);
   await expect(page.locator('#wsExport')).toBeEnabled();
@@ -139,6 +141,7 @@ test('opening password can be retried locally, with explicit plain export and in
 test('cancelling the second protected file rolls back the whole batch and keeps edits, selection, and undo', async ({ page }) => {
   await visit(page);
   await choose(page, file('Iniziale.pdf', ordinary));
+  await page.locator('#studioPages').click();
   const pages = page.locator('#wsPages [data-page]');
   await expect(pages).toHaveCount(2);
   await pages.first().click();
@@ -177,6 +180,7 @@ test('cancelling the opening dialog on an empty workspace allows a fresh import'
   await expect(page.locator('#wsError')).toBeHidden();
   await expect(page.locator('#flowOpen')).toBeVisible();
   await choose(page, file('Seconda.pdf', ordinary), '#flowOpen');
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsTitle')).toHaveText('Seconda.pdf');
   await expect(page.locator('#wsPages [data-page]')).toHaveCount(2);
 });
@@ -186,6 +190,7 @@ test('a rotated selection can be saved with a fresh password and reopened in a n
   await visit(page);
   await choose(page, file('Rotazione.pdf', protectedBytes));
   await enter(page);
+  await page.locator('#studioPages').click();
   await page.locator('#wsPages [data-page]').first().click();
   await page.getByRole('button', { name: 'Ruota 90°', exact: true }).click();
   await page.locator('#wsExportSelection').click();
@@ -202,6 +207,7 @@ test('a rotated selection can be saved with a fresh password and reopened in a n
     await visit(fresh);
     await choose(fresh, file(download.suggestedFilename(), bytes));
     await enter(fresh, updated);
+    await fresh.locator('#studioPages').click();
     const pages = fresh.locator('#wsPages [data-page]');
     await expect(pages).toHaveCount(1);
     await expect(pages.locator('canvas')).toHaveAttribute('data-rotation', '90');

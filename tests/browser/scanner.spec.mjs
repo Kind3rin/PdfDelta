@@ -124,6 +124,7 @@ test('native camera input, mixed valid and damaged photos, dismiss, reset, undo 
 
 test('scanner can append to a rotated PDF and undo back to the original workspace', async ({ page }) => {
   await visit(page, 'proposta');
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
   await page.locator('[data-page]').first().click();
   await page.locator('[data-edit="rotate"]').click();

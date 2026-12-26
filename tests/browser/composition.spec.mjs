@@ -112,6 +112,7 @@ test('interleaved and repeated pages keep independent rotations and share each s
 
 test('export yields to cancellation before finishing the copy and leaves the document usable', async ({ page }) => {
   await page.locator('#wsFiles').setInputFiles(await source(page, 'A', 90));
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
   await page.locator('[data-page]').first().click();
   await page.locator('[data-edit="rotate"]').click();

@@ -101,6 +101,7 @@ test('named model stays in memory, exports no file data, rejects unknown keys an
 
 test('A4, watermark, numbering and rotation produce readable pages and apply to the workspace', async ({ page }) => {
   await page.locator('#wsFiles').setInputFiles(await input('lavoro.pdf', 4));
+  await page.locator('#studioPages').click();
   await page.locator('#quickWorkflow').click();
   await expect(page.locator('#wfQueue li')).toHaveCount(1);
   await page.locator('#wfPreset').selectOption('1');
@@ -201,6 +202,7 @@ test('a batch from the workspace keeps the edits and the files separate, then re
   await page.locator('#clearQueue').click();
   await expect(page.locator('#homeUpload')).toBeVisible();
   await page.locator('#wsFiles').setInputFiles(files[0]);
+  await page.locator('#studioPages').click();
   await expect(page.locator('[data-page]:not([data-loading]) canvas')).toHaveCount(1);
   await expect(page.locator('#wsTitle')).toHaveText('Uno.pdf');
 });

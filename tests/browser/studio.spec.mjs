@@ -102,6 +102,7 @@ test('list preference, shortcuts and conversion direction survive layout changes
 test('pages and primary controls stay in view when changing tools', async ({ page }) => {
   await page.goto(url());
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   const first = page.locator('[data-page]').first();
   await expect(first).toBeInViewport({ ratio: .7 });
   await expect(page.locator('#wsExport:enabled')).toBeInViewport();

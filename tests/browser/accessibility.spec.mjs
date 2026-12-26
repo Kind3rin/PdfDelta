@@ -65,6 +65,7 @@ test('all tools remain reachable in dark mode on narrow screens', async ({ page 
 test('editor and tool picker return keyboard focus to the workspace', async ({ page }) => {
   await page.locator('#themeToggle').click();
   await page.locator('#homeDemo').press('Enter');
+  await page.locator('#studioPages').press('Enter');
   await expect(page.locator('#wsExport')).toBeEnabled();
   const tools = page.locator('#flowAllTools');
   await tools.press('Enter');

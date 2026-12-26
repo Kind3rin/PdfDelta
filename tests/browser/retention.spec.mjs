@@ -27,6 +27,7 @@ async function open(page) {
   }
   const buffer = Buffer.from(await doc.save());
   await page.locator('#wsFiles').setInputFiles({ name: 'Archivio.pdf', buffer, mimeType: 'application/pdf' });
+  await page.locator('#studioPages').click();
   await expect(page.locator('[data-page]')).toHaveCount(42);
   await expect(page.locator('#wsExport')).toBeEnabled();
   return buffer;
@@ -66,10 +67,13 @@ async function holdFirstRender(page) {
       job.promise.then(reader => {
         const get = reader.getPage.bind(reader);
         reader.getPage = async number => {
+          if (number !== 1) return get(number);
+          reader.getPage = get;
           const sheet = await get(number);
-          if (number !== 1 || window.held) return sheet;
           const render = sheet.render.bind(sheet);
           sheet.render = options => {
+            // Studio also renders page 1 on a detached full-size canvas.
+            if (!options.canvasContext.canvas.closest('#wsPages')) return render(options);
             const task = render(options);
             sheet.render = render;
             const held = window.held = { canvas: options.canvasContext.canvas };

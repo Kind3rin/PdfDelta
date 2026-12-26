@@ -46,6 +46,7 @@ async function openFile(page, withImages) {
     window.original = new File([await doc.save()], 'documento.pdf', { type: 'application/pdf' });
     bridge.addFiles([original]);
   }, withImages);
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsTitle')).toHaveText('documento.pdf');
   await expect(page.locator('#wsExport')).toBeEnabled();
 }

@@ -19,6 +19,7 @@ for (const [label, options] of [
   test('automatic compression preserves rendered grays, text, colour and links for ' + label, async ({ page }) => {
     const input = await grayScan(page, options);
     await page.locator('#wsFiles').setInputFiles({ name: 'scansione.pdf', mimeType: 'application/pdf', buffer: input });
+    await page.locator('#studioPages').click();
     await expect(page.locator('#wsExport')).toBeEnabled();
     await page.locator('[data-flow-tool="compress-scan"]').click();
     await expect(page.locator('[data-option="method"]')).toHaveValue('auto');

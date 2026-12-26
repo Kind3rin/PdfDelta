@@ -50,6 +50,7 @@ async function start(page) {
   const event = page.waitForEvent('filechooser');
   await page.locator('#homeUpload').click();
   await (await event).setFiles({ name: 'dati-privati.pdf', mimeType: 'application/pdf', buffer });
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
   await page.locator('#quickRedact').click();
   await expect(page.locator('#rdPaper canvas')).toBeVisible();

@@ -20,6 +20,7 @@ async function rectangles(page) {
   await page.locator('#wsFiles').setInputFiles({
     name: 'confronto.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()),
   });
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsExport')).toBeEnabled();
 }
 

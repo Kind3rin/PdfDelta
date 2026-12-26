@@ -27,6 +27,7 @@ test('demo links open only built-in examples and leave processing to the visitor
     }
   });
   await page.goto(link('proposta'));
+  await page.locator('#studioPages').click();
   await expect(page.locator('[data-page]')).toHaveCount(3);
   await expect(page.locator('#wsExport')).toBeEnabled();
   await page.goto(link('firma'));

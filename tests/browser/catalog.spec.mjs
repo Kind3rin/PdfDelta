@@ -80,6 +80,7 @@ test('contextual example applies the chosen tool, resumes and resets without sta
   await expect(page.locator('#fileList .file-name')).toHaveCount(0);
   await expect(page.locator('[data-page]')).toHaveCount(0);
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   await expect(page.locator('[data-page]')).toHaveCount(3);
   await expect(page.locator('#wsUndo')).toBeDisabled();
 });
@@ -92,6 +93,7 @@ test('file drop from home and oversize rejection preserve the open document', as
     dataTransfer.items.add(new File([new Uint8Array(bytes)], 'pagina.pdf', { type: 'application/pdf' }));
     document.querySelector('.home-hero').dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true }));
   }, [...await doc.save()]);
+  await page.locator('#studioPages').click();
   await expect(page.locator('#wsTitle')).toHaveText('pagina.pdf');
   await page.evaluate(async () => {
     const file = new File([], 'oltre-limite.pdf');

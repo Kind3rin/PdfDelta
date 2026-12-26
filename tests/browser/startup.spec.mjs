@@ -47,6 +47,7 @@ test('catalog, preferences and file chooser work while the PDF engine is stalled
     release();
     await ready(page);
     await expect(page.locator('#engineWait')).not.toBeVisible();
+    await page.locator('#studioPages').click();
     await expect(page.locator('[data-page]')).toHaveCount(1);
     await expect(page.locator('#wsTitle')).toHaveText('prova.pdf');
     await expect(page.locator('#toolHome')).toHaveCount(1);
@@ -73,6 +74,7 @@ test('opening an example before startup uses the same worker through export', as
     await expect(page.locator('#engineWait')).toBeVisible();
     await expect.poll(() => requests).toBe(1);
     release();
+    await page.locator('#studioPages').click();
     await expect(page.locator('[data-page]')).toHaveCount(3);
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#wsExport').click()]);
@@ -104,6 +106,7 @@ test('a stalled reader can be cancelled and the next example downloaded once', a
     await expect(page.locator('[data-page]')).toHaveCount(0);
     release();
     await page.locator('#homeDemo').click();
+    await page.locator('#studioPages').click();
     await expect(page.locator('[data-page]')).toHaveCount(3);
     await expect(page.locator('#demoWait')).toBeHidden();
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#wsExport').click()]);
@@ -181,6 +184,7 @@ test('late stylesheet and library readiness recover without a second navigation'
   await expect(page.locator('#homeUpload')).toBeVisible({ timeout: 5000 });
   await expect(page.locator('#bootNotice')).toHaveCount(0);
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   await expect(page.locator('[data-page]')).toHaveCount(3);
   expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1);
   expect(errors).toEqual([]);
@@ -206,6 +210,7 @@ test('missing workspace CSS keeps search usable and retries a queued action with
   await expect(page.locator('#engineRetry')).toBeVisible();
   await page.unroute('**/workspace.css');
   await page.locator('#engineRetry').click();
+  await page.locator('#studioPages').click();
   await expect(page.locator('[data-page]')).toHaveCount(3);
   await expect(page.locator('#engineWait')).toBeHidden();
   expect(page.url()).toBe(start());
@@ -266,6 +271,7 @@ test('a single 503 on the reader CSS and a library recovers with one retry', asy
   expect([...requests.values()]).toEqual([2, 2]);
   expect(page.url()).toBe(start());
   await page.locator('#homeDemo').click();
+  await page.locator('#studioPages').click();
   await page.locator('#wsFind').click();
   await page.locator('#wsQuery').fill('proposta');
   await expect(page.locator('#wsMatches')).toHaveText(/^1 \/ [1-9]/);
