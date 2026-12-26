@@ -266,6 +266,7 @@ function renderFiles() {
   if (clearQueueButton) clearQueueButton.hidden = !state.files.length;
   runButton.textContent = officeHints[state.selectedTool?.id]
     ? 'Scarica ' + (state.files.length > 1 ? 'ZIP' : state.selectedTool.badge)
+    : ['compare-visual', 'compare-text'].includes(state.selectedTool?.id) ? 'Scarica report HTML'
     : state.selectedTool ? state.selectedTool.name : 'Scegli uno strumento';
 
   if (!state.files.length) {
@@ -459,7 +460,9 @@ function setEditorMode(mode) {
   if (mode === 'signature-drawing' && !reusableSignature) mode = 'text';
   state.editor.mode = mode;
   editorModes?.querySelectorAll("[data-editor-mode]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.editorMode === mode);
+    const active = button.dataset.editorMode === mode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
   });
   if (editorInkCanvas) editorInkCanvas.style.cursor = mode === "draw" ? "crosshair" : "copy";
   document.getElementById('signatureFontField').hidden = mode !== 'signature';
@@ -779,7 +782,8 @@ function downloadBlob(blob, filename, options = {}) {
   activeJob?.close();
   const { summary, unchanged = false } = options;
   const apply = !unchanged && /\.pdf$/i.test(filename) && (state.busy || options.apply === true);
-  window.dispatchEvent(new CustomEvent('pdfdelta-output', { detail: { blob, filename, apply, summary, unchanged } }));
+  const operation = apply && state.selectedTool?.name;
+  window.dispatchEvent(new CustomEvent('pdfdelta-output', { detail: { blob, filename, apply, summary, unchanged, operation } }));
   if (state.lastDownloadUrl) URL.revokeObjectURL(state.lastDownloadUrl);
   state.lastDownloadUrl = null;
   if (unchanged || apply) {
@@ -2750,147 +2754,15 @@ async function grayscaleRaster(options) {
   else downloadBlob(await zipOutputs(outputs, "pdfdelta-grigio.zip"), "pdfdelta-grigio.zip");
 }
 
-function diffLines(leftText, rightText) {
-  const left = leftText.split(/\n+/);
-  const right = rightText.split(/\n+/);
-  const max = Math.max(left.length, right.length);
-  const rows = [];
-  for (let i = 0; i < max; i += 1) {
-    const a = left[i] || "";
-    const b = right[i] || "";
-    if (a !== b) {
-      rows.push(`<tr><td>${i + 1}</td><td>${escapeHtml(a)}</td><td>${escapeHtml(b)}</td></tr>`);
-    }
-  }
-  return rows.join("") || "<tr><td colspan=\"3\">Nessuna differenza testuale rilevata.</td></tr>";
-}
-
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
 }
 
-async function compareText() {
-  const [first, second] = getPdfFiles();
-  const firstText = await extractTextFromPdfFile(first);
-  const secondText = await extractTextFromPdfFile(second);
-  const html = `<!doctype html>
-<html lang="it">
-<meta charset="utf-8" />
-<title>Confronto PdfDelta</title>
-<style>
-body{font-family:Arial,sans-serif;margin:24px;color:#17211f}
-table{border-collapse:collapse;width:100%}
-th,td{border:1px solid #ddd;padding:8px;vertical-align:top}
-th{background:#f7f3ea;text-align:left}
-td:first-child{width:54px;font-weight:bold}
-</style>
-<h1>Confronto testo PDF</h1>
-<p>${escapeHtml(first.name)} vs ${escapeHtml(second.name)}</p>
-<table><thead><tr><th>#</th><th>${escapeHtml(first.name)}</th><th>${escapeHtml(second.name)}</th></tr></thead><tbody>${diffLines(firstText, secondText)}</tbody></table>
-</html>`;
-  downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), "pdfdelta-confronto.html");
-}
-
-function compareCanvases(leftCanvas, rightCanvas, threshold) {
-  const width = Math.max(leftCanvas?.width || 0, rightCanvas?.width || 0);
-  const height = Math.max(leftCanvas?.height || 0, rightCanvas?.height || 0);
-  if (!width || !height) return { changed: 1, pixels: 1, ratio: 1 };
-  if (width * height > window.PdfEngine.limits.canvasPixels) {
-    throw new Error("Le pagine sono troppo grandi per il confronto visivo. Prova il confronto testuale.");
-  }
-
-  const left = document.createElement("canvas");
-  const right = document.createElement("canvas");
-  left.width = right.width = width;
-  left.height = right.height = height;
-
-  const leftContext = left.getContext("2d", { willReadFrequently: true });
-  const rightContext = right.getContext("2d", { willReadFrequently: true });
-  [leftContext, rightContext].forEach((context) => {
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, width, height);
-  });
-  if (leftCanvas) leftContext.drawImage(leftCanvas, 0, 0);
-  if (rightCanvas) rightContext.drawImage(rightCanvas, 0, 0);
-
-  const leftData = leftContext.getImageData(0, 0, width, height).data;
-  const rightData = rightContext.getImageData(0, 0, width, height).data;
-  let changed = 0;
-  const pixels = width * height;
-
-  for (let index = 0; index < leftData.length; index += 4) {
-    const delta =
-      Math.abs(leftData[index] - rightData[index]) +
-      Math.abs(leftData[index + 1] - rightData[index + 1]) +
-      Math.abs(leftData[index + 2] - rightData[index + 2]);
-    if (delta > threshold) changed += 1;
-  }
-
-  left.width = left.height = right.width = right.height = 0;
-  return { changed, pixels, ratio: changed / pixels };
-}
-
-async function renderPageForCompare(pdf, pageNumber) {
-  if (pageNumber > pdf.numPages) return null;
-  const page = await pdf.getPage(pageNumber);
-  return renderPdfPageCanvas(page, 0.45);
-}
-
-async function compareVisual(options) {
-  if (!window.pdfjsLib) throw new Error("PDF.js non caricato. Controlla la connessione.");
-  const [firstFile, secondFile] = getPdfFiles();
-  const threshold = Number.parseInt(options.sensitivity || "32", 10);
-  const firstBytes = new Uint8Array(await firstFile.arrayBuffer());
-  const secondBytes = new Uint8Array(await secondFile.arrayBuffer());
-  const first = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: firstBytes }).promise;
-  const second = await window.pdfjsLib.getDocument({ isEvalSupported: false, data: secondBytes }).promise;
-  const maxPages = Math.max(first.numPages, second.numPages);
-  const rows = [];
-  let changedPages = 0;
-
-  for (let pageNumber = 1; pageNumber <= maxPages; pageNumber += 1) {
-    await activeJob.step(pageNumber, maxPages);
-    const left = await renderPageForCompare(first, pageNumber);
-    const right = await renderPageForCompare(second, pageNumber);
-    const result = compareCanvases(left, right, threshold);
-    if (left) left.width = left.height = 0;
-    if (right) right.width = right.height = 0;
-    const changed = result.ratio > 0.002 || !left || !right;
-    if (changed) changedPages += 1;
-    rows.push(`
-      <tr>
-        <td>${pageNumber}</td>
-        <td>${left ? "presente" : "mancante"}</td>
-        <td>${right ? "presente" : "mancante"}</td>
-        <td>${(result.ratio * 100).toFixed(2)}%</td>
-        <td>${changed ? "Differenze" : "Uguale"}</td>
-      </tr>
-    `);
-  }
-
-  const html = `<!doctype html>
-<html lang="it">
-<meta charset="utf-8" />
-<title>Confronto visuale PdfDelta</title>
-<style>
-body{font-family:Arial,sans-serif;margin:24px;color:#17211f}
-table{border-collapse:collapse;width:100%;margin-top:16px}
-th,td{border:1px solid #ddd;padding:8px;text-align:left}
-th{background:#f7f3ea}
-.summary{padding:12px;background:#f7f3ea;border:1px solid #ddd}
-</style>
-<h1>Confronto visuale PDF</h1>
-<div class="summary">
-  <strong>${escapeHtml(firstFile.name)}</strong> vs <strong>${escapeHtml(secondFile.name)}</strong><br>
-  Pagine analizzate: ${maxPages}. Pagine con differenze: ${changedPages}.
-</div>
-<table>
-  <thead><tr><th>Pagina</th><th>Primo PDF</th><th>Secondo PDF</th><th>Pixel diversi</th><th>Esito</th></tr></thead>
-  <tbody>${rows.join("")}</tbody>
-</table>
-</html>`;
-
-  downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), "pdfdelta-confronto-visuale.html");
+async function downloadComparison(options, visual) {
+  const { comparisonReport } = await import('./comparison-report.mjs');
+  const sensitivity = visual ? options.sensitivity || "32" : undefined;
+  const report = await comparisonReport(getPdfFiles(), activeJob, renderPdfPageCanvas, sensitivity);
+  downloadBlob(report, visual ? "pdfdelta-confronto-visuale.html" : "pdfdelta-confronto.html");
 }
 
 async function auditAccessibility() {
@@ -3320,8 +3192,8 @@ const handlers = {
   "attach-files": attachFilesToPdf,
   "sanitize-raster": sanitizeRaster,
   "grayscale-raster": grayscaleRaster,
-  "compare-text": compareText,
-  "compare-visual": compareVisual,
+  "compare-text": options => downloadComparison(options, false),
+  "compare-visual": options => downloadComparison(options, true),
   audit: auditAccessibility,
   "word-count": wordCountReport,
   "document-report": documentReport,
@@ -3697,6 +3569,12 @@ export const workspaceBridge = {
   isBusy: () => state.busy,
   hasAnnotations: () => Boolean(state.editor.marks.length || state.editor.strokes.length),
   getAllFiles: () => [...state.files],
+  releasePrevious() {
+    resetEditor();
+    if (state.lastDownloadUrl) URL.revokeObjectURL(state.lastDownloadUrl);
+    state.lastDownloadUrl = null;
+    resultPanel.textContent = '';
+  },
   replaceFiles(files) {
     state.files = [...files];
     renderTools();

@@ -48,9 +48,10 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
       <div class="home-catalog-head">
         <h2>Strumenti PDF</h2>
         <label class="home-search">${icon('search')}
-          <input id="homeSearch" type="search" placeholder="Cerca tra ${active.length} strumenti" aria-label="Cerca uno strumento PDF" autocomplete="off" aria-keyshortcuts="/">
-          <kbd>/</kbd>
+          <input id="homeSearch" type="search" placeholder="Cerca tra ${active.length} strumenti" aria-label="Cerca uno strumento PDF" autocomplete="off" aria-keyshortcuts="/" aria-describedby="homeSearchHelp">
+          <kbd aria-hidden="true">/</kbd>
         </label>
+        <span class="sr-only" id="homeSearchHelp">Premi Freccia giù per passare ai risultati, Esc per cancellare la ricerca.</span>
       </div>
       <div class="home-filters" role="group" aria-label="Categorie strumenti"></div>
       <span class="sr-only" id="homeCount" role="status"></span>
@@ -84,8 +85,18 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
     category = name;
     search.value = '';
     render();
-    if (scroll) $('#catalogo').scrollIntoView({ block: 'start' });
+    if (scroll) {
+      firstResult().focus({ preventScroll: true });
+      $('#catalogo').scrollIntoView({ block: 'start' });
+    }
   }
+  const firstResult = () => grid.querySelector('[data-home-tool]') || $('#homeNoResults button');
+
+  function showFavorite(button, saved) {
+    button.setAttribute('aria-pressed', String(saved));
+    button.title = saved ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti';
+  }
+
   function render() {
     const favorites = bridge.getPreferences().favorites;
     const query = normalize(search.value.trim());
@@ -102,39 +113,62 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
     for (const tool of list) {
       const [name, description] = labels[tool.id] || [tool.name, tool.description];
       const card = document.createElement('article');
-      const saved = favorites.includes(tool.id);
       card.className = 'home-card';
       card.innerHTML = `
         <button class="home-tool" data-home-tool="${tool.id}">
           ${toolIcon(tool)}<strong>${name}</strong><span>${description}</span>
         </button>
-        <button class="save-tool" data-save="${tool.id}" aria-pressed="${saved}"
-          aria-label="${saved ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'} · ${name}">${icon('star')}</button>`;
+        <button class="save-tool" data-save="${tool.id}" aria-label="Preferito · ${name}">${icon('star')}</button>`;
       if (tool.id === 'workflow') card.firstElementChild.id = 'homeWorkflow';
       card.firstElementChild.onclick = () => onTool({ ...tool, name, description });
-      card.lastElementChild.onclick = () => {
-        bridge.toggleFavorite(tool.id);
-        (grid.querySelector(`[data-save="${tool.id}"]`) || filters.querySelector('[aria-pressed="true"]')).focus({ preventScroll: true });
-      };
+      showFavorite(card.lastElementChild, favorites.includes(tool.id));
+      card.lastElementChild.onclick = () => bridge.toggleFavorite(tool.id);
       grid.append(card);
     }
     const emptyFavorites = !query && category === 'Preferiti';
-    $('#homeCount').textContent = list.length + ' strumenti';
+    $('#homeCount').textContent = list.length === 1 ? '1 strumento' : list.length + ' strumenti';
     $('#homeNoResults').hidden = list.length > 0;
     $('#homeNoResults h3').textContent = emptyFavorites ? 'I tuoi preferiti' : 'Nessuno strumento trovato';
     $('#homeNoResults p').textContent = emptyFavorites ? 'Usa la stella su uno strumento per ritrovarlo qui.' : 'Prova con “firma”, “JPG” o “pagine”.';
     $('#seeAll').hidden = category !== 'Popolari' || Boolean(query);
   }
+  window.addEventListener('pdfdelta-favorites', () => {
+    if (category !== 'Preferiti') {
+      const { favorites } = bridge.getPreferences();
+      for (const button of grid.querySelectorAll('[data-save]')) showFavorite(button, favorites.includes(button.dataset.save));
+      return;
+    }
+    // The favorites list can change locally or after account synchronization.
+    const focused = document.activeElement;
+    const index = Array.from(grid.children).indexOf(focused?.closest('article'));
+    render();
+    if (focused === $('#homeNoResults button')) firstResult().focus();
+    else if (index >= 0) {
+      const attr = focused.hasAttribute('data-save') ? 'data-save' : 'data-home-tool';
+      const same = grid.querySelector(`[${attr}="${focused.getAttribute(attr)}"]`);
+      const next = grid.children[index] || grid.lastElementChild;
+      (same || next?.querySelector(`[${attr}]`) || firstResult()).focus();
+    }
+  });
   search.oninput = () => {
     if (search.value.trim()) category = 'Tutti';
     else category = 'Popolari';
     render();
   };
+  search.onkeydown = event => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      firstResult().focus();
+    } else if (event.key === 'Escape' && search.value) {
+      event.preventDefault();
+      selectGroup('Popolari');
+    }
+  };
   $('#homeUpload').onclick = onUpload;
   $('#homeDemo').onclick = onDemo;
   $('#homeResume').onclick = onResume;
   $('#homeNoResults button').onclick = $('#seeAll').onclick = () => selectGroup('Tutti', true);
-  window.addEventListener('pdfdelta-favorites', render);
   document.addEventListener('keydown', event => {
     if (home.hidden || event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey ||
         document.querySelector('dialog[open]') || event.target.matches('input, textarea, select')) return;

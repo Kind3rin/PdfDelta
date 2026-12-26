@@ -55,7 +55,7 @@ async function main() {
       $('homeSearch').value = 'firma'; $('homeSearch').dispatchEvent(new Event('input'));
       assert(document.querySelector('[data-home-tool="edit-pdf"]'), 'Home search finds signature');
       document.querySelector('[data-home-tool="edit-pdf"]').click();
-      assert($('toolHome').hidden && !$('visualWorkspace').hidden && $('wsEmpty').querySelector('h2').textContent === 'Compila e firma', 'Tool selection opens contextual upload');
+      assert($('toolHome').hidden && !$('visualWorkspace').hidden && $('wsEmpty').querySelector('h1').textContent === 'Compila e firma', 'Tool selection opens contextual upload');
       document.querySelector('.home-nav').click();
       $('homeSearch').value = ''; $('homeSearch').dispatchEvent(new Event('input'));
       $('homeDemo').click();

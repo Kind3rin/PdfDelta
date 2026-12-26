@@ -78,7 +78,7 @@ export async function createDemo() {
 }
 
 // The same source exercises text, graphics and columns in every Office export.
-export async function createOfficeDemo() {
+export async function createOfficeDemo(revised = false) {
   const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
   const doc = await PDFDocument.create();
   doc.setTitle('Studio Delta | Preventivo Forma');
@@ -102,7 +102,7 @@ export async function createOfficeDemo() {
     ['Ricerca e strategia', '12', '65,00', '780,00'],
     ['Identità visiva', '24', '80,00', '1.920,00'],
     ['Segnaletica', '16', '70,00', '1.120,00'],
-    ['Stampa e affissioni', '10', '65,00', '650,00'],
+    ['Stampa e affissioni', revised ? '12' : '10', '65,00', revised ? '780,00' : '650,00'],
     ['Formati digitali', '8', '65,00', '520,00'],
   ];
   rows.forEach((row, i) => {
@@ -111,10 +111,10 @@ export async function createOfficeDemo() {
     row.forEach((cell, j) => text(cell, [58, 263, 350, 454][j], top + 27, 14, i ? normal : bold));
   });
   text('Totale', 56, 561, 19, bold);
-  text('4.990,00 €', 424, 561, 22, bold, red);
+  text(revised ? '5.120,00 €' : '4.990,00 €', 424, 561, 22, bold, red);
   box(44, 614, 507, 120, ink);
   for (let i = 0; i < 5; i++) box(394 + i * 27, 694 - i * 13, 19, 40 + i * 13, i % 2 ? pink : red);
-  text('Sei settimane', 64, 661, 23, bold, rgb(1, 1, 1));
+  text(revised ? 'Sette settimane' : 'Sei settimane', 64, 661, 23, bold, rgb(1, 1, 1));
   text('Dal primo incontro alla consegna.', 64, 692, 15, normal, pink);
   text('Documento di esempio', 44, 800, 12, normal, muted);
   return new File([await doc.save()], 'Preventivo-Forma.pdf', { type: 'application/pdf' });

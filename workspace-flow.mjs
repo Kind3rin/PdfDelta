@@ -19,7 +19,7 @@ export function initFlow(bridge, workspace) {
   const pagesArea = host.querySelector('.ws-canvas-area');
   const nav = document.querySelector('.home-nav');
   const heading = host.querySelector('.ws-heading');
-  const emptyTitle = $('wsEmpty').querySelector('h2');
+  const emptyTitle = $('wsEmpty').querySelector('h1');
   const emptyHint = $('wsEmpty').querySelector('p');
   const art = host.querySelector('.ws-paper-symbol');
   let lastFiles = [], pending = Promise.resolve();
@@ -60,7 +60,7 @@ export function initFlow(bridge, workspace) {
   const pageBar = document.createElement('div');
   pageBar.className = 'ws-page-bar';
   pageBar.innerHTML = '<div><h2>Pagine</h2><p>Seleziona per modificare o trascina per riordinare.</p></div>';
-  pageBar.firstChild.append($('wsFind'));
+  pageBar.firstChild.append($('wsFind'), $('wsHistory'));
   pageBar.append(host.querySelector('.ws-toolbar'));
   pagesArea.prepend(pageBar);
   pagesArea.append($('editor'));
@@ -78,6 +78,7 @@ export function initFlow(bridge, workspace) {
       showPages();
       restoreQuick();
       top();
+      (quick.querySelector('[data-flow-tool="edit-pdf"]') || $('flowAllTools')).focus({ preventScroll: true });
     }
   };
   window.addEventListener('pdfdelta-editor', () => {
@@ -104,6 +105,18 @@ export function initFlow(bridge, workspace) {
     bridge.selectTool(id);
     if (id === 'edit-pdf') void bridge.run();
   }
+  const isComparison = id => id === 'compare-visual' || id === 'compare-text';
+  const compareFiles = document.createElement('button');
+  compareFiles.id = 'wsCompareFiles';
+  compareFiles.type = 'button';
+  compareFiles.className = 'button';
+  compareFiles.hidden = true;
+  $('toolOptions').before(compareFiles);
+  compareFiles.onclick = () => {
+    if (busy()) return;
+    if (lastFiles.length === 1) return $('wsImport').click();
+    workspace.compareFiles(compareFiles, actionPanel.dataset.activeTool === 'compare-text' ? 'text' : 'slider');
+  };
   const formatPicker = $('wsFormatPicker');
   const trigger = $('wsOtherFormats');
   trigger.innerHTML = icon('down');
@@ -157,10 +170,18 @@ export function initFlow(bridge, workspace) {
     if (tool.id !== 'edit-pdf') showPages();
     picker.close();
     actionPanel.hidden = false;
+    actionPanel.dataset.activeTool = tool.id;
+    const pair = lastFiles.length === 2 && lastFiles.every(isPdf);
+    const addSecond = isComparison(tool.id) && lastFiles.length === 1 && isPdf(lastFiles[0]);
+    compareFiles.hidden = !addSecond && !(pair && (tool.id === 'merge' || isComparison(tool.id)));
+    if (addSecond) label(compareFiles, 'plus', 'Aggiungi secondo PDF');
+    else label(compareFiles, 'compare', 'Confronta i due PDF');
+    compareFiles.classList.toggle('primary', isComparison(tool.id));
     quick.querySelectorAll('[data-flow-tool]').forEach(button =>
       button.setAttribute('aria-pressed', String(button.dataset.flowTool === tool.id)));
     $('run-title').textContent = tool.name;
-    ($('toolOptions').querySelector('select, input') || $('runTool')).focus({ preventScroll: true });
+    const firstOption = $('toolOptions').querySelector('select, input') || $('runTool');
+    (isComparison(tool.id) && !compareFiles.hidden ? compareFiles : firstOption).focus({ preventScroll: true });
     if (!host.hidden && tool.id !== 'edit-pdf') actionPanel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   });
 
@@ -178,7 +199,10 @@ export function initFlow(bridge, workspace) {
     label(button, action === 'duplicate' ? 'copy' : action, button.textContent);
   }
   label($('wsExportSelection'), 'download', 'Scarica selezione');
+  $('wsExportSelection').setAttribute('aria-label', 'Scarica selezione');
+  $('wsExportSelection').title = 'Scarica selezione';
   pageBar.firstChild.querySelector('p').after($('wsExportSelection'));
+  label($('wsSelectAll'), 'grid', 'Seleziona tutto');
   label($('wsCompare'), 'compare', 'Prima / dopo');
   $('editorSave').textContent = 'Applica modifiche';
   $('editor').querySelector('.section-head > p').textContent = 'Fai clic sul foglio per inserire testo e firme. Trascinali per spostarli.';
@@ -214,7 +238,8 @@ export function initFlow(bridge, workspace) {
         emptyTitle.textContent = tool.name;
         emptyHint.textContent = tool.description;
         const supported = accepts.join(', ').toUpperCase();
-        if (supported) emptyHint.textContent += ' Trascina qui ' + (tool.minFiles > 1 ? 'almeno ' + tool.minFiles + ' file ' : 'i file ') + supported + '.';
+        const quantity = tool.minFiles === tool.maxFiles ? tool.minFiles + ' file ' : 'almeno ' + tool.minFiles + ' file ';
+        if (supported) emptyHint.textContent += ' Trascina qui ' + (tool.minFiles > 1 ? quantity : 'i file ') + supported + '.';
         label(emptyUpload, 'upload', accepts.length === 1 && accepts[0] === 'pdf' ? 'Seleziona PDF' : 'Seleziona file');
         $('wsDemo').hidden = !accepts.includes('pdf') || tool.minFiles > 1;
         if (tool.minFiles === 0) {
@@ -266,7 +291,7 @@ export function initFlow(bridge, workspace) {
   $('themeToggle').innerHTML = icon('moon') + icon('sun');
   $('navHelp').onclick = $('localInfo').onclick = () => $('guide').showModal();
   label($('localInfo'), 'shield', 'File sul dispositivo');
-  $('localInfo').setAttribute('aria-label', 'Come vengono trattati i file');
+  $('localInfo').setAttribute('aria-label', 'File sul dispositivo · Come vengono trattati i file');
   $('navHelp').insertAdjacentHTML('afterbegin', icon('help'));
 
   function inputError(message) {
@@ -427,8 +452,10 @@ export function initFlow(bridge, workspace) {
       } else if (intent) {
         applyIntent();
       } else if (!bridge.isBusy()) {
+        const comparing = !actionPanel.hidden && isComparison(actionPanel.dataset.activeTool);
         restoreQuick();
-        if (!pdfs.length || pdfs.length !== files.length) choose(quick.querySelector('[data-flow-tool]').dataset.flowTool);
+        if (comparing && pdfs.length === files.length) choose(actionPanel.dataset.activeTool);
+        else if (!pdfs.length || pdfs.length !== files.length) choose(quick.querySelector('[data-flow-tool]').dataset.flowTool);
         else if (pdfs.length > 1) choose('merge');
       }
     }).catch(error => inputError(error.message));
@@ -453,8 +480,8 @@ export function initFlow(bridge, workspace) {
     }
     return prepared;
   };
-  async function applyDocument(file, summary) {
-    if (!await workspace.open([file], true, { compare: true })) return false;
+  async function applyDocument(file, summary, operation) {
+    if (!await workspace.open([file], true, { operation })) return false;
     intent = null;
     lastFiles = [file];
     bridge.replaceFiles(lastFiles);
@@ -474,7 +501,7 @@ export function initFlow(bridge, workspace) {
     const file = new File([event.detail.blob], event.detail.filename, { type: 'application/pdf' });
     pending = pending.then(async () => {
       if (bridge.isBusy()) await new Promise(resolve => window.addEventListener('pdfdelta-busy', resolve, { once: true }));
-      return applyDocument(file, event.detail.summary);
+      return applyDocument(file, event.detail.summary, event.detail.operation);
     }).catch(error => inputError(error.message));
   });
 
@@ -487,7 +514,7 @@ export function initFlow(bridge, workspace) {
     if (lastFiles.some(file => !isPdf(file))) return inputError('Converti prima le immagini o i testi in PDF.');
     opening = true;
     try {
-      const onApply = (output, summary) => applyDocument(output, summary);
+      const onApply = (output, summary) => applyDocument(output, summary, tools.find(item => item.id === tool)?.name);
       if (tool === 'workflow') {
         const { openWorkflow } = await import('./workflow.mjs');
         const files = lastFiles.length ? await workspace.prepareDocument({ separate: true }) : [];
@@ -516,6 +543,8 @@ export function initFlow(bridge, workspace) {
     if (locked && formatPicker.open) formatPicker.close();
     host.setAttribute('aria-busy', String(locked));
     for (const panel of [home, quick, actionPanel, fileDetails, picker, $('editor')]) panel.inert = locked;
+    // The editor becomes visible before rendering ends, while it is still inert.
+    if (!locked && !$('editor').hidden && document.activeElement === document.body) back.focus({ preventScroll: true });
   };
   window.addEventListener('pdfdelta-busy', reflectBusy);
   window.addEventListener('pdfdelta-workspace-busy', reflectBusy);
@@ -526,6 +555,10 @@ export function initFlow(bridge, workspace) {
   // instruction from the query string, or start a download on navigation.
   const demo = new URLSearchParams(location.search).get('demo');
   if (demo === 'proposta') $('homeDemo').click();
+  else if (demo === 'confronto') {
+    $('wsDemo').dataset.compare = 'true';
+    $('homeDemo').click();
+  }
   else if (demo === 'automazioni') {
     batchExample = true;
     $('homeWorkflow').click();

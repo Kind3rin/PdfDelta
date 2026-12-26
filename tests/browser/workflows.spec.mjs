@@ -135,6 +135,9 @@ test('A4, watermark, numbering and rotation produce readable pages and apply to 
   await page.locator('#wfQueue [data-apply]').click();
   await expect(page.locator('#workflow')).toHaveCount(0);
   await expect(page.locator('#wsTitle')).toContainText('elaborato.pdf');
+  await page.locator('#wsHistory').click();
+  await expect(page.locator('#versionsList [aria-current="step"] strong')).toHaveText('Automazioni');
+  await page.locator('#versionsClose').click();
   await page.locator('#wsUndo').click();
   await expect(page.locator('#wsTitle')).toHaveText('lavoro.pdf');
 });

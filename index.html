@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="redaction.css" />
     <link rel="stylesheet" href="ocr.css" />
     <link rel="stylesheet" href="reader-search.css" />
+    <link rel="stylesheet" href="comparison.css" />
     <link rel="modulepreload" href="pdf-engine.mjs" />
     <link rel="modulepreload" href="app.js" />
     <link rel="modulepreload" href="workspace.mjs" />
@@ -46,6 +47,7 @@
       <ol>
         <li><strong>Apri o trascina i file</strong>Puoi scegliere uno strumento anche prima di aprire un file. Fino a 100 MB per file, 200 MB per sessione e 1.000 pagine.</li>
         <li><strong>Lavora sulle pagine</strong>Seleziona le miniature per spostarle, ruotarle o duplicarle. Con Maiusc selezioni un intervallo. Con Invio apri l’anteprima.</li>
+        <li><strong>Controlla cosa è cambiato</strong>Apri Cronologia per confrontare due versioni, ripristinare un passaggio o scaricarne una copia. Puoi provare su un <a href="?demo=confronto" target="_blank" rel="noopener">preventivo di esempio ↗</a>.</li>
         <li><strong>Scarica il risultato</strong>Le modifiche PDF restano nella scheda finché la tieni aperta. Scarica una copia prima di uscire. Gli altri formati si scaricano subito.</li>
       </ol>
       <p>Gli strumenti sono gratuiti. I documenti e le firme restano nel browser. L’account facoltativo sincronizza solo tema e preferiti.</p>
@@ -81,7 +83,7 @@
           <div><strong>Operazione non riuscita</strong><p id="wsErrorMessage"></p><small>I documenti già aperti restano disponibili.</small></div>
           <button id="wsErrorRetry" type="button">Scegli un altro file</button>
         </div>
-        <div class="ws-toolbar" aria-label="Organizza le pagine">
+        <div class="ws-toolbar" role="group" aria-label="Organizza le pagine">
           <button id="wsUndo" type="button" disabled>Annulla</button><button id="wsRedo" type="button" disabled>Ripeti</button>
           <span class="ws-divider" aria-hidden="true"></span>
           <button id="wsSelectAll" type="button" disabled>Seleziona tutto</button>
@@ -95,8 +97,8 @@
             <details><summary>Informazioni sessione</summary><p>Fino a 1000 pagine e 200 MB complessivi. Le modifiche restano in memoria fino alla chiusura della pagina.</p><p>L'organizzazione ricrea le pagine: firme digitali e campi interattivi potrebbero non conservarsi. Mantieni l'originale.</p><button id="wsReset" type="button">Svuota sessione</button></details>
           </aside>
           <div class="ws-canvas-area">
-            <div id="wsEmpty" class="ws-empty"><div class="ws-paper-symbol" aria-hidden="true">PΔ</div><h2>Uno spazio per tutte le tue pagine.</h2><p>Aggiungi uno o più PDF. Riordina, ruota e combina le pagine senza perdere il filo.</p><button id="wsDemo" type="button">Prova con un documento di esempio</button></div>
-            <div id="wsPages" class="ws-pages" aria-label="Pagine del documento"></div>
+            <div id="wsEmpty" class="ws-empty"><div class="ws-paper-symbol" aria-hidden="true">PΔ</div><h1>Uno spazio per tutte le tue pagine.</h1><p>Aggiungi uno o più PDF. Riordina, ruota e combina le pagine senza perdere il filo.</p><button id="wsDemo" type="button">Prova con un documento di esempio</button></div>
+            <div id="wsPages" role="group" class="ws-pages" aria-label="Pagine del documento"></div>
             <button id="wsMore" type="button" hidden>Mostra altre 60 pagine</button>
           </div>
         </div>
@@ -138,7 +140,7 @@
           </div>
         </div>
 
-        <div class="category-bar" id="categoryBar" aria-label="Categorie strumenti"></div>
+        <div class="category-bar" id="categoryBar" role="group" aria-label="Categorie strumenti"></div>
         <div class="catalog-insights" id="catalogInsights"></div>
         <div class="tools-grid" id="toolsGrid"></div>
       </section>
@@ -146,14 +148,14 @@
       <section class="editor-band" hidden id="editor" aria-labelledby="editor-title">
         <div class="section-head compact-head">
           <div>
-                <h2 id="editor-title">Compila e firma</h2>
+                <h1 id="editor-title">Compila e firma</h1>
           </div>
           <p>Si apre solo dopo un PDF. Clicca sulla pagina per inserire testo, firma o disegno.</p>
         </div>
 
         <div class="editor-shell" id="editorPanel">
           <div class="editor-controls">
-          <div class="editor-toolbar" aria-label="Strumenti editor">
+          <div class="editor-toolbar" role="group" aria-label="Strumenti editor">
             <div class="segmented-control" id="editorModes">
               <button class="active" type="button" data-editor-mode="text">Testo</button>
               <button type="button" data-editor-mode="signature">Firma</button>
@@ -178,7 +180,7 @@
             <button type="button" id="signatureDraw" class="text-button">Disegna una firma</button>
             <label class="editor-field" id="signatureSizeField" hidden><span>Dimensione firma a mano</span><select id="signatureSize"><option value="100">Piccola</option><option value="160" selected>Media</option><option value="240">Grande</option></select></label>
             <div class="editor-actions">
-              <div class="editor-pages" aria-label="Navigazione pagine">
+              <div class="editor-pages" role="group" aria-label="Navigazione pagine">
                 <button class="icon-button" id="editorPrev" type="button" aria-label="Pagina precedente">‹</button>
                 <span id="editorPageInfo">0 / 0</span>
                 <button class="icon-button" id="editorNext" type="button" aria-label="Pagina successiva">›</button>
@@ -201,7 +203,7 @@
             <div><button type="button" id="signaturePadClear">Ricomincia</button><button type="button" id="signaturePadUse" disabled>Usa questa firma</button><button type="button" id="signaturePadClose">Chiudi</button></div>
           </div>
           </div>
-          <div class="editor-stage" id="editorStage" tabindex="0" aria-label="Anteprima del documento. Annulla con Ctrl+Z, ripeti con Ctrl+Shift+Z.">
+          <div class="editor-stage" id="editorStage" role="region" tabindex="0" aria-label="Anteprima del documento. Annulla con Ctrl+Z, ripeti con Ctrl+Shift+Z.">
             <div class="editor-empty-state" id="editorEmptyState">
               <strong>Apri un PDF per iniziare.</strong>
 

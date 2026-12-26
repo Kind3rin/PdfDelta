@@ -10,50 +10,7 @@ export function iconButton(name, label) {
   return button;
 }
 
-export function createComparison(host, sources) {
-  const dialog = host.querySelector('#wsPreview');
-  const title = dialog.querySelector('#wsPreviewTitle');
-  const captions = dialog.querySelectorAll('figcaption');
-  captions[0].textContent = 'Prima';
-  captions[1].textContent = 'Dopo';
-  let version = 0, active;
-  function reset() {
-    version++;
-    active?.cancel();
-    active = null;
-    for (const canvas of dialog.querySelectorAll('canvas')) canvas.width = canvas.height = 0;
-  }
-  dialog.querySelector('#wsClosePreview').onclick = () => dialog.close();
-  dialog.onclose = () => { if (!dialog.open) reset(); };
-  return async ({ position, current, previous }) => {
-    reset();
-    const request = version;
-    title.textContent = `Confronto pagina ${position + 1}`;
-    dialog.showModal();
-    dialog.setAttribute('aria-busy', 'true');
-    try {
-      for (const [selector, item] of [['#wsOriginal', previous], ['#wsCurrent', current]]) {
-        const page = await sources.get(item.source).reader.getPage(item.index + 1);
-        if (request !== version || !dialog.open) return;
-        // A new canvas avoids racing a cancelled render on rapid close/reopen.
-        const canvas = document.createElement('canvas');
-        const viewport = viewportFor(page, 860, item.rotation);
-        canvas.id = selector.slice(1);
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
-        dialog.querySelector(selector).replaceWith(canvas);
-        active = page.render({ canvasContext: canvas.getContext('2d'), viewport });
-        await active.promise;
-        if (request !== version || !dialog.open) return;
-        active = null;
-      }
-    } catch {
-      if (request === version) title.textContent = 'Confronto non disponibile. Riprova.';
-    } finally {
-      if (request === version) dialog.removeAttribute('aria-busy');
-    }
-  };
-}
+export { createComparison } from './workspace-comparison.mjs';
 
 // Only page-local text offsets are cached. Page totals keep even frequent
 // one-letter queries bounded by the number of pages, not by the number of hits.

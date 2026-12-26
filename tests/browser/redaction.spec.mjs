@@ -104,6 +104,9 @@ test('burns redactions into the downloaded pixels and discards all original text
   await page.locator('#rdApply').click();
   await expect(page.locator('#redaction')).toHaveCount(0);
   await expect(page.locator('#wsTitle')).toHaveText('Documento-oscurato.pdf');
+  await page.locator('#wsHistory').click();
+  await expect(page.locator('#versionsList [aria-current="step"] strong')).toHaveText('Oscura dati');
+  await page.locator('#versionsClose').click();
   const download = page.waitForEvent('download');
   await page.locator('#wsExport').click();
   const file = await download;

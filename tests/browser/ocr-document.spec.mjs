@@ -50,6 +50,9 @@ test('OCR corrects a word in text and PDF while preserving the original pixels a
   await page.locator('#ocrApply').click();
   await expect(page.locator('#ocr')).toHaveCount(0);
   await expect(page.locator('#wsTitle')).toHaveText('Conferma-ordine-ocr.pdf');
+  await page.locator('#wsHistory').click();
+  await expect(page.locator('#versionsList [aria-current="step"] strong')).toHaveText('Riconosci testo');
+  await page.locator('#versionsClose').click();
   const out = await download(page, '#wsExport');
   await page.locator('#wsUndo').click();
   await expect(page.locator('#wsTitle')).toHaveText('Conferma-ordine.pdf');

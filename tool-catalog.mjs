@@ -1174,11 +1174,11 @@ export const tools = [
     minFiles: 2,
     maxFiles: 2,
     accepts: ["pdf"],
-    description: "Confronta il testo estratto da due PDF e genera un report HTML.",
+    description: "Leggi le modifiche al testo di due PDF, pagina per pagina, o scarica il report HTML.",
   },
   {
     id: "compare-visual",
-    name: "Confronta visuale",
+    name: "Confronta PDF",
     category: "Analisi",
     badge: "Attivo",
     icon: "V",
@@ -1186,7 +1186,7 @@ export const tools = [
     minFiles: 2,
     maxFiles: 2,
     accepts: ["pdf"],
-    description: "Confronta le pagine renderizzate e segnala differenze visive in HTML.",
+    description: "Affianca due PDF o trascina il cursore per vedere le differenze. La sensibilità si applica al report HTML.",
     options: [
       {
         id: "sensitivity",

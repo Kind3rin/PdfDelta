@@ -1,7 +1,8 @@
-import { PageHistory, pdfFilename } from './workspace-model.mjs';
+import { PageHistory, needsComposition, pdfFilename } from './workspace-model.mjs';
 import { limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
 import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
 import { createDemo, createDemoBatch, createOfficeDemo } from './demo.mjs';
+import { createHistory } from './workspace-history.mjs';
 
 export function initWorkspace(bridge) {
   const host = document.querySelector('#visualWorkspace');
@@ -23,10 +24,20 @@ export function initWorkspace(bridge) {
   search.onclick = () => openReader(0, search, true);
   host.querySelector('.ws-toolbar').append(search);
   const compare = createComparison(host, sources);
+  const historyButton = createHistory(host, history, sources, {
+    compare, restore: goToVersion, download: downloadVersion,
+    discard() {
+      history.discardOthers();
+      bridge.releasePrevious();
+      render();
+      status('Conservata solo la versione in uso.');
+    },
+  });
+  host.querySelector('.ws-toolbar').append(historyButton);
   const getFiles = () => [...new Set(history.pages.map(page => sources.get(page.source).file))];
   const publishFiles = () => window.dispatchEvent(new CustomEvent('pdfdelta-history', { detail: getFiles() }));
   let serial = 0, busy = false, cancel = false, generation = 0, limit = 60;
-  let baseline = '', selectedAnchor, outputName = '';
+  let selectedAnchor, outputName = '';
   const renderTasks = new Set();
   let jobAbort;
   const status = message => { $('wsStatus').textContent = message; };
@@ -83,15 +94,14 @@ export function initWorkspace(bridge) {
   $('wsCompare').after(exportSelection);
 
   function comparisonTarget() {
-    for (const [position, current] of history.pages.entries()) {
-      if (selected.size && !selected.has(current.id)) continue;
-      const source = sources.get(current.source);
-      const rotation = source.rotations[current.index];
-      if (rotation !== current.rotation) return { position, current, previous: { ...current, rotation } };
-      const previous = source.before?.[current.index];
-      if (previous && sources.has(previous.source)) return { position, current, previous };
-    }
-    return null;
+    if (!history.canUndo) return null;
+    const position = history.pages.findIndex(item => selected.has(item.id));
+    const steps = history.steps;
+    return {
+      before: history.entries[history.cursor - 1], after: history.pages,
+      position: position < 0 ? steps[history.cursor].position : position,
+      beforeLabel: steps[history.cursor - 1].label, afterLabel: steps[history.cursor].label,
+    };
   }
 
   function controls() {
@@ -117,7 +127,8 @@ export function initWorkspace(bridge) {
     selectLabel.textContent = allSelected ? 'Deseleziona tutto' : 'Seleziona tutto';
     $('wsUndo').disabled = locked || !history.canUndo;
     $('wsRedo').disabled = locked || !history.canRedo;
-    for (const id of ['wsExport', 'wsOtherFormats', 'wsSelectAll', 'wsFind']) $(id).disabled = locked || !history.pages.length;
+    for (const id of ['wsExport', 'wsOtherFormats', 'wsSelectAll', 'wsFind', 'wsHistory']) $(id).disabled = locked || !history.pages.length;
+    historyButton.dataset.changed = String(history.canUndo || history.canRedo);
     const target = comparisonTarget();
     $('wsCompare').disabled = locked || !target;
     $('wsCompare').title = target ? `Confronta pagina ${target.position + 1}` : 'Ruota una pagina o applica una modifica per confrontarla.';
@@ -125,7 +136,7 @@ export function initWorkspace(bridge) {
     $('wsFiles').disabled = locked;
     $('wsCancel').hidden = !busy;
     const pages = history.pages.length === 1 ? '1 pagina' : `${history.pages.length} pagine`;
-    const summary = `${pages} · ${selected.size === 1 ? '1 selezionata' : selected.size + ' selezionate'}`;
+    const summary = selected.size ? `${pages} · ${selected.size === 1 ? '1 selezionata' : selected.size + ' selezionate'}` : pages;
     if ($('wsSummary').textContent !== summary) $('wsSummary').textContent = summary;
     window.dispatchEvent(new CustomEvent('pdfdelta-workspace-busy', { detail: busy }));
   }
@@ -143,11 +154,15 @@ export function initWorkspace(bridge) {
   function open(files, replace = false, options = {}) {
     return job(() => importFiles(files, replace, options));
   }
-  async function importFiles(files, replace, { compare = false } = {}) {
+  async function importFiles(files, replace, { operation } = {}) {
     const incoming = [...files];
     if (!incoming.length) throw new Error('Seleziona almeno un PDF o caricalo dagli strumenti.');
-    const total = [...sources.values()].reduce((n, s) => n + s.file.size, 0) + incoming.reduce((n, f) => n + f.size, 0);
-    if (total > 200 * 1024 * 1024) throw new Error('La sessione supera 200 MB. Esporta e inizia una nuova sessione.');
+    // A successful import discards redo and may evict an old snapshot. Count
+    // only sources that will be retained. Do not lose undo on failed imports.
+    const keep = new Set(history.entries.slice(Math.max(0, history.cursor - 49), history.cursor + 1)
+      .flatMap(pages => pages.map(item => item.source)));
+    const total = [...keep].reduce((n, key) => n + sources.get(key).file.size, 0) + incoming.reduce((n, f) => n + f.size, 0);
+    if (total > 200 * 1024 * 1024) throw new Error('La sessione supera 200 MB. Apri Cronologia per rimuovere le vecchie versioni oppure usa meno file.');
     let preparedTotal = total;
     const staged = [], pages = replace ? [] : [...history.pages];
     try {
@@ -166,16 +181,14 @@ export function initWorkspace(bridge) {
         });
         const reader = await task.promise;
         const key = `source-${++serial}`;
-        const before = compare && replace && incoming.length === 1 && history.pages.length === rotations.length
-          ? history.pages : null;
-        staged.push({ key, file, doc, reader, task, rotations, before });
+        staged.push({ key, file, doc, reader, task, rotations });
         rotations.forEach((rotation, index) => pages.push({ id: `${key}-${index}`, source: key, index, rotation }));
       }
       checkCancelled();
       staged.forEach(s => sources.set(s.key, s));
-      const hadEdits = JSON.stringify(history.pages) !== baseline && history.pages.length > 0;
-      history.commit(pages);
-      if (replace || !hadEdits) baseline = JSON.stringify(history.pages);
+      const label = history.pages.length ? (incoming.length === 1 ? 'Aggiunta di un PDF' : 'Aggiunta di più PDF')
+        : incoming.length === 1 ? 'Documento originale' : 'Documenti originali';
+      history.commit(pages, operation || label);
       selected.clear();
       selectedAnchor = null;
       limit = 60;
@@ -191,7 +204,7 @@ export function initWorkspace(bridge) {
     const active = getFiles();
     if (busy || bridge.isBusy() || !files.length || !files.every(file => active.includes(file))) return false;
     const keep = new Set(files);
-    history.commit(history.pages.filter(page => keep.has(sources.get(page.source).file)));
+    history.commit(history.pages.filter(page => keep.has(sources.get(page.source).file)), 'Rimozione di un PDF');
     selected.clear();
     selectedAnchor = null;
     render();
@@ -340,15 +353,28 @@ export function initWorkspace(bridge) {
   $('wsImport').onclick = () => $('wsFiles').click();
   $('wsCancel').onclick = () => { cancel = true; jobAbort?.abort(); status('Annullamento in corso…'); };
   $('wsErrorRetry').onclick = () => $('wsFiles').click();
-  function restoreHistory(redo = false) {
-    if (busy || bridge.isBusy()) return;
-    if (redo ? !history.canRedo : !history.canUndo) return;
-    if (redo) history.redo(); else history.undo();
+  function goToVersion(index, message) {
+    if (busy || bridge.isBusy() || !history.goTo(index)) return;
     selected.clear();
     selectedAnchor = null;
+    $('wsError').hidden = true;
     publishFiles();
     render();
-    status(redo ? 'Modifica ripristinata.' : 'Modifica annullata.');
+    status(message || 'Versione ripristinata. ' + history.steps[index].label);
+  }
+  function restoreHistory(redo = false) {
+    goToVersion(history.cursor + (redo ? 1 : -1), redo ? 'Modifica ripristinata.' : 'Modifica annullata.');
+  }
+  function downloadVersion(index) {
+    if (busy || bridge.isBusy()) return;
+    const pages = history.entries[index];
+    const name = pdfFilename(sources.get(pages[0].source).file.name) || 'documento.pdf';
+    void job(async () => {
+      const file = await compose(pages);
+      checkCancelled();
+      bridge.download(file, name.replace(/\.pdf$/i, '-versione-' + (index + 1) + '.pdf'));
+      status('Versione scaricata. Il documento aperto è invariato.');
+    });
   }
   $('wsUndo').onclick = () => restoreHistory();
   $('wsRedo').onclick = () => restoreHistory(true);
@@ -460,9 +486,8 @@ export function initWorkspace(bridge) {
     stopThumbnails();
     await Promise.allSettled([...sources.values()].map(s => s.task.destroy()));
     releaseWorker();
-    sources.clear(); history.entries = [[]]; history.cursor = 0; selected.clear();
+    sources.clear(); history.clear(); selected.clear();
     selectedAnchor = null;
-    baseline = '';
     outputName = '';
     filename.value = '';
     render(); status('Sessione svuotata. Aggiungi un PDF per iniziare.');
@@ -470,15 +495,24 @@ export function initWorkspace(bridge) {
   $('wsReset').onclick = clear;
   $('wsDemo').onclick = async () => {
     let file;
+    const example = $('wsDemo').dataset;
+    const compareQuotes = example.compare === 'true';
+    delete example.compare;
     const success = await job(async () => {
-      file = $('wsDemo').dataset.scan === 'true'
+      file = example.scan === 'true'
         ? await (await import('./ocr-document.mjs')).createScanDemo()
-        : $('wsDemo').dataset.office === 'true' ? await createOfficeDemo() : await createDemo();
-      $('wsDemo').dataset.office = 'false';
-      $('wsDemo').dataset.scan = 'false';
+        : compareQuotes || example.office === 'true' ? await createOfficeDemo() : await createDemo();
+      example.office = 'false';
+      example.scan = 'false';
       await importFiles([file], true);
+      if (compareQuotes) {
+        file = await createOfficeDemo(true);
+        await importFiles([file], true, { operation: 'Preventivo aggiornato' });
+      }
     });
-    if (success) window.dispatchEvent(new CustomEvent('pdfdelta-demo', { detail: file }));
+    if (!success) return;
+    window.dispatchEvent(new CustomEvent('pdfdelta-demo', { detail: file }));
+    if (compareQuotes) $('wsCompare').click();
   };
   $('wsCompare').onclick = () => {
     const target = comparisonTarget();
@@ -509,6 +543,21 @@ export function initWorkspace(bridge) {
     clear,
     retainFiles,
     getFiles,
+    compareFiles(trigger, initialMode) {
+      if (busy || bridge.isBusy()) return;
+      const groups = new Map();
+      for (const page of history.pages) {
+        if (!groups.has(page.source)) groups.set(page.source, []);
+        groups.get(page.source).push(page);
+      }
+      if (groups.size !== 2) return;
+      const [before, after] = groups.values();
+      void compare({
+        before, after, trigger, initialMode,
+        beforeLabel: sources.get(before[0].source).file.name,
+        afterLabel: sources.get(after[0].source).file.name,
+      });
+    },
     createDemoBatch,
     async prepareDocument({ separate = false } = {}) {
       let file;
@@ -518,7 +567,7 @@ export function initWorkspace(bridge) {
       });
       return prepared ? file : null;
     },
-    hasEdits: () => JSON.stringify(history.pages) !== baseline,
+    hasEdits: () => needsComposition(history.pages, sources),
     async materialize() { if (busy) throw new Error('Attendi il caricamento del documento.'); cancel = false; return compose(); },
     async materializeFiles() {
       if (busy) throw new Error('Attendi il caricamento del documento.');

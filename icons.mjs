@@ -1,5 +1,6 @@
 // Paths use the same 24-unit grid for buttons, navigation and actions.
 const paths = {
+  history: 'M3 11a9 9 0 1 1 3 8M3 5v6h6M12 7v5l3 2',
   ocr: 'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M8 9V8h8v1m-4-1v8m-2 0h4',
   redact: 'M4 5h16M4 19h8M3 10h18v4H3zM7 10v4m4-4v4m4-4v4',
   workflow: 'M4 3h6v6H4zM14 15h6v6h-6zM10 6h6q1 0 1 1v5m-3-3 3 3 3-3M4 18h6m-3-3 3 3-3 3',

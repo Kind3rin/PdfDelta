@@ -50,7 +50,7 @@ for (const file of bundle) copyFileSync(resolve(root, file), resolve(directory, 
 cpSync(vendor, resolve(directory, 'vendor'), { recursive: true });
 for (const file of pages) {
   const html = readFileSync(resolve(root, file), 'utf8').replace(/(src|href)="([^"]+)"/g, (attr, key, path) => {
-    if (path.startsWith('#') || path === './' || pages.includes(path) || stable.includes(path)) return attr;
+    if (path.startsWith('#') || (key === 'href' && path.startsWith('?')) || path === './' || pages.includes(path) || stable.includes(path)) return attr;
     if (!bundle.includes(path) && !files.includes(path)) throw new Error('Risorsa non distribuita: ' + path);
     return key + '="' + build + '/' + path + '"';
   });
