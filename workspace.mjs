@@ -407,7 +407,7 @@ export function initWorkspace(bridge) {
       checkCancelled();
       result = await PDFDocument.load(data, { updateMetadata: false });
     } else result = await PDFDocument.create();
-    const stamp = createMarkWriter(result);
+    const stamp = createMarkWriter(result, window.PDFLib, getDocuments(pages));
     // copyPages() creates a fresh reference map on every call. Keep its copier
     // per source for this export so interleaved pages share fonts and images.
     // Each copy of a page still has its own dictionary and rotation.
@@ -586,6 +586,21 @@ export function initWorkspace(bridge) {
     status(label + '. Puoi annullare la modifica.');
     return true;
   }
+  function studioValues(changes) {
+    if (busy || bridge.isBusy() || !changes?.size) return false;
+    const pages = history.pages.map(page => {
+      if (!changes.has(page.id)) return page;
+      const marks = changes.get(page.id);
+      validateMarks(marks);
+      return { ...page, marks };
+    });
+    // A stale dialog must never commit only a subset of its values.
+    const matched = pages.filter(page => changes.has(page.id)).length;
+    if (matched !== changes.size || !history.commit(pages, 'Modulo compilato')) return false;
+    render();
+    status('Modulo compilato. Puoi annullare la modifica.');
+    return true;
+  }
   let dragged, marker;
   function clearMarker() {
     if (marker) delete marker.dataset.drop;
@@ -663,11 +678,12 @@ export function initWorkspace(bridge) {
       if (readerWorker) preparedWorker?.destroy();
       else readerWorker = preparedWorker ?? createReaderWorker();
       status('Creazione del documento di esempio…');
-      file = example.compress === 'true' ? await (await import('./compression-demo.mjs')).createCompressionDemo()
+      file = example.form === 'true' ? await (await import('./studio-demo.mjs')).createFormDemo()
+        : example.compress === 'true' ? await (await import('./compression-demo.mjs')).createCompressionDemo()
         : example.split === 'true' ? await createSplitDemo() : mixed ? await createMixedDemo() : example.scan === 'true'
         ? await (await import('./ocr-document.mjs')).createScanDemo()
         : compareQuotes || example.office === 'true' ? await createOfficeDemo() : await createDemo();
-      example.compress = example.office = example.split = 'false';
+      example.form = example.compress = example.office = example.split = 'false';
       example.scan = 'false';
       await importFiles([file], true);
       if (compareQuotes) {
@@ -724,7 +740,7 @@ export function initWorkspace(bridge) {
     blocks, moveBlock,
     studioPages: () => history.pages,
     studioSource: item => sources.get(item.source),
-    studioMark, studioAction, studioSelect, studioShow,
+    studioMark, studioValues, studioAction, studioSelect, studioShow,
     compareFiles(trigger, initialMode) {
       if (busy || bridge.isBusy()) return;
       const groups = new Map();

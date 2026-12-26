@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PageHistory, needsComposition } from './workspace-model.mjs';
 import { inflateSync } from 'node:zlib';
 import PDFLib from './vendor/pdf-lib.min.js';
-import { createMarkWriter, markBox, markTextItems, paintMarks, textWidth, validateMarks } from './studio-marks.mjs';
+import { createMarkWriter, markBox, markTextItems, paintMarks, textWidth, validateField, validateMarks } from './studio-marks.mjs';
 const make = () => { const h = new PageHistory(); h.commit(['a', 'b', 'c', 'd'].map(id => ({ id, rotation: 0 }))); return h; };
 test('initial import is the history base and cannot undo to an empty document', () => {
   const h = make(); assert.equal(h.canUndo, false); h.undo(); assert.equal(h.pages.length, 4);
@@ -256,6 +256,147 @@ test('studio accepts local PNG ink and single-line Latin text only', () => {
     { text: 'A\nB' }, { text: '🔵' }, { size: 0 }]) {
     assert.throws(() => validateMarks([{ ...text, ...bad }], PDFLib));
   }
+});
+
+const fieldMark = {
+  id: 'm1', kind: 'field', fieldType: 'text', name: 'Persona', required: true,
+  value: 'Rossi', choices: '', x: 40, y: 60, w: 140, h: 30, rotation: 0,
+};
+
+test('fields validate before placement and reject ambiguous paths, unsupported values and invalid choices', () => {
+  assert.equal(validateField({ fieldType: 'text', name: 'Città', value: 'Caffè • 2,50 €' }), '');
+  const dropdown = { fieldType: 'dropdown', choices: '  Sì\r\n No\n', value: 'Sì' };
+  for (const valid of [dropdown, { ...dropdown, value: '' }, { fieldType: 'checkbox', value: 'yes' }]) {
+    validateMarks([{ ...fieldMark, ...valid }], PDFLib);
+  }
+  for (const invalid of [
+    { name: ' ' }, { name: 'nome.cognome' }, { name: 'a\u202eb' }, { name: 'a'.repeat(81) },
+    { required: 'true' }, { fieldType: 'script' }, { value: 'a\nb' }, { value: 'a'.repeat(501) }, { value: '📱' },
+    { fieldType: 'checkbox', value: 'false' }, { ...dropdown, value: 'Forse' },
+    { ...dropdown, choices: 'Sì' }, { ...dropdown, choices: 'Sì\nsì' }, { ...dropdown, choices: 'Sì\n\nNo' },
+    { ...dropdown, choices: 'Sì\n東京' }, { ...dropdown, choices: 'Sì\n' + 'a'.repeat(101) },
+  ]) {
+    const mark = { ...fieldMark, ...invalid };
+    assert.ok(validateField(mark));
+    assert.throws(() => validateMarks([mark], PDFLib));
+  }
+});
+
+test('the dropdown indicator leaves room for both the empty hint and a selected option', async () => {
+  for (const value of ['', 'Mattina']) {
+    const mark = { ...fieldMark, fieldType: 'dropdown', w: 70, name: 'Sessione', choices: 'Mattina\nSera', value };
+    const points = [];
+    let label, right;
+    const ctx = {
+      save() {}, restore() {}, setTransform() {}, translate() {}, rotate() {},
+      fillRect() {}, strokeRect() {}, beginPath() {}, stroke() {},
+      measureText: text => ({ width: text.length * 52 }),
+      fillText(text, x, y, width) { label = text; right = x + width; },
+      moveTo(x) { points.push(x); }, lineTo(x) { points.push(x); },
+    };
+    const canvas = { width: 600, height: 800, getContext: () => ctx };
+    await paintMarks(canvas, { rotation: 0, marks: [mark] }, { scale: 1, width: 600, height: 800 });
+    assert.equal(label, value || 'Sessione');
+    assert.equal(points.length, 3);
+    assert.ok(points.every(x => x > right && x < mark.w));
+    assert.equal(mark.value, value);
+  }
+});
+
+// CropBox [30, 40, 550, 760], UserUnit 2. PDF.js maps visible points back
+// to unrotated PDF space at the rotation in use when each field was placed.
+const croppedSource = {
+  getViewport({ scale, rotation }) {
+    assert.equal(scale, 1);
+    const conversions = {
+      0: (x, y) => [30 + x / 2, 760 - y / 2],
+      90: (x, y) => [30 + y / 2, 40 + x / 2],
+      180: (x, y) => [550 - x / 2, 40 + y / 2],
+      270: (x, y) => [550 - y / 2, 760 - x / 2],
+    };
+    return { userUnit: 2, convertToPdfPoint: conversions[rotation] };
+  },
+};
+
+test('whole-document export preserves an existing AcroForm and all new widgets can be filled after reopening', async () => {
+  const { PDFDocument, PDFName, PDFNumber, degrees } = PDFLib;
+  const input = await PDFDocument.create();
+  const page = input.addPage([600, 800]);
+  page.setCropBox(30, 40, 520, 720);
+  page.node.set(PDFName.of('UserUnit'), PDFNumber.of(2));
+  const previous = input.getForm().createTextField('Persona');
+  previous.setText('Originale');
+  previous.addToPage(page, { x: 40, y: 250, width: 140, height: 24 });
+  const output = await PDFDocument.load(await input.save());
+  const rotations = [0, 90, 180, 270];
+  const marks = rotations.map(rotation => ({ ...fieldMark, id: 't' + rotation, rotation }));
+  marks.push({ ...fieldMark, id: 'c', fieldType: 'checkbox', name: 'Accetto', value: 'yes', y: 150, w: 30 });
+  marks.push({ ...fieldMark, id: 'd', fieldType: 'dropdown', name: 'Sede', choices: 'Roma\nCittà', value: 'Città', y: 200, required: false });
+  output.getPage(0).setRotation(degrees(90));
+  await createMarkWriter(output, PDFLib, [input])(output.getPage(0), { rotation: 90, marks }, croppedSource);
+  const loaded = await PDFDocument.load(await output.save({ updateFieldAppearances: false }));
+  const form = loaded.getForm();
+  assert.equal(form.getFields().length, 7);
+  assert.equal(form.getTextField('Persona').getText(), 'Originale');
+  const rectangles = [[50, 715, 70, 15], [60, 60, 15, 70], [460, 70, 70, 15], [505, 670, 15, 70]];
+  for (const [i, rotation] of rotations.entries()) {
+    const field = form.getTextField('Persona (' + (i + 2) + ')');
+    assert.equal(field.isRequired(), true);
+    assert.equal(field.getText(), 'Rossi');
+    const [widget] = field.acroField.getWidgets();
+    assert.ok(widget.getAppearances().normal);
+    assert.equal(widget.getAppearanceCharacteristics().getRotation(), rotation);
+    const [x, y, width, height] = rectangles[i];
+    assert.deepEqual(widget.getRectangle(), { x, y, width, height });
+  }
+  const check = form.getCheckBox('Accetto'), menu = form.getDropdown('Sede');
+  assert.equal(check.isChecked(), true);
+  assert.equal(check.isRequired(), true);
+  assert.equal(menu.isRequired(), false);
+  assert.deepEqual(menu.getOptions(), ['Roma', 'Città']);
+  assert.deepEqual(menu.getSelected(), ['Città']);
+  check.uncheck();
+  menu.select('Roma');
+  form.getTextField('Persona (2)').setText('Altro nome');
+  const filled = (await PDFDocument.load(await loaded.save())).getForm();
+  assert.equal(filled.getTextField('Persona').getText(), 'Originale');
+  assert.equal(filled.getTextField('Persona (2)').getText(), 'Altro nome');
+  assert.equal(filled.getTextField('Persona (3)').getText(), 'Rossi');
+  assert.deepEqual(filled.getDropdown('Sede').getSelected(), ['Roma']);
+  assert.equal(filled.getCheckBox('Accetto').isChecked(), false);
+});
+
+test('a shared page copier isolates duplicate field widgets from one another and the unmarked original', async () => {
+  const { PDFDocument, PDFName, PDFPage, PDFObjectCopier } = PDFLib;
+  const input = await PDFDocument.create();
+  const original = input.addPage([600, 800]);
+  original.node.set(PDFName.Annots, input.context.register(input.context.obj([])));
+  const output = await PDFDocument.create();
+  const copier = PDFObjectCopier.for(input.context, output.context);
+  const stamp = createMarkWriter(output, PDFLib, [input]);
+  const checkbox = { ...fieldMark, fieldType: 'checkbox', w: 30, value: '' };
+  for (const marks of [[checkbox], [checkbox], []]) {
+    const node = copier.copy(original.node);
+    const page = PDFPage.of(node, output.context.register(node), output);
+    output.addPage(page);
+    await stamp(page, { rotation: 0, marks }, croppedSource);
+  }
+  const loaded = await PDFDocument.load(await output.save({ updateFieldAppearances: false }));
+  assert.deepEqual(loaded.getPages().map(page => page.node.Annots().size()), [1, 1, 0]);
+  loaded.getForm().getCheckBox('Persona (2)').check();
+  const filled = (await PDFDocument.load(await loaded.save())).getForm();
+  assert.equal(filled.getCheckBox('Persona').isChecked(), false);
+  assert.equal(filled.getCheckBox('Persona (2)').isChecked(), true);
+});
+
+test('adding a widget fails explicitly before pdf-lib can remove an XFA form', async () => {
+  const doc = await PDFLib.PDFDocument.create();
+  const page = doc.addPage();
+  const xfa = PDFLib.PDFName.of('XFA');
+  doc.getForm().acroForm.dict.set(xfa, doc.context.obj([]));
+  const stamp = createMarkWriter(doc, PDFLib);
+  await assert.rejects(stamp(page, { rotation: 0, marks: [fieldMark] }, croppedSource), /XFA/);
+  assert.equal(doc.catalog.AcroForm().has(xfa), true);
 });
 
 test('stamping a cropped, rotated page isolates streams and resources from every other occurrence', async () => {
