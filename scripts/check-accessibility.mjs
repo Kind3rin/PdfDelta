@@ -196,6 +196,15 @@ async function checkViewport(browser, width, height) {
   await page.locator('#ctRun').click();
   await page.locator('#compressionDialog[data-state=miss] .compression-preview[data-ready]').waitFor();
   await inspect(page, 'Limite superato');
+  await load('/?demo=modulo');
+  await page.locator('#studioSheet[aria-busy="false"]').waitFor();
+  await page.locator('#studioFill').click();
+  await inspect(page, 'Compilazione modulo');
+  await page.keyboard.press('Escape');
+  await page.locator('#studioFields').click();
+  await page.locator('.field-types [data-type="dropdown"]').click();
+  await inspect(page, 'Creazione elenco compilabile');
+  await page.keyboard.press('Escape');
   await load('/?demo=firma');
   await page.locator('#studioSheet[aria-busy="false"]').waitFor();
   await page.locator('#studioSign').click();

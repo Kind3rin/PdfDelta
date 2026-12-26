@@ -1,3 +1,4 @@
+import { exampleFields } from './studio-demo.mjs';
 import { initStudio } from './studio.mjs';
 import { stationery } from './stationery.mjs';
 import { formats } from './home.mjs';
@@ -609,6 +610,10 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
     top();
     if (intent) queueMicrotask(() => applyIntent(true));
     else if (event.detail.name === 'Proposta-studio.pdf') studio.open(event.detail);
+    else if (event.detail.name === 'Iscrizione-Forma.pdf') {
+      workspace.studioMark(workspace.studioPages()[0].id,exampleFields(),'Campi di esempio');
+      studio.open();
+    }
   });
 
   // Preserve the slots of non-PDF files when the PDF engine prepares local copies.
@@ -922,7 +927,8 @@ export function initFlow(bridge, workspace, { home, selectGroup }, loadCompressi
     if (demo === 'scanner') return void scanPhotos(true);
     if (demo === 'office') return void importOffice([], 'all');
     if (['docx', 'xlsx', 'pptx'].includes(demo)) return void importOffice([], demo);
-    if (demo === 'proposta' || demo === 'confronto') {
+    if (demo === 'proposta' || demo === 'confronto' || demo === 'modulo') {
+      $('wsDemo').dataset.form = String(demo === 'modulo');
       if (demo === 'confronto') $('wsDemo').dataset.compare = 'true';
       return actions.onDemo();
     }

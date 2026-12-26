@@ -1,5 +1,8 @@
 // Paths use the same 24-unit grid for buttons, navigation and actions.
 const paths = {
+  form: 'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm1 5h3m4 0h3M7 14h10',
+  box: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm1 9 3 3 7-7',
+  choices: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2 7h3m3-1 2 2 2-2',
   list: 'M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2',
   spark: 'M10 3c1.4 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9ZM19 2v6m-3-3h6',
   chart: 'M4 3v17h17M9 15V9m5 6V5m5 10v-4',

@@ -2,6 +2,8 @@ import { viewportFor } from './pdf-engine.mjs';
 import { markBox, paintMarks, textWidth } from './studio-marks.mjs';
 import { askStudioSignature } from './studio-signature.mjs';
 import { glyph } from './studio-icons.mjs';
+import { configureField, fillFields, nextFieldName } from './studio-fields.mjs';
+import { initStudioTouch } from './studio-touch.mjs';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
 const colors = { Nero: '#181820', Blu: '#1250c6', Rosso: '#b92430', Verde: '#117561' };
@@ -54,6 +56,7 @@ export function createSheet({ workspace, root, active, jump, demoLine, busy }) {
     setting();
   }
   function stop() {
+    touch.reset();
     revision++;
     drawJob++;
     currentTask?.cancel();
@@ -106,6 +109,7 @@ export function createSheet({ workspace, root, active, jump, demoLine, busy }) {
       return;
     }
     if (!same) {
+      touch.reset();
       zoom = null;
       area.scrollTop = area.scrollLeft = 0;
       reset();
@@ -160,11 +164,16 @@ export function createSheet({ workspace, root, active, jump, demoLine, busy }) {
     }
   }
   $('studioRetry').onclick = () => { $('studioRetry').hidden = true; message(''); void render(true); };
+  const touch = initStudioTouch({
+    area, paper, canZoom: () => visible() && !!viewport && !busy() && !editing,
+    scale: () => scale,
+    interrupt: () => { clearTrace(); finish(true); },
+    apply: value => { zoom = value; return render(true); },
+  });
   function adjust(value) {
     if (!viewport) return;
     finish();
-    zoom = typeof value === 'number' ? clamp(scale * value, .1, 4) : value;
-    void render(true);
+    touch.adjust(value);
   }
   $('studioZoom').onclick = () => adjust(null);
   $('studioFit').onclick = () => adjust(zoom ? null : 'width');
@@ -252,13 +261,21 @@ export function createSheet({ workspace, root, active, jump, demoLine, busy }) {
     menu();
     const rect = selectBox(mark);
     viewportHint.textContent = 'Trascina per spostare. Canc per eliminare.';
+    if (mark.kind === 'field') {
+      button('form', 'Compila', () => fill(mark), true);
+      button('edit', 'Modifica campo', () => field(null,mark));
+    }
     if (mark.kind === 'text') button('TextT', 'Modifica testo', () => write(mark));
     if (mark.kind === 'text' || mark.kind === 'highlight') palette(mark);
     if (mark.kind !== 'highlight') {
       button('minus', 'Riduci elemento', () => resize(mark, .88));
       button('plus', 'Ingrandisci elemento', () => resize(mark, 1.14));
     }
-    button('copy', 'Duplica elemento', () => put({ ...mark, id: fresh(), x:mark.x + 14, y:mark.y + mark.h + 6 }, 'Elemento duplicato'));
+    button('copy', 'Duplica elemento', () => {
+      const copy = { ...mark, id:fresh(), x:mark.x+14, y:mark.y+mark.h+6 };
+      if (mark.kind === 'field') copy.name = nextFieldName(workspace.studioPages(),mark.name);
+      put(copy,'Elemento duplicato');
+    });
     button('remove', 'Elimina elemento', remove).className = 'remove-mark';
     button('check', 'Fine', () => finish()).className = 'primary';
     position(rect);
@@ -327,6 +344,57 @@ export function createSheet({ workspace, root, active, jump, demoLine, busy }) {
     input.focus({preventScroll:true});
     input.select();
   }
+  // Keep the requested position for direct taps. Toolbar inserts can use
+  // the closest free row, even when existing fields were made before a turn.
+  function freeRow(mark) {
+    const target = constrain(mark);
+    const rows = (item.marks || []).filter(m => m.kind === 'field')
+      .map(m => markBox(m,item,viewport))
+      .filter(r => r.x < target.x + target.w && r.x + r.w > target.x)
+      .sort((a,b) => a.y - b.y);
+    let next = 0, best, distance = Infinity;
+    function inspect(bottom) {
+      if (bottom - next < target.h) return;
+      const y = clamp(target.y,next,bottom - target.h);
+      const delta = Math.abs(y - target.y);
+      if (delta <= distance) { best = y; distance = delta; }
+    }
+    for (const rect of rows) {
+      inspect(rect.y - 6);
+      next = Math.max(next, rect.y + rect.h + 6);
+    }
+    inspect(viewport.height);
+    return { ...target, y:best ?? target.y };
+  }
+  async function field(pt, original) {
+    if (busy() || !item || !viewport) return;
+    finish();
+    const id = item.id;
+    const data = await configureField(workspace.studioPages(), original);
+    if (!data || !visible() || busy() || !viewport || active()?.id !== id) return;
+    const rect = paper.getBoundingClientRect(), view = area.getBoundingClientRect();
+    const center = point({
+      clientX: (Math.max(view.left,rect.left)+Math.min(view.right,rect.right))/2,
+      clientY: (Math.max(view.top,rect.top)+Math.min(view.bottom,rect.bottom))/2,
+    });
+    const target = original || { id:fresh(), rotation:item.rotation,
+      x:pt?.x ?? center.x-data.w/2, y:(pt?.y ?? center.y)-data.h/2 };
+    const mark = {...target,...data};
+    put(pt || original ? mark : freeRow(mark), original ? 'Campo modificato' : 'Campo compilabile aggiunto');
+    if (!box.hidden) box.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  async function fill(mark) {
+    if (busy() || !visible()) return;
+    finish();
+    const changes = await fillFields(workspace.studioPages(),active()?.id,mark?.id);
+    if (!changes?.size || !visible() || busy()) return;
+    try {
+      if (workspace.studioValues(changes)) {
+        await render();
+        message('Modulo compilato. Scarica il PDF per conservarlo.');
+      }
+    } catch (error) { message(error.message); }
+  }
   async function sign(pt) {
     if (!item || busy()) return;
     finish();
@@ -369,6 +437,7 @@ export function createSheet({ workspace, root, active, jump, demoLine, busy }) {
     menu();
     button('TextT', 'Scrivi qui', () => write(textMark(pt)), true);
     button('Signature', 'Firma qui', () => sign(pt), true);
+    button('form', 'Campo', () => field(pt), true);
     button('CalendarBlank', 'Data', () => put(textMark(pt,new Date().toLocaleDateString('it-IT',
       {day:'2-digit',month:'2-digit',year:'numeric'})), 'Data aggiunta'), true);
     position(pt);
@@ -451,7 +520,7 @@ export function createSheet({ workspace, root, active, jump, demoLine, busy }) {
       clearTrace();
       put({id:fresh(),kind:'drawing',x,y,w,h,rotation:item.rotation,src:out.toDataURL()},'Disegno aggiunto');
       out.width = out.height = 0;
-    } else if (mode === 'select' && !d.moved && !d.wasOpen) at(d.pt);
+    } else if (mode === 'select' && !d.moved && !touch.tap(e) && !d.wasOpen) at(d.pt);
   };
   function outside(e) {
     if (!visible() || popup.hidden || popup.contains(e.target) || paper.contains(e.target)) return;
@@ -486,5 +555,5 @@ export function createSheet({ workspace, root, active, jump, demoLine, busy }) {
       void jump(workspace.studioPages().indexOf(item) + (e.key === 'PageDown' ? 1 : -1));
     }
   });
-  return { render, stop, sign, finish, message };
+  return { render, stop, sign, field, fill, finish, message };
 }

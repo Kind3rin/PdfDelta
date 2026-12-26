@@ -20,7 +20,7 @@ const phrases = {
   'remove-pages': 'togli pagina|togli pagine|togliere pagina|elimina pagina|elimina pagine|cancella pagina|rimuovi pagina',
   'reorder-pages': 'sposta pagina|sposta pagine|cambia ordine|cambia ordine pagine',
   rotate: 'gira|girare|ruotare|gira pagina|capovolgi',
-  'edit-pdf': 'firma|firme|firmare|mettere firma|metti firma|aggiungi firma|aggiungere firma|inserisci firma|scrivere|compila modulo',
+  'edit-pdf': 'firma|firme|firmare|mettere firma|metti firma|aggiungi firma|aggiungere firma|inserisci firma|scrivere|compila modulo|modulo|moduli|crea modulo|crea moduli|campi|modulo compilabile|crea modulo compilabile|pdf compilabile|campi compilabili|casella di spunta|menu a tendina',
   redact: 'nascondi dati|nascondere dati|copri dati|oscura testo|nascondi testo|dati sensibili|censura|annerisci',
   protect: 'password|metti password|aggiungi password|proteggi password|proteggere|cifra',
   ocr: 'ocr|ricercabile|rendilo ricercabile|rendi ricercabile|rendere ricercabile|testo ricercabile|riconosci testo|testo scansione|testo foto|copia testo scansione',

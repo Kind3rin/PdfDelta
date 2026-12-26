@@ -1,0 +1,87 @@
+#studio #studioFields .icon { background: #dff3fa; color: #155979 }
+#studio.has-fields #studioHint { display: none }
+#studio #studioFill {
+  border-radius: 10px; padding: 8px 15px; background: var(--surface);
+  color: var(--ink); font-size: 13px; white-space: nowrap; gap: 5px;
+  box-shadow: 0 1px 3px #241c120c,0 4px 15px #2422310d,0 0 0 1px #362c2210;
+}
+#studioFill .icon { color: var(--accent-ink); margin-right: 3px }
+.field-dialog {
+  width: min(468px,calc(100vw - 28px)); max-width: none; max-height: calc(100dvh - 26px);
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0;
+  border-radius: 20px; box-shadow: 0 26px 94px #1818202e; overflow-y: auto; overscroll-behavior: contain;
+}
+.field-dialog::backdrop { background: rgb(24 24 32 / 38%); backdrop-filter: blur(3px) }
+.field-dialog form { --margin: 24px; padding: 22px var(--margin) 0 }
+.field-dialog :is(header,button,footer,.field-types,.field-toggle,.field-width) { display: flex; align-items: center }
+.field-dialog header { gap: 11px; margin-bottom: 20px }
+.field-dialog header > span {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px;
+  background: var(--tint); color: var(--accent-ink);
+}
+.field-dialog header .icon { width: 22px; height: 22px }
+.field-dialog h2 { font-size: 21px }
+.field-dialog button { min-height: 41px; justify-content: center; gap: 7px }
+.field-dialog .field-close { width: 40px; margin-left: auto; color: var(--muted) }
+.field-dialog button:not(.primary):hover { background: var(--soft); color: var(--ink) }
+.field-types { padding: 4px; background: var(--soft); border-radius: 12px; gap: 2px }
+.field-types button { flex: 1; font-size: 13px; font-weight: 720; color: var(--muted) }
+.field-types button[aria-pressed=true],.field-types button[aria-pressed=true]:hover {
+  background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px #18182014,0 0 0 1px #201d1910;
+}
+.field-types button[aria-pressed=true] .icon { color: var(--accent-ink) }
+.field-controls, #fieldListRow, #fieldRows { display: grid; gap: 15px; grid-template-columns: minmax(0,1fr) }
+.field-dialog label { display: grid; gap: 6px; font-size: 13px; font-weight: 730; overflow-wrap: anywhere }
+.field-dialog label :is(input:not([type]),select,textarea) {
+  font: 520 16px/1.35 Manrope,system-ui,sans-serif; width: 100%; max-width: 100%; min-width: 0;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--edge);
+  padding: 10px 12px; border-radius: 10px; resize: vertical;
+}
+.field-dialog .field-toggle { cursor: pointer; gap: 9px; min-height: 36px }
+.field-dialog [type=checkbox] { margin: 0; width: 20px; height: 20px; accent-color: var(--accent); flex: none }
+.field-dialog [type=range] { flex: 1; padding: 0; cursor: pointer; min-height: 31px }
+.field-dialog output { font-variant-numeric: tabular-nums; min-width: 50px; text-align: right }
+.field-dialog .field-note,.field-dialog .field-alert { font-size: 13px; line-height: 1.55 }
+.field-dialog .field-alert { color: var(--accent-ink); margin-top: 10px; font-weight: 670; overflow-wrap: anywhere; scroll-margin-bottom: 108px }
+#fieldRows h3 { font-size: 13px; letter-spacing: 0; border-top: 1px solid var(--line); padding-top: 15px; color: var(--accent-ink) }
+.field-dialog footer {
+  position: sticky; bottom: 0; background: var(--surface);
+  padding: 15px var(--margin) max(16px,env(safe-area-inset-bottom)); gap: 10px;
+  margin: 18px calc(-1 * var(--margin)) 0; border-top: 1px solid var(--line);
+}
+.field-dialog footer button { min-height: 45px; flex: 1; font-size: 14px }
+.field-dialog footer .field-cancel { border: 1px solid var(--edge); flex: .72 }
+@media (min-width: 980px) and (max-width: 1140px) {
+  #studio .studio-pens button { padding: 4px 6px; gap: 4px }
+  #studio .studio-pens .icon { width: 24px; height: 24px }
+}
+@media (min-width: 768px) and (max-width: 979px) {
+  #studio .studio-pens button { padding-inline: 5px }
+}
+@media (max-width: 767px) {
+  #studio.has-fields :is(#wsImport,#studioLine),#studio #studioFill span { display: none }
+  #studio #studioFill { flex: 1; min-height: 44px; padding: 7px 3px; border: 1px solid var(--edge); box-shadow: none }
+  #studio .studio-pens #studioFields { order: 0 }
+  #studio .studio-pens :is(#studioPages,#studioTools) { order: 1 }
+  .field-dialog { inset: auto 0 0; margin: 0; width: 100%; border-radius: 20px 20px 0 0; max-height: calc(100dvh - 12px) }
+  .field-dialog form { --margin: 17px; padding-top: 16px }
+  .field-dialog header { margin-bottom: 15px }
+  .field-dialog h2 { font-size: 19px }
+  .field-controls, #fieldListRow { gap: 12px }
+  .field-types button { gap: 5px; font-size: 12px }
+  .field-types .icon { width: 17px; height: 17px }
+  #studio .studio-pens button { font-size: clamp(9.5px,2.7vw,12px); letter-spacing: -.025em }
+  #studio #studioContext button { padding-inline: 5px; gap: 5px; font-size: 12px }
+}
+@media (max-width: 365px) {
+  .field-types button { font-size: 11px; gap: 3px }
+  .field-dialog form { --margin: 13px }
+  .field-dialog h2 { font-size: 17px }
+  .field-dialog footer button { font-size: 12px }
+  .field-dialog header { gap: 7px }
+  #studio #studioContext button { min-width: 32px }
+}
+@media (max-height: 460px) and (max-width: 767px) {
+  #studio .studio-pens button { flex-direction: column }
+  #studio .studio-pens button .icon { width: 22px; height: 22px }
+}

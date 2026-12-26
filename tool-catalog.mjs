@@ -649,7 +649,7 @@ export const tools = [
     icon: "ED",
     status: "attivo",
     accepts: ["pdf"],
-    description: "Editor visuale locale per compilare campi, aggiungere testo, firma e disegno.",
+    description: "Crea campi compilabili, aggiungi testo, firma e disegno.",
   },
   {
     id: "stamp-filename",

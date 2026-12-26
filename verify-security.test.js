@@ -48,7 +48,7 @@ function worker({ cached, response, offline = false, quota = false, build = '', 
     },
     caches: {
       has: async () => existing,
-      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68', 'pdfdelta-static-v69', 'pdfdelta-static-v70'],
+      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68', 'pdfdelta-static-v69', 'pdfdelta-static-v70', 'pdfdelta-static-v71'],
       delete: async (key) => deleted.push(key),
       open: async () => cache,
     },
@@ -84,12 +84,14 @@ function worker({ cached, response, offline = false, quota = false, build = '', 
 test('activation preserves caches owned by other apps', async () => {
   const sw = worker();
   await sw.activate();
-  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68', 'pdfdelta-static-v69']);
+  assert.deepEqual(sw.deleted, ['pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v64', 'pdfdelta-static-v65', 'pdfdelta-static-v66', 'pdfdelta-static-v67', 'pdfdelta-static-v68', 'pdfdelta-static-v69', 'pdfdelta-static-v70']);
 });
 
 test('development install reloads every asset, including the early catalog modules', async () => {
   const sw = worker(); await sw.install();
-  assert.ok(sw.installed.some(request => request.url.endsWith('/workspace.css')));
+  for (const asset of ['workspace.css','studio-fields.mjs','studio-form-writer.mjs','studio-demo.mjs','studio-touch.mjs','studio-fields.css','studio-touch.css']) {
+    assert.ok(sw.installed.some(request => request.url.endsWith('/' + asset)), asset);
+  }
   assert.ok(sw.installed.some(request => request.url.endsWith('/fonts/manrope-variable.woff2')));
   assert.ok(sw.installed.some(request => request.url.endsWith('/fonts/OFL-Manrope.txt')));
   assert.ok(!sw.installed.some(request => request.url.endsWith('/fonts/manrope-variable.ttf')));

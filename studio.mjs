@@ -34,6 +34,7 @@ export function initStudio({workspace, host, busy, pageBar, restoreQuick, showPa
         <button data-pen="text">${glyph('TextT')}Testo</button>
         <button data-pen="highlight">${glyph('Highlighter')}Evidenzia</button>
         <button data-pen="draw">${glyph('edit')}Disegna</button>
+        <button id="studioFields" aria-label="Campi compilabili" title="Campi compilabili">${glyph('form')}Campi</button>
         <button id="studioSign">${glyph('Signature')}Firma</button>
         <button id="studioRotate">${glyph('rotate')}Ruota</button>
         <button id="studioPages" title="Organizza le pagine">${glyph('grid')}Pagine</button>
@@ -54,6 +55,7 @@ export function initStudio({workspace, host, busy, pageBar, restoreQuick, showPa
           ${button('studioNext','CaretRight','Pagina successiva')}
         </div>
         <div id="studioHint"></div>
+        <button id="studioFill" hidden>${glyph('form')}Compila<span>modulo</span></button>
         <div class="studio-zoom">
           ${button('studioMinus','minus','Riduci')}
           <button id="studioZoom" title="Adatta la pagina">100%</button>
@@ -103,6 +105,8 @@ export function initStudio({workspace, host, busy, pageBar, restoreQuick, showPa
     const bottom = root.querySelector('.studio-bottom');
     (touch ? bottom : head).insertBefore($('studioUtilities'),touch ? null : $('studioHelp'));
     (touch ? downloads : head).append($('wsExportGroup'));
+    if (touch) downloads.prepend($('studioFill'));
+    else $('studioHint').after($('studioFill'));
     (touch ? downloads : side).append($('wsImport'));
     if (touch || root.classList.contains('collapsed')) pens.insertBefore($('studioPages'),$('studioTools'));
     else root.querySelector('.studio-side-head').append($('studioPages'));
@@ -160,6 +164,9 @@ export function initStudio({workspace, host, busy, pageBar, restoreQuick, showPa
     workspace.studioShow(index);
     root.classList.toggle('has-line', demoLine() >= 0);
     $('studioCount').textContent = list.length;
+    const hasFields = list.some(p => p.marks?.some(m => m.kind === 'field'));
+    root.classList.toggle('has-fields',hasFields);
+    $('studioFill').hidden = !hasFields;
     $('studioNum').textContent = (index + 1) + ' di ' + list.length;
     $('studioPrev').disabled = index === 0;
     $('studioNext').disabled = index === list.length-1;
@@ -240,6 +247,8 @@ export function initStudio({workspace, host, busy, pageBar, restoreQuick, showPa
   };
   go.onclose = () => { if (go.returnValue === 'go') void jump(Number(go.querySelector('input').value)-1); };
   $('studioSign').onclick = () => sheet.sign();
+  $('studioFields').onclick = () => sheet.field();
+  $('studioFill').onclick = () => sheet.fill();
   $('studioLine').onclick = async () => {
     const line = demoLine();
     if (line < 0) return;

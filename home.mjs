@@ -14,7 +14,7 @@ const labels = {
   merge: ['Unisci PDF', 'Combina più file in un unico PDF.'],
   split: ['Dividi PDF', 'Scegli i tagli o il peso massimo.'],
   'compress-scan': ['Comprimi PDF', 'Riduci il peso o imposta un limite in KB o MB.'],
-  'edit-pdf': ['Compila e firma', 'Aggiungi testo, disegni e firme.'],
+  'edit-pdf': ['Compila e firma', 'Scrivi, firma e crea campi compilabili.'],
   'pdf-to-jpg': ['PDF in JPG', 'Trasforma le pagine in immagini JPG.'],
   'scan-to-pdf': ['Scanner PDF', 'Ritaglia e raddrizza le foto di documenti.'],
   'images-to-pdf': ['Immagini in PDF', 'Riunisci foto JPG e PNG in un PDF.'],

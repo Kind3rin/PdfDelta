@@ -7,7 +7,7 @@ const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v70');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v71');
 const PAGES = [
   "./",
   "./index.html",
@@ -20,6 +20,12 @@ const STATIC = [
 ];
 const BUNDLE = [
   "./studio.mjs",
+  "./studio-touch.mjs",
+  "./studio-touch.css",
+  "./studio-form-writer.mjs",
+  "./studio-fields.mjs",
+  "./studio-fields.css",
+  "./studio-demo.mjs",
   "./studio-sheet.mjs",
   "./studio-icons.mjs",
   "./studio-marks.mjs",
