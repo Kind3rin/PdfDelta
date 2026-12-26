@@ -46,3 +46,29 @@ test('missing CSS offers retry and keeps the original query intact', async ({pag
   await expect(page.locator('#homeUpload')).toBeVisible();
   expect(page.url()).toBe(start());
 });
+
+test('a single 503 on the reader CSS and a library recovers before the home opens', async ({ page }) => {
+  const errors = [], requests = new Map();
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(/\/(reader-search\.css|jszip\.min\.js)(\?.*)?$/, route => {
+    const url = new URL(route.request().url());
+    const file = url.pathname.split('/').pop();
+    const count = (requests.get(file) || 0) + 1;
+    requests.set(file, count);
+    if (count === 1) return route.fulfill({
+      status: 503, headers: { 'Retry-After': '0' }, contentType: 'text/html', body: 'Temporary outage',
+    });
+    return route.continue();
+  });
+  await page.goto(start());
+  await expect(page.locator('#homeUpload')).toBeVisible();
+  expect([...requests.keys()].sort()).toEqual(['jszip.min.js', 'reader-search.css']);
+  expect([...requests.values()]).toEqual([2, 2]);
+  expect(page.url()).toBe(start());
+  await page.locator('#homeDemo').click();
+  await page.locator('#wsFind').click();
+  await page.locator('#wsQuery').fill('proposta');
+  await expect(page.locator('#wsMatches')).toHaveText(/^1 \/ [1-9]/);
+  expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1);
+  expect(errors).toEqual([]);
+});
