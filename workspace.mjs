@@ -1,7 +1,7 @@
 import { PageHistory, pdfFilename } from './workspace-model.mjs';
 import { limits, readEditableSource, readBytes, viewportFor } from './pdf-engine.mjs';
 import { createPageReader, createComparison, iconButton } from './workspace-reader.mjs';
-import { createDemo } from './demo.mjs';
+import { createDemo, createDemoBatch } from './demo.mjs';
 
 export function initWorkspace(bridge) {
   const host = document.querySelector('#visualWorkspace');
@@ -508,6 +508,7 @@ export function initWorkspace(bridge) {
     clear,
     retainFiles,
     getFiles,
+    createDemoBatch,
     async prepareDocument({ separate = false } = {}) {
       let file;
       const prepared = await job(async () => {

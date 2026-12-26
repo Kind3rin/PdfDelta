@@ -431,6 +431,7 @@ export function initFlow(bridge, workspace) {
   });
 
   let opening = false;
+  let batchExample = false;
   window.addEventListener('pdfdelta-interactive', async event => {
     const tool = event.detail;
     if (opening || busy()) return;
@@ -442,7 +443,10 @@ export function initFlow(bridge, workspace) {
       if (tool === 'workflow') {
         const { openWorkflow } = await import('./workflow.mjs');
         const files = lastFiles.length ? await workspace.prepareDocument({ separate: true }) : [];
-        if (files) openWorkflow({ files, onApply });
+        if (files) {
+          const dialog = openWorkflow({ files, onApply, onExample: workspace.createDemoBatch });
+          if (batchExample) dialog.querySelector('#wfDemo').click();
+        }
         return;
       }
       const file = await workspace.prepareDocument();
@@ -456,7 +460,7 @@ export function initFlow(bridge, workspace) {
       }
     } catch (error) {
       inputError(error.message || 'Impossibile aprire lo strumento. Riprova.');
-    } finally { opening = false; }
+    } finally { opening = batchExample = false; }
   });
   update(bridge.getAllFiles());
   const reflectBusy = () => {
@@ -468,4 +472,19 @@ export function initFlow(bridge, workspace) {
   window.addEventListener('pdfdelta-workspace-busy', reflectBusy);
   reflectBusy();
   host.dataset.flow = 'ready';
+
+  // Only launch built-in examples. Never read a file, URL, recipe or user
+  // instruction from the query string, or start a download on navigation.
+  const demo = new URLSearchParams(location.search).get('demo');
+  if (demo === 'proposta') $('homeDemo').click();
+  else if (demo === 'automazioni') {
+    batchExample = true;
+    $('homeWorkflow').click();
+  } else {
+    const id = new Map([['ocr', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf']]).get(demo);
+    if (id) {
+      home.querySelector('[data-home-tool="' + id + '"]').click();
+      $('wsDemo').click();
+    }
+  }
 }

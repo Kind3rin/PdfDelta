@@ -52,6 +52,7 @@
 #workflow #wfManage #wfDelete, #workflow .wf-error, #workflow [data-state=failed] small { color: var(--accent-ink) }
 #workflow .wf-row { justify-content: space-between }
 #wfCount { color: var(--muted); font-size: 12px; font-weight: 650 }
+#wfDemo { width: 100%; color: var(--accent-ink); background: var(--surface) }
 #wfAdd { flex-direction: column; justify-content: center; width: 100%; min-height: 173px; background: var(--bg); border: 1px dashed var(--edge); margin: 12px 0; gap: 5px; border-radius: 13px }
 #wfAdd .icon { color: var(--accent-ink); width: 28px; height: 28px; margin-bottom: 8px }
 #wfAdd strong { font-size: 16px; letter-spacing: -.02em }

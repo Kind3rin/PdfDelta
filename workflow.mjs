@@ -57,7 +57,7 @@ function archive(files, signal, report) {
   });
 }
 
-export function openWorkflow({ files = [], onApply } = {}) {
+export function openWorkflow({ files = [], onApply, onExample } = {}) {
   const open = document.querySelector('#workflow[open]');
   if (open) return open;
   const dialog = document.createElement('dialog');
@@ -93,6 +93,7 @@ export function openWorkflow({ files = [], onApply } = {}) {
       <section class="wf-documents" aria-labelledby="wfQueueTitle">
         <div class="wf-row"><h3 id="wfQueueTitle">Documenti</h3><span id="wfCount"></span></div>
         <button id="wfAdd">${icon('upload')}<strong>Aggiungi PDF</strong><small>o trascinali qui</small></button>
+        <button id="wfDemo" class="button">${icon('play')}Prova con 3 PDF di esempio</button>
         <input type="file" id="wfFiles" accept=".pdf,application/pdf" multiple hidden>
         <ul id="wfQueue"></ul>
         <p class="wf-limits">Fino a 50 PDF, 100 MB per file e 200 MB totali. Le copie restano disponibili finché questa finestra è aperta.</p>
@@ -128,6 +129,7 @@ export function openWorkflow({ files = [], onApply } = {}) {
     $('Zip').hidden = !!active || !completed;
     $('Count').textContent = queue.length ? count(queue.length) + ' · ' + size(queue.reduce((n, item) => n + item.file.size, 0)) : '';
     $('Add').classList.toggle('wf-compact', !!queue.length);
+    $('Demo').hidden = !onExample || !!queue.length;
     $('Delete').hidden = picked < examples.length;
     $('Save').textContent = picked >= examples.length && saved[picked - examples.length]?.name === $('Name').value.trim() ? 'Aggiorna' : 'Salva qui';
   }
@@ -431,6 +433,17 @@ export function openWorkflow({ files = [], onApply } = {}) {
   }
 
   $('Add').onclick = () => $('Files').click();
+  $('Demo').onclick = async () => {
+    if (active || queue.length || !onExample) return;
+    $('Demo').disabled = true;
+    try {
+      const samples = await onExample();
+      if (!dialog.open || active || queue.length) return;
+      enqueue(samples);
+      $('Run').focus({ preventScroll: true });
+    } catch { notice('Impossibile creare gli esempi. Riprova o scegli un PDF.', true); }
+    finally { $('Demo').disabled = false; }
+  };
   $('Files').onchange = () => { enqueue([...$('Files').files]); $('Files').value = ''; };
   dialog.ondragover = event => {
     event.preventDefault();

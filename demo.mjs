@@ -76,3 +76,20 @@ export async function createDemo() {
   box(420, 741, 131, 1, gray);
   return new File([await doc.save()], 'Proposta-studio.pdf', { type: 'application/pdf' });
 }
+
+// The batch example starts from the same three sheets as the workspace.
+// Each standalone source has distinct, removable document properties.
+export async function createDemoBatch() {
+  const { PDFDocument } = window.PDFLib;
+  const source = await PDFDocument.load(await (await createDemo()).arrayBuffer());
+  const examples = [];
+  for (const [index, title] of ['Proposta', 'Obiettivi', 'Consegne'].entries()) {
+    const pdf = await PDFDocument.create();
+    const [page] = await pdf.copyPages(source, [index]);
+    pdf.addPage(page);
+    pdf.setTitle(title);
+    pdf.setAuthor('Studio Delta');
+    examples.push(new File([await pdf.save()], title + '.pdf', { type: 'application/pdf' }));
+  }
+  return examples;
+}
