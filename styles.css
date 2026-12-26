@@ -129,6 +129,7 @@ a:hover { color: var(--accent-ink) }
 .hero-copy em { font-style: normal; color: var(--accent) }
 [data-theme=dark] .hero-copy em { color: var(--accent-ink) }
 .hero-copy p { margin: 16px 0 26px; font-size: 17px; color: color-mix(in srgb, var(--ink) 76%, transparent); letter-spacing: -.015em; line-height: 1.57 }
+#homeScan { display: none }
 .hero-actions { display: flex; gap: 23px; align-items: center }
 .hero-actions .button { font-size: 15px; min-height: 50px; padding-inline: 21px; border-radius: 11px }
 .hero-actions .icon { width: 21px; height: 21px; stroke-width: 2 }
@@ -275,7 +276,11 @@ dialog a { color: var(--accent-ink); font-weight: 650 }
   .hero-copy { width: 100% }
   .hero-copy p { margin: 17px 0 18px; font-size: 14px; line-height: 1.48 }
   .hero-copy p br { display: none }
-  .hero-actions { flex-direction: column; gap: 3px }
+  .hero-actions { display: grid; grid-template-columns: auto auto; gap: 4px 8px }
+  #homeScan { display: inline-flex }
+  #homeUpload { grid-column: 1 / -1 }
+  #homeScan, #homeResume, #homeDemo { gap: 5px; font-size: 13px; padding-inline: 0; min-height: 44px }
+  .hero-actions .demo .icon { width: 18px; height: 18px }
   .hero-actions .button { width: 100%; min-height: 46px }
   .hero-actions .demo { min-height: 38px; font-size: 13px }
   .home-catalog-head { flex-direction: column; align-items: stretch }
@@ -295,6 +300,8 @@ dialog a { color: var(--accent-ink); font-weight: 650 }
   .home-filters select { padding: 0 4px }
   #navFavorites { display: none }
   .hero-copy h1 { font-size: 28px }
+  #homeScan, #homeDemo, #homeResume { font-size: 12px }
+  #homeDemo .icon { display: none }
   .paper-art { width: 49% }
 }
 @media (prefers-reduced-motion: reduce) {

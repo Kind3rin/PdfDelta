@@ -88,9 +88,20 @@ export async function validateOutput(tool, output) {
         const viewport = page.getViewport({ scale: 96 / page.getViewport({ scale: 1 }).width });
         const canvas = document.createElement('canvas'); canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
         await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        if (tool === 'scan-to-pdf') {
+          const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+          let red = 0, ink = 0, paper = 0;
+          for (let p = 0; p < pixels.length; p += 4) {
+            if (pixels[p] > 170 && pixels[p + 1] < 145 && pixels[p + 2] < 145) red++;
+            if (pixels[p] < 160) ink++;
+            if (pixels[p] > 230 && pixels[p + 1] > 230 && pixels[p + 2] > 230) paper++;
+          }
+          require(paper > canvas.width * canvas.height * .6 && ink > 45, 'foglio ritagliato vuoto o poco leggibile');
+          require(index === 1 ? red > 45 && canvas.height < 155 : canvas.height > 155, 'ordine o proporzioni delle foto errati');
+        }
         canvas.width = canvas.height = 0;
       }
-      const counts = { protect: 3, merge: 2, 'merge-mixed': 3, interleave: 2, 'cover-page': 2, 'poster-tiles': 4, 'duplicate-pages': 2, 'contact-sheet': 1, 'extract-by-text': 1, 'remove-by-text': 1, 'remove-duplicates': 1, 'edit-pdf': 1 };
+      const counts = { 'scan-to-pdf': 2, protect: 3, merge: 2, 'merge-mixed': 3, interleave: 2, 'cover-page': 2, 'poster-tiles': 4, 'duplicate-pages': 2, 'contact-sheet': 1, 'extract-by-text': 1, 'remove-by-text': 1, 'remove-duplicates': 1, 'edit-pdf': 1 };
       if (counts[tool]) require(reader.numPages === counts[tool], `attese ${counts[tool]} pagine, trovate ${reader.numPages}`);
       const joined = texts.join('\n');
       if (tool === 'workflow') require(texts.length === 3 && texts.every(text => text.includes('BOZZA')), 'filigrana incompleta');

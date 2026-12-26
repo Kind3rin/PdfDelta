@@ -41,6 +41,7 @@ export function initFlow(bridge, workspace) {
     <button id="quickOcr" data-flow-tool="ocr">${icon('ocr')}Riconosci testo</button>
     <button id="quickRedact" data-flow-tool="redact">${icon('redact')}Oscura dati</button>
     <button id="quickWorkflow" data-flow-tool="workflow">${icon('workflow')}Automazioni</button>
+    <button id="quickScan" data-flow-tool="scan-to-pdf">${icon('camera')}Scansiona foto</button>
     <button id="flowAllTools">${icon('grid')}Tutti gli strumenti ${icon('right')}</button>`;
   sidebar.prepend(actionPanel, quick);
   actionPanel.hidden = true;
@@ -242,7 +243,7 @@ export function initFlow(bridge, workspace) {
     bridge,
     onTool(tool) {
       if (busy()) return;
-      if (tool.id === 'office-to-pdf') return choose(tool.id);
+      if (tool.id === 'office-to-pdf' || tool.id === 'scan-to-pdf') return choose(tool.id);
       if (tool.id === 'workflow' && !lastFiles.length) return choose(tool.id);
       home.hidden = true;
       host.hidden = false;
@@ -349,14 +350,14 @@ export function initFlow(bridge, workspace) {
   document.addEventListener('dragover', event => {
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
-    if (event.target.closest?.('#workflow,#officeDialog')) return;
+    if (event.target.closest?.('#workflow,#officeDialog,#scanner')) return;
     if (!busy() && $('editor').hidden && !document.querySelector('dialog[open]')) $('dropHint').hidden = false;
   });
   document.addEventListener('dragleave', event => { if (!event.relatedTarget) $('dropHint').hidden = true; });
   document.addEventListener('drop', event => {
     if (!event.dataTransfer.files.length) return;
     event.preventDefault();
-    if (event.target.closest?.('#workflow,#officeDialog')) return;
+    if (event.target.closest?.('#workflow,#officeDialog,#scanner')) return;
     event.stopImmediatePropagation();
     $('dropHint').hidden = true;
     if ($('editor').hidden && !document.querySelector('dialog[open]')) receiveFiles([...event.dataTransfer.files]);
@@ -430,7 +431,7 @@ export function initFlow(bridge, workspace) {
       }
     }
     quick.querySelectorAll('[data-flow-tool]').forEach((button, index) => {
-      button.hidden = index > 0 && (mixed || !hasPages);
+      button.hidden = button.id === 'quickScan' ? !loaded || hasPages || text : index > 0 && (mixed || !hasPages);
     });
   }
 
@@ -556,6 +557,42 @@ export function initFlow(bridge, workspace) {
   });
 
   let opening = false;
+  async function scanPhotos(example = false) {
+    if (opening || busy()) return;
+    opening = true;
+    picker.close();
+    let recognize = false;
+    try {
+      const photos = lastFiles.filter(file => /\.(jpg|jpeg|png|webp)$/i.test(file.name));
+      if (lastFiles.some(file => !isPdf(file)) && photos.length !== lastFiles.length) {
+        return inputError('Per scansionare le foto, chiudi prima i file di altro tipo.');
+      }
+      const { openScanner } = await import('./scanner.mjs');
+      await openScanner({
+        files: photos, example, download: bridge.download,
+        append: workspace.getFiles().length > 0,
+        async add(file, ocr) {
+          if (!await workspace.open([file], false, { operation: 'Scansione da foto' })) {
+            throw new Error($('wsErrorMessage').textContent || 'Impossibile aprire la scansione. Puoi scaricarla qui.');
+          }
+          intent = null;
+          lastFiles = workspace.getFiles();
+          bridge.replaceFiles(lastFiles);
+          showPages();
+          update(lastFiles);
+          restoreQuick();
+          if (lastFiles.length > 1) merge.panel.open = true;
+          recognize = ocr;
+          workspace.status('Scansione aggiunta. Per cercare o copiare le parole scegli “Riconosci testo”.');
+          top();
+        },
+      });
+    } catch (reason) {
+      inputError(reason.message || 'Impossibile aprire lo scanner. Riprova.');
+    } finally { opening = false; }
+    if (recognize) $('quickOcr').click();
+  }
+
   async function importOffice(files = [], example) {
     if (opening || busy()) return;
     opening = true;
@@ -633,6 +670,7 @@ export function initFlow(bridge, workspace) {
   window.addEventListener('pdfdelta-interactive', async event => {
     const tool = event.detail;
     if (tool === 'office-to-pdf') return importOffice();
+    if (tool === 'scan-to-pdf') return scanPhotos();
     if (tool === 'protect') return protectCurrent(true);
     if (opening || busy()) return;
     picker.close();
@@ -697,7 +735,8 @@ export function initFlow(bridge, workspace) {
   // Only launch built-in examples. Never read a file, URL, recipe or user
   // instruction from the query string, or start a download on navigation.
   const demo = new URLSearchParams(location.search).get('demo');
-  if (demo === 'office') void importOffice([], 'all');
+  if (demo === 'scanner') void scanPhotos(true);
+  else if (demo === 'office') void importOffice([], 'all');
   else if (['docx', 'xlsx', 'pptx'].includes(demo)) void importOffice([], demo);
   else if (demo === 'proposta') $('homeDemo').click();
   else if (demo === 'confronto') {

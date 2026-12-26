@@ -1,6 +1,7 @@
 // Run after npm run build. A cold browser or a second reload would miss this failure.
 import { checkOfflineSplit } from './check-offline-split.mjs';
 import { checkOfflineMaps, checkOfflineProtection } from './check-offline-protection.mjs';
+import { checkOfflineScanner } from './check-offline-scanner.mjs';
 import { checkOfflineOffice } from './check-offline-office.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -129,6 +130,7 @@ async function check(browser) {
   await checkOfflineSplit(page, base);
   await checkOfflineOffice(page, base);
   await checkOfflineProtection(page, base);
+  await checkOfflineScanner(page, base);
   await checkOfflineMaps(page);
   assert.deepEqual(errors, []);
   console.log('Chromium mobile · legacy cache → tracked link → 16 tools → 3-page PDF → offline reload OK');

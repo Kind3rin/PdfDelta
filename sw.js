@@ -7,7 +7,7 @@ const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v62');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v63');
 const PAGES = [
   "./",
   "./index.html",
@@ -64,6 +64,13 @@ const BUNDLE = [
   "./editor-renderer.mjs",
   "./editor-geometry.mjs",
   "./editor-history.mjs",
+  "./scanner-engine.mjs",
+  "./scanner-files.mjs",
+  "./scanner-crop.mjs",
+  "./scanner-crop.css",
+  "./scanner-demo.mjs",
+  "./scanner.mjs",
+  "./scanner.css",
   "./pdf-protect.mjs",
   "./pdf-protect-worker.mjs",
   "./protect-dialog.mjs",

@@ -11,6 +11,7 @@ const rows = active.map(tool => {
   let evidence = 'Contenuto testuale non vuoto';
   if (check.format === 'pdf') {
     evidence = check.pages === 1 ? '1 pagina riaperta e renderizzata' : `${check.pages} pagine riaperte e renderizzate`;
+    if (tool.id === 'scan-to-pdf') evidence = 'Due foto raddrizzate, controllo di carta, inchiostro, colore e proporzioni';
     if (tool.id === 'protect') evidence = 'Password richiesta e 3 pagine riaperte in ordine con la password corretta';
   } else if (check.format === 'zip') {
     const n = check.entries.length;

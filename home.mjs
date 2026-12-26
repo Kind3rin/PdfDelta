@@ -3,9 +3,9 @@ import { icon, toolIcon } from './icons.mjs';
 
 const active = tools.filter(tool => ['attivo', 'parziale'].includes(tool.status));
 const popular = [
-  'merge', 'split', 'compress-scan', 'edit-pdf', 'office-to-pdf', 'images-to-pdf',
+  'merge', 'split', 'compress-scan', 'edit-pdf', 'scan-to-pdf', 'office-to-pdf', 'images-to-pdf',
   'ocr', 'protect', 'redact', 'workflow', 'pdf-to-word', 'pdf-to-excel',
-  'pdf-to-powerpoint', 'pdf-to-jpg', 'rotate', 'watermark',
+  'pdf-to-powerpoint', 'pdf-to-jpg', 'rotate',
 ].map(id => active.find(tool => tool.id === id));
 const labels = {
   merge: ['Unisci PDF', 'Combina più file in un unico PDF.'],
@@ -13,6 +13,7 @@ const labels = {
   'compress-scan': ['Comprimi PDF', 'Riduci le dimensioni del tuo PDF.'],
   'edit-pdf': ['Compila e firma', 'Aggiungi testo, disegni e firme.'],
   'pdf-to-jpg': ['PDF in JPG', 'Trasforma le pagine in immagini JPG.'],
+  'scan-to-pdf': ['Scanner PDF', 'Ritaglia e raddrizza le foto di documenti.'],
   'images-to-pdf': ['Immagini in PDF', 'Riunisci foto JPG e PNG in un PDF.'],
   'office-to-pdf': ['Office in PDF', 'Da Word, Excel e PowerPoint.'],
   'pdf-to-word': ['PDF in Word', 'Modifica testi e tabelle in un DOCX.'],
@@ -41,6 +42,7 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
         <p>Unisci, dividi, comprimi e firma i tuoi documenti. <br>Gratis, direttamente nel tuo browser.</p>
         <div class="hero-actions">
           <button id="homeUpload" class="button primary">${icon('upload')}Apri un documento</button>
+          <button id="homeScan" class="button demo">${icon('camera')}Scansiona</button>
           <button id="homeDemo" class="button demo">${icon('play')}Prova con un esempio</button>
           <button id="homeResume" class="button demo" hidden>Riprendi il documento ${icon('next')}</button>
         </div>
@@ -170,6 +172,7 @@ export function createHome({ bridge, onTool, onUpload, onDemo, onResume }) {
   };
   $('#homeUpload').onclick = onUpload;
   $('#homeDemo').onclick = onDemo;
+  $('#homeScan').onclick = () => onTool(active.find(tool => tool.id === 'scan-to-pdf'));
   $('#homeResume').onclick = onResume;
   $('#homeNoResults button').onclick = $('#seeAll').onclick = () => selectGroup('Tutti', true);
   document.addEventListener('keydown', event => {

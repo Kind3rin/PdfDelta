@@ -1,0 +1,89 @@
+.scanner-crop {
+  --crop-teal: #50f7df;
+  --crop-ink: #0c3034;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.scanner-crop-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 3px 16px #0004;
+}
+.scanner-crop-preview, .scanner-crop-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.scanner-crop-overlay { overflow: visible; fill: none; stroke-linejoin: round }
+.scanner-crop-overlay path { vector-effect: non-scaling-stroke }
+.scanner-crop-mask { fill: #070c15a8 }
+.scanner-crop-grid-shadow { stroke: #041a274d; stroke-width: 1.8 }
+.scanner-crop-grid { stroke: #ebfffdad; stroke-width: .8 }
+.scanner-crop-outline { stroke: #022e35d9; stroke-width: 4 }
+.scanner-crop-edge { stroke: var(--crop-teal); stroke-width: 2.2 }
+
+.scanner-crop button.scanner-crop-handle {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  translate: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  transition: none;
+}
+.scanner-crop-handle::before {
+  content: "";
+  box-sizing: border-box;
+  width: 21px;
+  height: 21px;
+  background: white;
+  border: 4px solid var(--crop-teal);
+  box-shadow: inset 0 0 0 1px #0e555b66, 0 0 0 1.5px var(--crop-ink), 0 2px 6px #0007;
+  border-radius: 50%;
+}
+.scanner-crop-handle:focus-visible, .scanner-crop-handle.adjusting { z-index: 1 }
+.scanner-crop-handle:focus-visible::before {
+  outline: 3px solid white;
+  outline-offset: 3px;
+  box-shadow: inset 0 0 0 1px #0e555b66, 0 0 0 8px var(--crop-ink);
+}
+.scanner-crop button.scanner-crop-handle.adjusting { cursor: grabbing }
+.scanner-crop-handle.adjusting::before { width: 25px; height: 25px }
+@media (hover: hover) {
+  .scanner-crop-handle:hover::before { width: 25px; height: 25px }
+}
+.scanner-crop .scanner-crop-lens {
+  position: absolute;
+  pointer-events: none;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--crop-ink), 0 5px 16px #0009;
+}
+.scanner-crop .scanner-crop-lens.at-left { right: auto; left: 14px }
+@media (forced-colors: active) {
+  .scanner-crop-overlay, .scanner-crop-handle::before { forced-color-adjust: none }
+  .scanner-crop-handle:focus-visible::before { outline-color: Highlight }
+}

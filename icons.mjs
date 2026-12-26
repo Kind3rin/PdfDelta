@@ -1,5 +1,8 @@
 // Paths use the same 24-unit grid for buttons, navigation and actions.
 const paths = {
+  camera: 'M3 7h3l2-3h8l2 3h3v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
+  frame: 'M6 2H2v4m16-4h4v4M2 18v4h4m12 0h4v-4M2 12h20',
+  scan: 'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M8 10V7h8v3m-8 5v2h8v-2M5 12h14',
   history: 'M3 11a9 9 0 1 1 3 8M3 5v6h6M12 7v5l3 2',
   ocr: 'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M8 9V8h8v1m-4-1v8m-2 0h4',
   redact: 'M4 5h16M4 19h8M3 10h18v4H3zM7 10v4m4-4v4m4-4v4',
@@ -42,10 +45,11 @@ export function icon(name) {
 const colors = {
   Organizza: 'red', Converti: 'blue', Modifica: 'purple', Ottimizza: 'green', Privacy: 'teal', Analisi: 'orange',
   'pdf-to-excel': 'green', 'pdf-to-powerpoint': 'orange',
-  split: 'orange', 'images-to-pdf': 'pink', 'extract-pages': 'teal', rotate: 'blue', 'page-numbers': 'orange',
+  'scan-to-pdf': 'teal', split: 'orange', 'images-to-pdf': 'pink', 'extract-pages': 'teal', rotate: 'blue', 'page-numbers': 'orange',
 };
 const sheet = '<path d="M7 3h17l8 8v25a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M23 3v7q0 2 2 2h7"/>';
 const symbols = {
+  'scan-to-pdf': '<rect x="10" y="6" width="26" height="34" rx="3" stroke="none"/><path class="detail" d="M12 3H4v9m30-9h8v9M4 34v9h8m22 0h8v-9M4 23h38M16 13h12m-12 5h8m-8 11h12m-12 5h8"/>',
   ocr: '<rect x="7" y="7" width="32" height="32" rx="8" stroke="none"/><path class="detail" d="M15 4H4v11m27-11h11v11M4 31v11h11m16 0h11V31M14 18v-4h18v4m-9-4v18m-5 0h10"/>',
   workflow: '<rect x="3" y="4" width="15" height="15" rx="4"/><rect x="27" y="27" width="15" height="15" rx="4"/><path class="detail" d="M18 11h12q5 0 5 5v6m-5-5 5 5 5-5M4 34h15m-5-5 5 5-5 5"/>',
   protect: sheet + '<path class="detail" d="M22 24v-4a7 7 0 0 1 14 0v4"/><rect x="17" y="23" width="24" height="19" rx="4"/><path class="detail" d="M29 31v4"/><circle class="detail" cx="29" cy="31" r="1"/>',
