@@ -39,6 +39,16 @@ L'[architettura](CODEBASE-MAP.md) richiede solo hosting statico. I PDF restano
 nella scheda. Bisogna scaricarli prima di chiuderla, anche con l'account
 facoltativo che sincronizza solo tema e preferiti.
 
+## Quanto costa conservare le modifiche?
+
+Il [benchmark della cronologia](HISTORY-BENCHMARK.md) usa un rendiconto da
+120 pagine con un JPEG diverso su ciascun foglio. Per aggiungere 49 rotazioni
+dopo una filigrana è servito in mediana mezzo MiB di heap JavaScript nella
+scheda. Le rotazioni condividono le sorgenti. Un'altra filigrana, invece,
+richiederebbe una nuova copia del PDF. Dopo dieci cicli completi la memoria
+privata del processo di rendering è aumentata di circa 100 MiB fra la prima
+e l'ultima chiusura. Resta da individuare l'origine della crescita.
+
 ## Condizioni della prova
 
 Misure del 26 dicembre 2026 su Windows ARM64 build 28000, NVIDIA RTX Spark N1X,

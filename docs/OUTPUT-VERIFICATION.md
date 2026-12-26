@@ -84,7 +84,7 @@ manuale di ciascuno strumento su telefono e altri browser.
 | Oscura dati | PDF | 3 pagine riaperte e renderizzate |
 | Automazioni | PDF | 3 pagine riaperte e renderizzate |
 | Confronta testo | HTML | Contenuto testuale non vuoto |
-| Confronta visuale | HTML | Contenuto testuale non vuoto |
+| Confronta PDF | HTML | Contenuto testuale non vuoto |
 | Accessibilità di base | TXT | Contenuto testuale non vuoto |
 | Conta parole | CSV | Contenuto testuale non vuoto |
 | Report documento | CSV | Contenuto testuale non vuoto |

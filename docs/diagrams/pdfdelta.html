@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="generator" content="archify 2.11.0">
-  <title>PdfDelta 2.2 · Architettura</title>
+  <title>PdfDelta 2.3 · Architettura</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -3759,12 +3759,12 @@
     <div class="header">
       <div class="header-row">
         <div class="pulse-dot"></div>
-        <h1>PdfDelta 2.2 · Dal file alla copia</h1>
+        <h1>PdfDelta 2.3 · Pagine, versioni e copie</h1>
       </div>
-      <p class="subtitle">Dalle pagine PDF ai documenti Word, Excel e PowerPoint. Il browser elabora i file sul dispositivo.</p>
+      <p class="subtitle">Confronta due versioni o due PDF e scegli cosa scaricare. Il browser elabora i file sul dispositivo.</p>
     </div>
 
-    <script id="archify-guided-views-data" type="application/json">[{"id":"edit","label":"Pagine e cronologia","focus":["files","flow","workspace","history","engine","output"],"note":"Puoi modificare ordine e rotazione. Per le conversioni Office le sorgenti restano separate, anche dopo aver riordinato le pagine."},{"id":"office","label":"Da PDF a Office","focus":["office","page","layout","tables","excel","output"],"note":"Word e PowerPoint possono separare testo e grafica. Excel ricostruisce le colonne dai frammenti di testo allineati."},{"id":"search","label":"Ricerca e scansioni","focus":["history","reader","ocr","ocrWorker","languages"],"note":"Il lettore cerca nelle pagine correnti. Per una scansione puoi avviare l’OCR, correggere le parole e creare un PDF ricercabile."},{"id":"redact","label":"Oscuramento dei dati","focus":["redaction","review","output","engine"],"note":"Seleziona le aree e controlla la copia. Tutte le pagine diventano immagini prive del testo originale selezionabile."},{"id":"recipes","label":"Automazioni su più PDF","focus":["presets","workflow","compression","engine","output"],"note":"Le automazioni elaborano un PDF alla volta. I modelli salvati restano nel browser. L’account sincronizza solo tema e preferiti."}]</script>
+    <script id="archify-guided-views-data" type="application/json">[{"id":"edit","label":"Versioni e confronto","focus":["history","reader","versions","comparison","changes","report"],"note":"Esamina due versioni o due PDF aperti. Il confronto usa i pixel o il testo estratto. Per due file puoi scaricare un report HTML."},{"id":"office","label":"Da PDF a Office","focus":["office","page","layout","tables","excel","output"],"note":"Word e PowerPoint possono separare testo e grafica. Excel ricostruisce le colonne dai frammenti di testo allineati."},{"id":"search","label":"Ricerca e scansioni","focus":["history","reader","ocr","ocrWorker","languages"],"note":"Il lettore cerca nelle pagine correnti. Per una scansione puoi avviare l’OCR, correggere le parole e creare un PDF ricercabile."},{"id":"redact","label":"Oscuramento dei dati","focus":["redaction","review","output","engine"],"note":"Seleziona le aree e controlla la copia. Tutte le pagine diventano immagini prive del testo originale selezionabile."},{"id":"recipes","label":"Automazioni su più PDF","focus":["presets","workflow","compression","engine","output"],"note":"Le automazioni elaborano un PDF alla volta. I modelli salvati restano nel browser. L’account sincronizza solo tema e preferiti."}]</script>
     <div class="guided-views no-print" id="guided-views" hidden aria-label="Percorsi guidati">
       <button id="guided-view-prev" type="button" aria-label="Percorso precedente" title="Percorso precedente ([)">&#8592;</button>
       <div class="guided-view-copy">
@@ -3806,9 +3806,9 @@
 
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="map">
-      <svg viewBox="0 0 1160 662" role="img" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="standard">
-        <title id="archify-diagram-title">PdfDelta 2.2 · Dal file alla copia</title>
-        <desc id="archify-diagram-description">Dalle pagine PDF ai documenti Word, Excel e PowerPoint. Il browser elabora i file sul dispositivo.</desc>
+      <svg viewBox="0 0 1390 662" role="img" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="standard">
+        <title id="archify-diagram-title">PdfDelta 2.3 · Pagine, versioni e copie</title>
+        <desc id="archify-diagram-description">Confronta due versioni o due PDF e scegli cosa scaricare. Il browser elabora i file sul dispositivo.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -3835,78 +3835,69 @@
 
 
         <!-- Connection paths (before components for correct z-order) -->
-        <path data-edge-from="hosting" data-edge-to="cache" data-edge-key="0" data-edge-id="download-shell" data-composition-points="210,52;260,52" d="M 210 52 L 260 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="cache" data-edge-to="home" data-edge-key="1" data-edge-id="offline" data-composition-points="440,52;490,52" d="M 440 52 L 490 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="home" data-edge-to="preferences" data-edge-key="2" data-edge-id="favorites" data-composition-points="670,52;720,52" d="M 670 52 L 720 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="preferences" data-edge-to="account" data-edge-key="3" data-edge-id="sync-preferences" data-composition-points="900,52;950,52" d="M 900 52 L 950 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="demo" data-edge-to="files" data-edge-key="4" data-edge-id="sample" data-composition-points="210,152;260,152" d="M 210 152 L 260 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="files" data-edge-to="flow" data-edge-key="5" data-edge-id="open-files" data-composition-points="440,152;490,152" d="M 440 152 L 490 152" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="home" data-edge-to="flow" data-edge-key="6" data-edge-id="start" data-composition-points="580,84;580,120" d="M 580 84 L 580 120" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="flow" data-edge-to="tools" data-edge-key="7" data-edge-id="continue-tools" data-composition-points="670,152;720,152" d="M 670 152 L 720 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="tools" data-edge-to="editor" data-edge-key="8" data-edge-id="annotate" data-composition-points="900,152;950,152" d="M 900 152 L 950 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="flow" data-edge-to="workspace" data-edge-key="9" data-edge-id="organize" data-composition-points="580,184;580,220" d="M 580 184 L 580 220" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="workspace" data-edge-to="history" data-edge-key="10" data-edge-id="undo-redo" data-composition-points="490,252;440,252" d="M 490 252 L 440 252" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="history" data-edge-to="reader" data-edge-key="11" data-edge-id="preview" data-composition-points="260,252;210,252" d="M 260 252 L 210 252" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="tools" data-edge-to="compression" data-edge-key="12" data-edge-id="compress" data-composition-points="810,184;810,220" d="M 810 184 L 810 220" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="compression" data-edge-to="progress" data-edge-key="13" data-edge-id="progress-state" data-composition-points="900,252;950,252" d="M 900 252 L 950 252" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="workspace" data-edge-to="engine" data-edge-key="14" data-edge-id="local-transform" data-composition-points="580,284;580,320" d="M 580 284 L 580 320" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="engine" data-edge-to="worker" data-edge-key="15" data-edge-id="render-pages" data-composition-points="490,352;440,352" d="M 490 352 L 440 352" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="engine" data-edge-to="output" data-edge-key="16" data-edge-id="export" data-composition-points="580,384;580,420" d="M 580 384 L 580 420" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="reader" data-edge-to="ocr" data-edge-key="17" data-edge-id="activate-ocr" data-composition-points="120,284;120,320" d="M 120 284 L 120 320" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="ocr" data-edge-to="worker" data-edge-key="18" data-edge-id="scan-pdf" data-composition-points="210,352;260,352" d="M 210 352 L 260 352" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="ocr" data-edge-to="ocrWorker" data-edge-key="19" data-edge-id="recognize" data-composition-points="120,384;120,420" d="M 120 384 L 120 420" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="ocrWorker" data-edge-to="languages" data-edge-key="20" data-edge-id="tessdata" data-composition-points="210,452;260,452" d="M 210 452 L 260 452" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="presets" data-edge-to="workflow" data-edge-key="21" data-edge-id="load-preset" data-composition-points="950,352;900,352" d="M 950 352 L 900 352" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="workflow" data-edge-to="engine" data-edge-key="22" data-edge-id="prepare-batch" data-composition-points="720,352;670,352" d="M 720 352 L 670 352" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="workflow" data-edge-to="compression" data-edge-key="23" data-edge-id="compress-batch" data-composition-points="810,320;810,284" d="M 810 320 L 810 284" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="redaction" data-edge-to="review" data-edge-key="24" data-edge-id="burn-pixels" data-composition-points="950,452;900,452" d="M 950 452 L 900 452" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="review" data-edge-to="output" data-edge-key="25" data-edge-id="download-copy" data-composition-points="720,452;670,452" d="M 720 452 L 670 452" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="office" data-edge-to="output" data-edge-key="26" data-edge-id="office-export" data-composition-points="580,520;580,484" d="M 580 520 L 580 484" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="office" data-edge-to="page" data-edge-key="27" data-edge-id="read-layout" data-composition-points="490,552;440,552" d="M 490 552 L 440 552" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="page" data-edge-to="layout" data-edge-key="28" data-edge-id="layout-export" data-composition-points="260,552;210,552" d="M 260 552 L 210 552" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="office" data-edge-to="tables" data-edge-key="29" data-edge-id="read-grid" data-composition-points="670,552;720,552" d="M 670 552 L 720 552" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="tables" data-edge-to="excel" data-edge-key="30" data-edge-id="cells" data-composition-points="900,552;950,552" d="M 900 552 L 950 552" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="hosting" data-edge-to="cache" data-edge-key="0" data-edge-id="download-shell" data-composition-points="440,52;490,52" d="M 440 52 L 490 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="cache" data-edge-to="home" data-edge-key="1" data-edge-id="offline" data-composition-points="670,52;720,52" d="M 670 52 L 720 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="home" data-edge-to="preferences" data-edge-key="2" data-edge-id="favorites" data-composition-points="900,52;950,52" d="M 900 52 L 950 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="preferences" data-edge-to="account" data-edge-key="3" data-edge-id="sync-preferences" data-composition-points="1130,52;1180,52" d="M 1130 52 L 1180 52" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="demo" data-edge-to="files" data-edge-key="4" data-edge-id="sample" data-composition-points="440,152;490,152" d="M 440 152 L 490 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="files" data-edge-to="flow" data-edge-key="5" data-edge-id="open-files" data-composition-points="670,152;720,152" d="M 670 152 L 720 152" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="home" data-edge-to="flow" data-edge-key="6" data-edge-id="start" data-composition-points="810,84;810,120" d="M 810 84 L 810 120" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="flow" data-edge-to="tools" data-edge-key="7" data-edge-id="continue-tools" data-composition-points="900,152;950,152" d="M 900 152 L 950 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="tools" data-edge-to="editor" data-edge-key="8" data-edge-id="annotate" data-composition-points="1130,152;1180,152" d="M 1130 152 L 1180 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="flow" data-edge-to="workspace" data-edge-key="9" data-edge-id="organize" data-composition-points="810,184;810,220" d="M 810 184 L 810 220" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="workspace" data-edge-to="history" data-edge-key="10" data-edge-id="undo-redo" data-composition-points="720,252;670,252" d="M 720 252 L 670 252" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="history" data-edge-to="reader" data-edge-key="11" data-edge-id="preview" data-composition-points="490,252;440,252" d="M 490 252 L 440 252" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="tools" data-edge-to="compression" data-edge-key="12" data-edge-id="compress" data-composition-points="1040,184;1040,220" d="M 1040 184 L 1040 220" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="compression" data-edge-to="progress" data-edge-key="13" data-edge-id="progress-state" data-composition-points="1130,252;1180,252" d="M 1130 252 L 1180 252" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="workspace" data-edge-to="engine" data-edge-key="14" data-edge-id="local-transform" data-composition-points="810,284;810,320" d="M 810 284 L 810 320" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="engine" data-edge-to="worker" data-edge-key="15" data-edge-id="render-pages" data-composition-points="720,352;670,352" d="M 720 352 L 670 352" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="engine" data-edge-to="output" data-edge-key="16" data-edge-id="export" data-composition-points="810,384;810,420" d="M 810 384 L 810 420" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="reader" data-edge-to="ocr" data-edge-key="17" data-edge-id="activate-ocr" data-composition-points="350,284;350,320" d="M 350 284 L 350 320" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="ocr" data-edge-to="worker" data-edge-key="18" data-edge-id="scan-pdf" data-composition-points="440,352;490,352" d="M 440 352 L 490 352" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="ocr" data-edge-to="ocrWorker" data-edge-key="19" data-edge-id="recognize" data-composition-points="350,384;350,420" d="M 350 384 L 350 420" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="ocrWorker" data-edge-to="languages" data-edge-key="20" data-edge-id="tessdata" data-composition-points="440,452;490,452" d="M 440 452 L 490 452" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="presets" data-edge-to="workflow" data-edge-key="21" data-edge-id="load-preset" data-composition-points="1180,352;1130,352" d="M 1180 352 L 1130 352" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="workflow" data-edge-to="engine" data-edge-key="22" data-edge-id="prepare-batch" data-composition-points="950,352;900,352" d="M 950 352 L 900 352" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="workflow" data-edge-to="compression" data-edge-key="23" data-edge-id="compress-batch" data-composition-points="1040,320;1040,284" d="M 1040 320 L 1040 284" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="redaction" data-edge-to="review" data-edge-key="24" data-edge-id="burn-pixels" data-composition-points="1180,452;1130,452" d="M 1180 452 L 1130 452" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="review" data-edge-to="output" data-edge-key="25" data-edge-id="download-copy" data-composition-points="950,452;900,452" d="M 950 452 L 900 452" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="office" data-edge-to="output" data-edge-key="26" data-edge-id="office-export" data-composition-points="810,520;810,484" d="M 810 520 L 810 484" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="office" data-edge-to="page" data-edge-key="27" data-edge-id="read-layout" data-composition-points="720,552;670,552" d="M 720 552 L 670 552" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="page" data-edge-to="layout" data-edge-key="28" data-edge-id="layout-export" data-composition-points="490,552;440,552" d="M 490 552 L 440 552" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="office" data-edge-to="tables" data-edge-key="29" data-edge-id="read-grid" data-composition-points="900,552;950,552" d="M 900 552 L 950 552" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="tables" data-edge-to="excel" data-edge-key="30" data-edge-id="cells" data-composition-points="1130,552;1180,552" d="M 1130 552 L 1180 552" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="demo" data-edge-to="versions" data-edge-key="31" data-edge-id="demo-versions" data-composition-points="260,152;210,152" d="M 260 152 L 210 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="versions" data-edge-to="comparison" data-edge-key="32" data-edge-id="review-versions" data-composition-points="120,184;120,220" d="M 120 184 L 120 220" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="reader" data-edge-to="comparison" data-edge-key="33" data-edge-id="open-comparison" data-composition-points="260,252;210,252" d="M 260 252 L 210 252" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="comparison" data-edge-to="changes" data-edge-key="34" data-edge-id="compare-content" data-composition-points="120,284;120,320" d="M 120 284 L 120 320" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="changes" data-edge-to="report" data-edge-key="35" data-edge-id="html-export" data-composition-points="120,384;120,420" d="M 120 384 L 120 420" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
 
         <!-- Components -->
         <g id="node-hosting" data-node-id="hosting" data-node-label="Hosting statico" tabindex="0" role="button" aria-label="Evidenzia Hosting statico, Pages o Vercel, La build assegna ai moduli e alle librerie un percorso legato al contenuto. Le pagine e il service worker mantengono URL stabili." aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Pages o Vercel" data-node-context="Componente">
           <title>Hosting statico · Pages o Vercel · La build assegna ai moduli e alle librerie un percorso legato al contenuto. Le pagine e il service worker mantengono URL stabili.</title>
-          <rect x="30" y="20" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="30" y="20" width="180" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(36 26) scale(0.6875)">
+          <rect x="260" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="260" y="20" width="180" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(266 26) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-detail-anchor x="120" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Hosting statico</text>
-          <text data-detail="context" x="120" y="66" class="t-muted" font-size="10" text-anchor="middle">Pages o Vercel</text>
+          <text data-detail-anchor x="350" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Hosting statico</text>
+          <text data-detail="context" x="350" y="66" class="t-muted" font-size="10" text-anchor="middle">Pages o Vercel</text>
         </g>
 
-        <g id="node-cache" data-node-id="cache" data-node-label="Cache dell’app" tabindex="0" role="button" aria-label="Evidenzia Cache dell’app, sw.js, L’installazione richiede 260 URL, inclusi i moduli Office. Altri cinque file di Tesseract sono ammessi su richiesta. I PDF restano fuori dalla cache." aria-pressed="false" data-node-kind="database" data-node-sublabel="sw.js" data-node-context="Componente">
-          <title>Cache dell’app · sw.js · L’installazione richiede 260 URL, inclusi i moduli Office. Altri cinque file di Tesseract sono ammessi su richiesta. I PDF restano fuori dalla cache.</title>
-          <rect x="260" y="20" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="260" y="20" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(266 26) scale(0.6875)">
+        <g id="node-cache" data-node-id="cache" data-node-label="Cache dell’app" tabindex="0" role="button" aria-label="Evidenzia Cache dell’app, sw.js, L’installazione richiede 266 URL, compresi i moduli di confronto e Office. Altre cinque risorse OCR sono ammesse su richiesta. I PDF restano fuori dalla cache." aria-pressed="false" data-node-kind="database" data-node-sublabel="sw.js" data-node-context="Componente">
+          <title>Cache dell’app · sw.js · L’installazione richiede 266 URL, compresi i moduli di confronto e Office. Altre cinque risorse OCR sono ammesse su richiesta. I PDF restano fuori dalla cache.</title>
+          <rect x="490" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="490" y="20" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(496 26) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-detail-anchor x="350" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Cache dell’app</text>
-          <text data-detail="context" x="350" y="66" class="t-muted" font-size="10" text-anchor="middle">sw.js</text>
+          <text data-detail-anchor x="580" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Cache dell’app</text>
+          <text data-detail="context" x="580" y="66" class="t-muted" font-size="10" text-anchor="middle">sw.js</text>
         </g>
 
         <g id="node-home" data-node-id="home" data-node-label="Catalogo strumenti" tabindex="0" role="button" aria-label="Evidenzia Catalogo strumenti, home.mjs · icons.mjs, La ricerca nella home filtra gli strumenti. La ricerca nel lettore trova testo nel PDF corrente." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="home.mjs · icons.mjs" data-node-context="Componente">
           <title>Catalogo strumenti · home.mjs · icons.mjs · La ricerca nella home filtra gli strumenti. La ricerca nel lettore trova testo nel PDF corrente.</title>
-          <rect x="490" y="20" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="490" y="20" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(496 26) scale(0.6875)">
-            <rect x="2" y="3" width="12" height="10" rx="2"/>
-            <path d="M2 6.5h12"/>
-            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
-            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
-          </g>
-          <text data-detail-anchor x="580" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Catalogo strumenti</text>
-          <text data-detail="context" x="580" y="66" class="t-muted" font-size="10" text-anchor="middle">home.mjs · icons.mjs</text>
-        </g>
-
-        <g id="node-preferences" data-node-id="preferences" data-node-label="Tema e preferiti" tabindex="0" role="button" aria-label="Evidenzia Tema e preferiti, account-preferences.mjs, Il registro locale distingue gli utenti. I modelli di automazione sono salvati separatamente." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="account-preferences.mjs" data-node-context="Componente">
-          <title>Tema e preferiti · account-preferences.mjs · Il registro locale distingue gli utenti. I modelli di automazione sono salvati separatamente.</title>
           <rect x="720" y="20" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="20" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 26) scale(0.6875)">
@@ -3915,23 +3906,37 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="810" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Tema e preferiti</text>
-          <text data-detail="context" x="810" y="66" class="t-muted" font-size="10" text-anchor="middle">account-preferences.mjs</text>
+          <text data-detail-anchor x="810" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Catalogo strumenti</text>
+          <text data-detail="context" x="810" y="66" class="t-muted" font-size="10" text-anchor="middle">home.mjs · icons.mjs</text>
+        </g>
+
+        <g id="node-preferences" data-node-id="preferences" data-node-label="Tema e preferiti" tabindex="0" role="button" aria-label="Evidenzia Tema e preferiti, account-preferences.mjs, Il registro locale distingue gli utenti. I modelli di automazione sono salvati separatamente." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="account-preferences.mjs" data-node-context="Componente">
+          <title>Tema e preferiti · account-preferences.mjs · Il registro locale distingue gli utenti. I modelli di automazione sono salvati separatamente.</title>
+          <rect x="950" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="950" y="20" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(956 26) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="1040" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Tema e preferiti</text>
+          <text data-detail="context" x="1040" y="66" class="t-muted" font-size="10" text-anchor="middle">account-preferences.mjs</text>
         </g>
 
         <g id="node-account" data-node-id="account" data-node-label="Account facoltativo" tabindex="0" role="button" aria-label="Evidenzia Account facoltativo, Google · Supabase, I documenti e le firme rimangono nel browser anche dopo l’accesso." aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Google · Supabase" data-node-context="Componente">
           <title>Account facoltativo · Google · Supabase · I documenti e le firme rimangono nel browser anche dopo l’accesso.</title>
-          <rect x="950" y="20" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="950" y="20" width="180" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(956 26) scale(0.6875)">
+          <rect x="1180" y="20" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="1180" y="20" width="180" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(1186 26) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-detail-anchor x="1040" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Account facoltativo</text>
-          <text data-detail="context" x="1040" y="66" class="t-muted" font-size="10" text-anchor="middle">Google · Supabase</text>
+          <text data-detail-anchor x="1270" y="50" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Account facoltativo</text>
+          <text data-detail="context" x="1270" y="66" class="t-muted" font-size="10" text-anchor="middle">Google · Supabase</text>
         </g>
 
-        <g id="node-demo" data-node-id="demo" data-node-label="Esempi locali" tabindex="0" role="button" aria-label="Evidenzia Esempi locali, PDF · OCR · Office, Il browser genera la proposta di tre pagine, i tre file del lotto, la scansione OCR e il preventivo per le conversioni Office." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="PDF · OCR · Office" data-node-context="Componente">
-          <title>Esempi locali · PDF · OCR · Office · Il browser genera la proposta di tre pagine, i tre file del lotto, la scansione OCR e il preventivo per le conversioni Office.</title>
+        <g id="node-versions" data-node-id="versions" data-node-label="Cronologia" tabindex="0" role="button" aria-label="Evidenzia Cronologia, workspace-history.mjs, Seleziona una versione per visualizzarla, ripristinarla o scaricarne una copia. Puoi confrontarla con la versione attiva e cancellare gli altri stati dopo conferma." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-history.mjs" data-node-context="Componente">
+          <title>Cronologia · workspace-history.mjs · Seleziona una versione per visualizzarla, ripristinarla o scaricarne una copia. Puoi confrontarla con la versione attiva e cancellare gli altri stati dopo conferma.</title>
           <rect x="30" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="30" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(36 126) scale(0.6875)">
@@ -3940,38 +3945,38 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="120" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Esempi locali</text>
-          <text data-detail="context" x="120" y="166" class="t-muted" font-size="10" text-anchor="middle">PDF · OCR · Office</text>
+          <text data-detail-anchor x="120" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Cronologia</text>
+          <text data-detail="context" x="120" y="166" class="t-muted" font-size="10" text-anchor="middle">workspace-history.mjs</text>
         </g>
 
-        <g id="node-files" data-node-id="files" data-node-label="File in memoria" tabindex="0" role="button" aria-label="Evidenzia File in memoria, PDF · JPG · PNG · TXT, La coda conserva la posizione delle immagini e dei testi mentre il workspace aggiorna le sorgenti PDF." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · JPG · PNG · TXT" data-node-context="Componente">
-          <title>File in memoria · PDF · JPG · PNG · TXT · La coda conserva la posizione delle immagini e dei testi mentre il workspace aggiorna le sorgenti PDF.</title>
+        <g id="node-demo" data-node-id="demo" data-node-label="Esempi locali" tabindex="0" role="button" aria-label="Evidenzia Esempi locali, PDF · OCR · Office · Confronto, Il browser genera la proposta, il lotto, la scansione e il preventivo per Office. Con ?demo=confronto prepara due versioni dello stesso preventivo." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="PDF · OCR · Office · Confronto" data-node-context="Componente">
+          <title>Esempi locali · PDF · OCR · Office · Confronto · Il browser genera la proposta, il lotto, la scansione e il preventivo per Office. Con ?demo=confronto prepara due versioni dello stesso preventivo.</title>
           <rect x="260" y="120" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="260" y="120" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(266 126) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
-          </g>
-          <text data-detail-anchor x="350" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">File in memoria</text>
-          <text data-detail="context" x="350" y="166" class="t-muted" font-size="10" text-anchor="middle">PDF · JPG · PNG · TXT</text>
-        </g>
-
-        <g id="node-flow" data-node-id="flow" data-node-label="Flusso dei file" tabindex="0" role="button" aria-label="Evidenzia Flusso dei file, workspace-flow.mjs, Il coordinatore prepara il documento corrente per gli strumenti interattivi e riapre il risultato solo dopo un’importazione riuscita." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-flow.mjs" data-node-context="Componente">
-          <title>Flusso dei file · workspace-flow.mjs · Il coordinatore prepara il documento corrente per gli strumenti interattivi e riapre il risultato solo dopo un’importazione riuscita.</title>
-          <rect x="490" y="120" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="490" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(496 126) scale(0.6875)">
+          <rect x="260" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(266 126) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="580" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Flusso dei file</text>
-          <text data-detail="context" x="580" y="166" class="t-muted" font-size="10" text-anchor="middle">workspace-flow.mjs</text>
+          <text data-detail-anchor x="350" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Esempi locali</text>
+          <text data-detail="context" x="350" y="166" class="t-muted" font-size="10" text-anchor="middle">PDF · OCR · Office · Confronto</text>
         </g>
 
-        <g id="node-tools" data-node-id="tools" data-node-label="Strumenti" tabindex="0" role="button" aria-label="Evidenzia Strumenti, app.js · tool-catalog.mjs, Il catalogo descrive formati e limiti. I gestori interattivi vengono caricati su richiesta." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="app.js · tool-catalog.mjs" data-node-context="Componente">
-          <title>Strumenti · app.js · tool-catalog.mjs · Il catalogo descrive formati e limiti. I gestori interattivi vengono caricati su richiesta.</title>
+        <g id="node-files" data-node-id="files" data-node-label="File in memoria" tabindex="0" role="button" aria-label="Evidenzia File in memoria, PDF · JPG · PNG · TXT, La coda conserva la posizione delle immagini e dei testi mentre il workspace aggiorna le sorgenti PDF." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · JPG · PNG · TXT" data-node-context="Componente">
+          <title>File in memoria · PDF · JPG · PNG · TXT · La coda conserva la posizione delle immagini e dei testi mentre il workspace aggiorna le sorgenti PDF.</title>
+          <rect x="490" y="120" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="490" y="120" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(496 126) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-detail-anchor x="580" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">File in memoria</text>
+          <text data-detail="context" x="580" y="166" class="t-muted" font-size="10" text-anchor="middle">PDF · JPG · PNG · TXT</text>
+        </g>
+
+        <g id="node-flow" data-node-id="flow" data-node-label="Flusso dei file" tabindex="0" role="button" aria-label="Evidenzia Flusso dei file, workspace-flow.mjs, Il coordinatore prepara il documento corrente per gli strumenti interattivi e riapre il risultato solo dopo un’importazione riuscita." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-flow.mjs" data-node-context="Componente">
+          <title>Flusso dei file · workspace-flow.mjs · Il coordinatore prepara il documento corrente per gli strumenti interattivi e riapre il risultato solo dopo un’importazione riuscita.</title>
           <rect x="720" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 126) scale(0.6875)">
@@ -3980,12 +3985,12 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="810" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Strumenti</text>
-          <text data-detail="context" x="810" y="166" class="t-muted" font-size="10" text-anchor="middle">app.js · tool-catalog.mjs</text>
+          <text data-detail-anchor x="810" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Flusso dei file</text>
+          <text data-detail="context" x="810" y="166" class="t-muted" font-size="10" text-anchor="middle">workspace-flow.mjs</text>
         </g>
 
-        <g id="node-editor" data-node-id="editor" data-node-label="Compila e firma" tabindex="0" role="button" aria-label="Evidenzia Compila e firma, editor-*.mjs, Le aggiunte conservano una cronologia distinta. La firma digitata o disegnata è grafica." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="editor-*.mjs" data-node-context="Componente">
-          <title>Compila e firma · editor-*.mjs · Le aggiunte conservano una cronologia distinta. La firma digitata o disegnata è grafica.</title>
+        <g id="node-tools" data-node-id="tools" data-node-label="Strumenti" tabindex="0" role="button" aria-label="Evidenzia Strumenti, app.js · tool-catalog.mjs, Il catalogo descrive formati e limiti. I gestori interattivi vengono caricati su richiesta." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="app.js · tool-catalog.mjs" data-node-context="Componente">
+          <title>Strumenti · app.js · tool-catalog.mjs · Il catalogo descrive formati e limiti. I gestori interattivi vengono caricati su richiesta.</title>
           <rect x="950" y="120" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="950" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(956 126) scale(0.6875)">
@@ -3994,12 +3999,26 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="1040" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Compila e firma</text>
-          <text data-detail="context" x="1040" y="166" class="t-muted" font-size="10" text-anchor="middle">editor-*.mjs</text>
+          <text data-detail-anchor x="1040" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Strumenti</text>
+          <text data-detail="context" x="1040" y="166" class="t-muted" font-size="10" text-anchor="middle">app.js · tool-catalog.mjs</text>
         </g>
 
-        <g id="node-reader" data-node-id="reader" data-node-label="Lettore e ricerca" tabindex="0" role="button" aria-label="Evidenzia Lettore e ricerca, workspace-reader.mjs, Il lettore confronta le pagine e cerca testo in ordine di lettura. Usa fino a dodici pagine di testo in memoria e sovrappone le evidenziazioni al canvas." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-reader.mjs" data-node-context="Componente">
-          <title>Lettore e ricerca · workspace-reader.mjs · Il lettore confronta le pagine e cerca testo in ordine di lettura. Usa fino a dodici pagine di testo in memoria e sovrappone le evidenziazioni al canvas.</title>
+        <g id="node-editor" data-node-id="editor" data-node-label="Compila e firma" tabindex="0" role="button" aria-label="Evidenzia Compila e firma, editor-*.mjs, Le modalità selezionate sono segnalate anche ai lettori di schermo. La firma è grafica e le aggiunte conservano una cronologia distinta." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="editor-*.mjs" data-node-context="Componente">
+          <title>Compila e firma · editor-*.mjs · Le modalità selezionate sono segnalate anche ai lettori di schermo. La firma è grafica e le aggiunte conservano una cronologia distinta.</title>
+          <rect x="1180" y="120" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="1180" y="120" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(1186 126) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="1270" y="150" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Compila e firma</text>
+          <text data-detail="context" x="1270" y="166" class="t-muted" font-size="10" text-anchor="middle">editor-*.mjs</text>
+        </g>
+
+        <g id="node-comparison" data-node-id="comparison" data-node-label="Prima e dopo" tabindex="0" role="button" aria-label="Evidenzia Prima e dopo, workspace-comparison.mjs, Esamina le pagine nella stessa posizione con il cursore, le viste affiancate, le differenze visive o il confronto del testo." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-comparison.mjs" data-node-context="Componente">
+          <title>Prima e dopo · workspace-comparison.mjs · Esamina le pagine nella stessa posizione con il cursore, le viste affiancate, le differenze visive o il confronto del testo.</title>
           <rect x="30" y="220" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="30" y="220" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(36 226) scale(0.6875)">
@@ -4008,233 +4027,270 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="120" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Lettore e ricerca</text>
-          <text data-detail="context" x="120" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace-reader.mjs</text>
+          <text data-detail-anchor x="120" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Prima e dopo</text>
+          <text data-detail="context" x="120" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace-comparison.mjs</text>
         </g>
 
-        <g id="node-history" data-node-id="history" data-node-label="Cronologia in RAM" tabindex="0" role="button" aria-label="Evidenzia Cronologia in RAM, workspace-model.mjs, Fino a cinquanta modifiche conservano riferimenti alle pagine e alle sorgenti necessarie per tornare indietro." aria-pressed="false" data-node-kind="database" data-node-sublabel="workspace-model.mjs" data-node-context="Componente">
-          <title>Cronologia in RAM · workspace-model.mjs · Fino a cinquanta modifiche conservano riferimenti alle pagine e alle sorgenti necessarie per tornare indietro.</title>
+        <g id="node-reader" data-node-id="reader" data-node-label="Lettore e ricerca" tabindex="0" role="button" aria-label="Evidenzia Lettore e ricerca, workspace-reader.mjs, Il lettore gestisce la ricerca, conserva il testo di dodici pagine e apre la vista di confronto per due file o due versioni." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace-reader.mjs" data-node-context="Componente">
+          <title>Lettore e ricerca · workspace-reader.mjs · Il lettore gestisce la ricerca, conserva il testo di dodici pagine e apre la vista di confronto per due file o due versioni.</title>
           <rect x="260" y="220" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="260" y="220" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(266 226) scale(0.6875)">
+          <rect x="260" y="220" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(266 226) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-detail-anchor x="350" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Lettore e ricerca</text>
+          <text data-detail="context" x="350" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace-reader.mjs</text>
+        </g>
+
+        <g id="node-history" data-node-id="history" data-node-label="Stati delle pagine" tabindex="0" role="button" aria-label="Evidenzia Stati delle pagine, workspace-model.mjs, PageHistory conserva fino a 51 stati in memoria. Ogni modifica registra la posizione della prima differenza e i riferimenti alle pagine e alle sorgenti." aria-pressed="false" data-node-kind="database" data-node-sublabel="workspace-model.mjs" data-node-context="Componente">
+          <title>Stati delle pagine · workspace-model.mjs · PageHistory conserva fino a 51 stati in memoria. Ogni modifica registra la posizione della prima differenza e i riferimenti alle pagine e alle sorgenti.</title>
+          <rect x="490" y="220" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="490" y="220" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(496 226) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-detail-anchor x="350" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Cronologia in RAM</text>
-          <text data-detail="context" x="350" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace-model.mjs</text>
+          <text data-detail-anchor x="580" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Stati delle pagine</text>
+          <text data-detail="context" x="580" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace-model.mjs</text>
         </g>
 
         <g id="node-workspace" data-node-id="workspace" data-node-label="Pagine e miniature" tabindex="0" role="button" aria-label="Evidenzia Pagine e miniature, workspace.mjs, Le miniature si disegnano vicino all’area visibile. La selezione permette di esportare solo una parte del documento." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="workspace.mjs" data-node-context="Componente">
           <title>Pagine e miniature · workspace.mjs · Le miniature si disegnano vicino all’area visibile. La selezione permette di esportare solo una parte del documento.</title>
-          <rect x="490" y="220" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="490" y="220" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(496 226) scale(0.6875)">
+          <rect x="720" y="220" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="720" y="220" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 226) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="580" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Pagine e miniature</text>
-          <text data-detail="context" x="580" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace.mjs</text>
+          <text data-detail-anchor x="810" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Pagine e miniature</text>
+          <text data-detail="context" x="810" y="266" class="t-muted" font-size="10" text-anchor="middle">workspace.mjs</text>
         </g>
 
         <g id="node-compression" data-node-id="compression" data-node-label="Compressione locale" tabindex="0" role="button" aria-label="Evidenzia Compressione locale, pdf-compress.mjs, La modalità automatica ricodifica solo le immagini compatibili. Il risultato viene accettato se è più piccolo." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-compress.mjs" data-node-context="Componente">
           <title>Compressione locale · pdf-compress.mjs · La modalità automatica ricodifica solo le immagini compatibili. Il risultato viene accettato se è più piccolo.</title>
-          <rect x="720" y="220" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="720" y="220" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(726 226) scale(0.6875)">
+          <rect x="950" y="220" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="950" y="220" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(956 226) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="810" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Compressione locale</text>
-          <text data-detail="context" x="810" y="266" class="t-muted" font-size="10" text-anchor="middle">pdf-compress.mjs</text>
+          <text data-detail-anchor x="1040" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Compressione locale</text>
+          <text data-detail="context" x="1040" y="266" class="t-muted" font-size="10" text-anchor="middle">pdf-compress.mjs</text>
         </g>
 
         <g id="node-progress" data-node-id="progress" data-node-label="Stato e annullamento" tabindex="0" role="button" aria-label="Evidenzia Stato e annullamento, tool-progress.mjs, Dove previsto, il gestore interrompe il rendering o la creazione dello ZIP. Le finestre interattive gestiscono il proprio annullamento." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="tool-progress.mjs" data-node-context="Componente">
           <title>Stato e annullamento · tool-progress.mjs · Dove previsto, il gestore interrompe il rendering o la creazione dello ZIP. Le finestre interattive gestiscono il proprio annullamento.</title>
-          <rect x="950" y="220" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="950" y="220" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(956 226) scale(0.6875)">
+          <rect x="1180" y="220" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="1180" y="220" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(1186 226) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="1040" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Stato e annullamento</text>
-          <text data-detail="context" x="1040" y="266" class="t-muted" font-size="10" text-anchor="middle">tool-progress.mjs</text>
+          <text data-detail-anchor x="1270" y="250" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Stato e annullamento</text>
+          <text data-detail="context" x="1270" y="266" class="t-muted" font-size="10" text-anchor="middle">tool-progress.mjs</text>
+        </g>
+
+        <g id="node-changes" data-node-id="changes" data-node-label="Pixel e testo" tabindex="0" role="button" aria-label="Evidenzia Pixel e testo, comparison-*.mjs, comparison-pixels.mjs confronta i rendering alla stessa scala. comparison-text.mjs individua le righe cambiate e le parole diverse. Il testo può includere contenuti nascosti." aria-pressed="false" data-node-kind="backend" data-node-sublabel="comparison-*.mjs" data-node-context="Componente">
+          <title>Pixel e testo · comparison-*.mjs · comparison-pixels.mjs confronta i rendering alla stessa scala. comparison-text.mjs individua le righe cambiate e le parole diverse. Il testo può includere contenuti nascosti.</title>
+          <rect x="30" y="320" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="30" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(36 326) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-detail-anchor x="120" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Pixel e testo</text>
+          <text data-detail="context" x="120" y="366" class="t-muted" font-size="10" text-anchor="middle">comparison-*.mjs</text>
         </g>
 
         <g id="node-ocr" data-node-id="ocr" data-node-label="Riconosci testo" tabindex="0" role="button" aria-label="Evidenzia Riconosci testo, ocr.mjs · ocr-document.mjs, Le pagine già leggibili conservano il testo. scan-geometry.mjs raddrizza la copia da leggere e riporta le parole alle coordinate originali." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="ocr.mjs · ocr-document.mjs" data-node-context="Componente">
           <title>Riconosci testo · ocr.mjs · ocr-document.mjs · Le pagine già leggibili conservano il testo. scan-geometry.mjs raddrizza la copia da leggere e riporta le parole alle coordinate originali.</title>
-          <rect x="30" y="320" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="30" y="320" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(36 326) scale(0.6875)">
+          <rect x="260" y="320" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="260" y="320" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(266 326) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="120" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Riconosci testo</text>
-          <text data-detail="context" x="120" y="366" class="t-muted" font-size="10" text-anchor="middle">ocr.mjs · ocr-document.mjs</text>
+          <text data-detail-anchor x="350" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Riconosci testo</text>
+          <text data-detail="context" x="350" y="366" class="t-muted" font-size="10" text-anchor="middle">ocr.mjs · ocr-document.mjs</text>
         </g>
 
         <g id="node-worker" data-node-id="worker" data-node-label="Worker PDF" tabindex="0" role="button" aria-label="Evidenzia Worker PDF, PDF.js · qpdf WASM, Le sorgenti del workspace condividono un worker PDF.js per sessione. qpdf prepara in un worker separato una copia modificabile dei file cifrati apribili senza password." aria-pressed="false" data-node-kind="backend" data-node-sublabel="PDF.js · qpdf WASM" data-node-context="Componente">
           <title>Worker PDF · PDF.js · qpdf WASM · Le sorgenti del workspace condividono un worker PDF.js per sessione. qpdf prepara in un worker separato una copia modificabile dei file cifrati apribili senza password.</title>
-          <rect x="260" y="320" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="260" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(266 326) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-detail-anchor x="350" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Worker PDF</text>
-          <text data-detail="context" x="350" y="366" class="t-muted" font-size="10" text-anchor="middle">PDF.js · qpdf WASM</text>
-        </g>
-
-        <g id="node-engine" data-node-id="engine" data-node-label="Motore PDF" tabindex="0" role="button" aria-label="Evidenzia Motore PDF, pdf-engine.mjs · pdf-lib, Verifica il formato, configura le risorse di PDF.js e limita le dimensioni dei canvas. pdf-lib crea e modifica i documenti." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-engine.mjs · pdf-lib" data-node-context="Componente">
-          <title>Motore PDF · pdf-engine.mjs · pdf-lib · Verifica il formato, configura le risorse di PDF.js e limita le dimensioni dei canvas. pdf-lib crea e modifica i documenti.</title>
           <rect x="490" y="320" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="490" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(496 326) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="580" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Motore PDF</text>
-          <text data-detail="context" x="580" y="366" class="t-muted" font-size="10" text-anchor="middle">pdf-engine.mjs · pdf-lib</text>
+          <text data-detail-anchor x="580" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Worker PDF</text>
+          <text data-detail="context" x="580" y="366" class="t-muted" font-size="10" text-anchor="middle">PDF.js · qpdf WASM</text>
         </g>
 
-        <g id="node-workflow" data-node-id="workflow" data-node-label="Automazioni" tabindex="0" role="button" aria-label="Evidenzia Automazioni, workflow-model.mjs, composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte." aria-pressed="false" data-node-kind="backend" data-node-sublabel="workflow-model.mjs" data-node-context="Componente">
-          <title>Automazioni · workflow-model.mjs · composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte.</title>
+        <g id="node-engine" data-node-id="engine" data-node-label="Motore PDF" tabindex="0" role="button" aria-label="Evidenzia Motore PDF, pdf-engine.mjs · pdf-lib, Verifica il formato, configura le risorse di PDF.js e limita le dimensioni dei canvas. pdf-lib crea e modifica i documenti." aria-pressed="false" data-node-kind="backend" data-node-sublabel="pdf-engine.mjs · pdf-lib" data-node-context="Componente">
+          <title>Motore PDF · pdf-engine.mjs · pdf-lib · Verifica il formato, configura le risorse di PDF.js e limita le dimensioni dei canvas. pdf-lib crea e modifica i documenti.</title>
           <rect x="720" y="320" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(726 326) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="810" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Automazioni</text>
-          <text data-detail="context" x="810" y="366" class="t-muted" font-size="10" text-anchor="middle">workflow-model.mjs</text>
+          <text data-detail-anchor x="810" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Motore PDF</text>
+          <text data-detail="context" x="810" y="366" class="t-muted" font-size="10" text-anchor="middle">pdf-engine.mjs · pdf-lib</text>
+        </g>
+
+        <g id="node-workflow" data-node-id="workflow" data-node-label="Automazioni" tabindex="0" role="button" aria-label="Evidenzia Automazioni, workflow-model.mjs, composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte." aria-pressed="false" data-node-kind="backend" data-node-sublabel="workflow-model.mjs" data-node-context="Componente">
+          <title>Automazioni · workflow-model.mjs · composeSources() mantiene separate le sorgenti anche dopo le modifiche. workflow.mjs elabora un PDF alla volta e aggiorna la relativa riga. Ogni modello contiene fino a sei operazioni distinte.</title>
+          <rect x="950" y="320" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="950" y="320" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(956 326) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-detail-anchor x="1040" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Automazioni</text>
+          <text data-detail="context" x="1040" y="366" class="t-muted" font-size="10" text-anchor="middle">workflow-model.mjs</text>
         </g>
 
         <g id="node-presets" data-node-id="presets" data-node-label="Modelli salvati" tabindex="0" role="button" aria-label="Evidenzia Modelli salvati, JSON · localStorage, Il salvataggio esplicito conserva fino a venti modelli con nome, operazioni e valori, compresa l’eventuale filigrana." aria-pressed="false" data-node-kind="database" data-node-sublabel="JSON · localStorage" data-node-context="Componente">
           <title>Modelli salvati · JSON · localStorage · Il salvataggio esplicito conserva fino a venti modelli con nome, operazioni e valori, compresa l’eventuale filigrana.</title>
-          <rect x="950" y="320" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="950" y="320" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(956 326) scale(0.6875)">
+          <rect x="1180" y="320" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="1180" y="320" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1186 326) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-detail-anchor x="1040" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Modelli salvati</text>
-          <text data-detail="context" x="1040" y="366" class="t-muted" font-size="10" text-anchor="middle">JSON · localStorage</text>
+          <text data-detail-anchor x="1270" y="350" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Modelli salvati</text>
+          <text data-detail="context" x="1270" y="366" class="t-muted" font-size="10" text-anchor="middle">JSON · localStorage</text>
+        </g>
+
+        <g id="node-report" data-node-id="report" data-node-label="Report HTML" tabindex="0" role="button" aria-label="Evidenzia Report HTML, comparison-report.mjs, Due PDF aperti possono produrre un report locale per posizione. Il report include le pagine con differenze o da verificare. Può contenere dati riservati." aria-pressed="false" data-node-kind="external" data-node-sublabel="comparison-report.mjs" data-node-context="Componente">
+          <title>Report HTML · comparison-report.mjs · Due PDF aperti possono produrre un report locale per posizione. Il report include le pagine con differenze o da verificare. Può contenere dati riservati.</title>
+          <rect x="30" y="420" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="30" y="420" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(36 426) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-detail-anchor x="120" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Report HTML</text>
+          <text data-detail="context" x="120" y="466" class="t-muted" font-size="10" text-anchor="middle">comparison-report.mjs</text>
         </g>
 
         <g id="node-ocrWorker" data-node-id="ocrWorker" data-node-label="Worker OCR" tabindex="0" role="button" aria-label="Evidenzia Worker OCR, ocr-engine.mjs, Un worker Tesseract.js 7 con WebAssembly SIMD riconosce una pagina alla volta. Alla fine del lavoro o su annullamento il worker viene terminato." aria-pressed="false" data-node-kind="backend" data-node-sublabel="ocr-engine.mjs" data-node-context="Componente">
           <title>Worker OCR · ocr-engine.mjs · Un worker Tesseract.js 7 con WebAssembly SIMD riconosce una pagina alla volta. Alla fine del lavoro o su annullamento il worker viene terminato.</title>
-          <rect x="30" y="420" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="30" y="420" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(36 426) scale(0.6875)">
+          <rect x="260" y="420" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="260" y="420" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(266 426) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="120" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Worker OCR</text>
-          <text data-detail="context" x="120" y="466" class="t-muted" font-size="10" text-anchor="middle">ocr-engine.mjs</text>
+          <text data-detail-anchor x="350" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Worker OCR</text>
+          <text data-detail="context" x="350" y="466" class="t-muted" font-size="10" text-anchor="middle">ocr-engine.mjs</text>
         </g>
 
         <g id="node-languages" data-node-id="languages" data-node-label="Lingue su richiesta" tabindex="0" role="button" aria-label="Evidenzia Lingue su richiesta, Italiano · inglese, Il service worker può riusare i dati linguistici scaricati nella versione corrente se il browser li conserva." aria-pressed="false" data-node-kind="database" data-node-sublabel="Italiano · inglese" data-node-context="Componente">
           <title>Lingue su richiesta · Italiano · inglese · Il service worker può riusare i dati linguistici scaricati nella versione corrente se il browser li conserva.</title>
-          <rect x="260" y="420" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="260" y="420" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(266 426) scale(0.6875)">
+          <rect x="490" y="420" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="490" y="420" width="180" height="64" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(496 426) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-detail-anchor x="350" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Lingue su richiesta</text>
-          <text data-detail="context" x="350" y="466" class="t-muted" font-size="10" text-anchor="middle">Italiano · inglese</text>
+          <text data-detail-anchor x="580" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Lingue su richiesta</text>
+          <text data-detail="context" x="580" y="466" class="t-muted" font-size="10" text-anchor="middle">Italiano · inglese</text>
         </g>
 
-        <g id="node-output" data-node-id="output" data-node-label="Download locale" tabindex="0" role="button" aria-label="Evidenzia Download locale, PDF · Office · TXT · ZIP, I risultati PDF si possono riaprire nel workspace. Le conversioni Office vengono scaricate direttamente o raccolte in uno ZIP per più documenti." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · Office · TXT · ZIP" data-node-context="Componente">
-          <title>Download locale · PDF · Office · TXT · ZIP · I risultati PDF si possono riaprire nel workspace. Le conversioni Office vengono scaricate direttamente o raccolte in uno ZIP per più documenti.</title>
-          <rect x="490" y="420" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="490" y="420" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(496 426) scale(0.6875)">
+        <g id="node-output" data-node-id="output" data-node-label="Download locale" tabindex="0" role="button" aria-label="Evidenzia Download locale, PDF · Office · HTML · ZIP, Le copie PDF possono riaprirsi nel workspace. Documenti Office e report di confronto si scaricano localmente." aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF · Office · HTML · ZIP" data-node-context="Componente">
+          <title>Download locale · PDF · Office · HTML · ZIP · Le copie PDF possono riaprirsi nel workspace. Documenti Office e report di confronto si scaricano localmente.</title>
+          <rect x="720" y="420" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="720" y="420" width="180" height="64" rx="6" class="c-external" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(726 426) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-detail-anchor x="580" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Download locale</text>
-          <text data-detail="context" x="580" y="466" class="t-muted" font-size="10" text-anchor="middle">PDF · Office · TXT · ZIP</text>
+          <text data-detail-anchor x="810" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Download locale</text>
+          <text data-detail="context" x="810" y="466" class="t-muted" font-size="10" text-anchor="middle">PDF · Office · HTML · ZIP</text>
         </g>
 
         <g id="node-review" data-node-id="review" data-node-label="Verifica della copia" tabindex="0" role="button" aria-label="Evidenzia Verifica della copia, Anteprima con PDF.js, Il browser riapre il PDF generato. Controlla tutte le pagine prima di applicarlo. I dati fuori dalle aree restano leggibili." aria-pressed="false" data-node-kind="frontend" data-node-sublabel="Anteprima con PDF.js" data-node-context="Componente">
           <title>Verifica della copia · Anteprima con PDF.js · Il browser riapre il PDF generato. Controlla tutte le pagine prima di applicarlo. I dati fuori dalle aree restano leggibili.</title>
-          <rect x="720" y="420" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="720" y="420" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(726 426) scale(0.6875)">
+          <rect x="950" y="420" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="950" y="420" width="180" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(956 426) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="810" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Verifica della copia</text>
-          <text data-detail="context" x="810" y="466" class="t-muted" font-size="10" text-anchor="middle">Anteprima con PDF.js</text>
+          <text data-detail-anchor x="1040" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Verifica della copia</text>
+          <text data-detail="context" x="1040" y="466" class="t-muted" font-size="10" text-anchor="middle">Anteprima con PDF.js</text>
         </g>
 
         <g id="node-redaction" data-node-id="redaction" data-node-label="Oscura dati" tabindex="0" role="button" aria-label="Evidenzia Oscura dati, redaction.mjs, Ogni pagina viene rasterizzata. I pixel selezionati diventano neri prima della compressione. Il nuovo PDF perde campi, allegati, firme digitali e testo selezionabile." aria-pressed="false" data-node-kind="backend" data-node-sublabel="redaction.mjs" data-node-context="Componente">
           <title>Oscura dati · redaction.mjs · Ogni pagina viene rasterizzata. I pixel selezionati diventano neri prima della compressione. Il nuovo PDF perde campi, allegati, firme digitali e testo selezionabile.</title>
-          <rect x="950" y="420" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="950" y="420" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(956 426) scale(0.6875)">
+          <rect x="1180" y="420" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="1180" y="420" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1186 426) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="1040" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Oscura dati</text>
-          <text data-detail="context" x="1040" y="466" class="t-muted" font-size="10" text-anchor="middle">redaction.mjs</text>
+          <text data-detail-anchor x="1270" y="450" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Oscura dati</text>
+          <text data-detail="context" x="1270" y="466" class="t-muted" font-size="10" text-anchor="middle">redaction.mjs</text>
         </g>
 
         <g id="node-layout" data-node-id="layout" data-node-label="Word e PowerPoint" tabindex="0" role="button" aria-label="Evidenzia Word e PowerPoint, DOCX · PPTX, La modalità modificabile posiziona il testo sopra uno sfondo. Se la separazione risulta incerta, la pagina resta un’immagine. Word offre anche testo continuo e tabelle." aria-pressed="false" data-node-kind="backend" data-node-sublabel="DOCX · PPTX" data-node-context="Componente">
           <title>Word e PowerPoint · DOCX · PPTX · La modalità modificabile posiziona il testo sopra uno sfondo. Se la separazione risulta incerta, la pagina resta un’immagine. Word offre anche testo continuo e tabelle.</title>
-          <rect x="30" y="520" width="180" height="64" rx="6" class="c-mask"/>
-          <rect x="30" y="520" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(36 526) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-detail-anchor x="120" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Word e PowerPoint</text>
-          <text data-detail="context" x="120" y="566" class="t-muted" font-size="10" text-anchor="middle">DOCX · PPTX</text>
-        </g>
-
-        <g id="node-page" data-node-id="page" data-node-label="Testo e grafica" tabindex="0" role="button" aria-label="Evidenzia Testo e grafica, office-page.mjs, PDF.js fornisce coordinate, glifi e operazioni di disegno. Il browser confronta il rendering con e senza testo prima di creare uno sfondo separato." aria-pressed="false" data-node-kind="backend" data-node-sublabel="office-page.mjs" data-node-context="Componente">
-          <title>Testo e grafica · office-page.mjs · PDF.js fornisce coordinate, glifi e operazioni di disegno. Il browser confronta il rendering con e senza testo prima di creare uno sfondo separato.</title>
           <rect x="260" y="520" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="260" y="520" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(266 526) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="350" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Testo e grafica</text>
-          <text data-detail="context" x="350" y="566" class="t-muted" font-size="10" text-anchor="middle">office-page.mjs</text>
+          <text data-detail-anchor x="350" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Word e PowerPoint</text>
+          <text data-detail="context" x="350" y="566" class="t-muted" font-size="10" text-anchor="middle">DOCX · PPTX</text>
         </g>
 
-        <g id="node-office" data-node-id="office" data-node-label="Conversioni Office" tabindex="0" role="button" aria-label="Evidenzia Conversioni Office, office-export.mjs, Il coordinatore legge l’intervallo di pagine richiesto e carica il generatore del formato scelto. Testo continuo e fogli Excel possono includere testo nascosto nel PDF." aria-pressed="false" data-node-kind="backend" data-node-sublabel="office-export.mjs" data-node-context="Componente">
-          <title>Conversioni Office · office-export.mjs · Il coordinatore legge l’intervallo di pagine richiesto e carica il generatore del formato scelto. Testo continuo e fogli Excel possono includere testo nascosto nel PDF.</title>
+        <g id="node-page" data-node-id="page" data-node-label="Testo e grafica" tabindex="0" role="button" aria-label="Evidenzia Testo e grafica, office-page.mjs, PDF.js fornisce coordinate, glifi e operazioni di disegno. Il browser confronta il rendering con e senza testo prima di creare uno sfondo separato." aria-pressed="false" data-node-kind="backend" data-node-sublabel="office-page.mjs" data-node-context="Componente">
+          <title>Testo e grafica · office-page.mjs · PDF.js fornisce coordinate, glifi e operazioni di disegno. Il browser confronta il rendering con e senza testo prima di creare uno sfondo separato.</title>
           <rect x="490" y="520" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="490" y="520" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(496 526) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="580" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Conversioni Office</text>
-          <text data-detail="context" x="580" y="566" class="t-muted" font-size="10" text-anchor="middle">office-export.mjs</text>
+          <text data-detail-anchor x="580" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Testo e grafica</text>
+          <text data-detail="context" x="580" y="566" class="t-muted" font-size="10" text-anchor="middle">office-page.mjs</text>
         </g>
 
-        <g id="node-tables" data-node-id="tables" data-node-label="Righe e colonne" tabindex="0" role="button" aria-label="Evidenzia Righe e colonne, office-tables.mjs, Word e Excel usano gli allineamenti ripetuti e le distanze fra le colonne per riconoscere tabelle. Le celle vuote conservano la posizione dei dati successivi." aria-pressed="false" data-node-kind="backend" data-node-sublabel="office-tables.mjs" data-node-context="Componente">
-          <title>Righe e colonne · office-tables.mjs · Word e Excel usano gli allineamenti ripetuti e le distanze fra le colonne per riconoscere tabelle. Le celle vuote conservano la posizione dei dati successivi.</title>
+        <g id="node-office" data-node-id="office" data-node-label="Conversioni Office" tabindex="0" role="button" aria-label="Evidenzia Conversioni Office, office-export.mjs, Il coordinatore legge l’intervallo di pagine richiesto e carica il generatore del formato scelto. Testo continuo e fogli Excel possono includere testo nascosto nel PDF." aria-pressed="false" data-node-kind="backend" data-node-sublabel="office-export.mjs" data-node-context="Componente">
+          <title>Conversioni Office · office-export.mjs · Il coordinatore legge l’intervallo di pagine richiesto e carica il generatore del formato scelto. Testo continuo e fogli Excel possono includere testo nascosto nel PDF.</title>
           <rect x="720" y="520" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="720" y="520" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(726 526) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="810" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Righe e colonne</text>
-          <text data-detail="context" x="810" y="566" class="t-muted" font-size="10" text-anchor="middle">office-tables.mjs</text>
+          <text data-detail-anchor x="810" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Conversioni Office</text>
+          <text data-detail="context" x="810" y="566" class="t-muted" font-size="10" text-anchor="middle">office-export.mjs</text>
         </g>
 
-        <g id="node-excel" data-node-id="excel" data-node-label="Fogli Excel" tabindex="0" role="button" aria-label="Evidenzia Fogli Excel, office-xlsx.mjs, Un foglio per tabella o per pagina con testo. Il file conserva i codici con zeri iniziali, usa numeri e date riconosciuti e tratta le formule presenti nel PDF come testo." aria-pressed="false" data-node-kind="backend" data-node-sublabel="office-xlsx.mjs" data-node-context="Componente">
-          <title>Fogli Excel · office-xlsx.mjs · Un foglio per tabella o per pagina con testo. Il file conserva i codici con zeri iniziali, usa numeri e date riconosciuti e tratta le formule presenti nel PDF come testo.</title>
+        <g id="node-tables" data-node-id="tables" data-node-label="Righe e colonne" tabindex="0" role="button" aria-label="Evidenzia Righe e colonne, office-tables.mjs, Word e Excel usano gli allineamenti ripetuti e le distanze fra le colonne per riconoscere tabelle. Le celle vuote conservano la posizione dei dati successivi." aria-pressed="false" data-node-kind="backend" data-node-sublabel="office-tables.mjs" data-node-context="Componente">
+          <title>Righe e colonne · office-tables.mjs · Word e Excel usano gli allineamenti ripetuti e le distanze fra le colonne per riconoscere tabelle. Le celle vuote conservano la posizione dei dati successivi.</title>
           <rect x="950" y="520" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="950" y="520" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(956 526) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="1040" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Fogli Excel</text>
-          <text data-detail="context" x="1040" y="566" class="t-muted" font-size="10" text-anchor="middle">office-xlsx.mjs</text>
+          <text data-detail-anchor x="1040" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Righe e colonne</text>
+          <text data-detail="context" x="1040" y="566" class="t-muted" font-size="10" text-anchor="middle">office-tables.mjs</text>
+        </g>
+
+        <g id="node-excel" data-node-id="excel" data-node-label="Fogli Excel" tabindex="0" role="button" aria-label="Evidenzia Fogli Excel, office-xlsx.mjs, Un foglio per tabella o per pagina con testo. Il file conserva i codici con zeri iniziali, usa numeri e date riconosciuti e tratta le formule presenti nel PDF come testo." aria-pressed="false" data-node-kind="backend" data-node-sublabel="office-xlsx.mjs" data-node-context="Componente">
+          <title>Fogli Excel · office-xlsx.mjs · Un foglio per tabella o per pagina con testo. Il file conserva i codici con zeri iniziali, usa numeri e date riconosciuti e tratta le formule presenti nel PDF come testo.</title>
+          <rect x="1180" y="520" width="180" height="64" rx="6" class="c-mask"/>
+          <rect x="1180" y="520" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1186 526) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-detail-anchor x="1270" y="550" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Fogli Excel</text>
+          <text data-detail="context" x="1270" y="566" class="t-muted" font-size="10" text-anchor="middle">office-xlsx.mjs</text>
         </g>
 
         <!-- Legend -->
@@ -4428,12 +4484,12 @@
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>Da PDF a Office</h3>
+          <h3>Versioni e confronto</h3>
         </div>
         <ul>
-          <li>&bull; Testo e grafica su livelli separati quando possibile</li>
-          <li>&bull; Excel ricostruisce le colonne e conserva le celle vuote</li>
-          <li>&bull; Controlla i valori, i font e il testo eventualmente nascosto</li>
+          <li>&bull; Fino a 50 modifiche oltre allo stato iniziale</li>
+          <li>&bull; Confronto per posizione nel documento</li>
+          <li>&bull; Il report HTML può includere testo nascosto</li>
         </ul>
       </div>
 

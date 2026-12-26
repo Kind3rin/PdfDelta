@@ -8,6 +8,16 @@
 
 ## Provalo in un minuto
 
+**[Cosa è cambiato nel preventivo?](https://pdfdelta.vercel.app/?demo=confronto)** Trascina il cursore sulle due copie. Tocca **Testo** per scoprire perché il totale passa da 4.990 a 5.120 €. Chiudi il confronto e apri **Cronologia** per scaricare la prima versione o ripristinarla.
+
+<p>
+  <img src="docs/comparison-slider.png" width="30%" alt="Il cursore sul preventivo di esempio">
+  <img src="docs/comparison-text.png" width="30%" alt="Ore di stampa, importi e consegna prima e dopo">
+  <img src="docs/history.png" width="30%" alt="Anteprima del documento originale in Cronologia">
+</p>
+
+Con due documenti tuoi scegli **Confronta PDF**. Puoi aprirli insieme o aggiungere il secondo in seguito. Il [confronto](docs/COMPARISON.md) segue la posizione delle pagine. I report HTML si possono stampare e consultare offline.
+
 Apri un esempio senza caricare file. Scegli [organizzazione pagine](https://pdfdelta.vercel.app/?demo=proposta), [firma](https://pdfdelta.vercel.app/?demo=firma), [riconoscimento del testo](https://pdfdelta.vercel.app/?demo=ocr), [oscuramento](https://pdfdelta.vercel.app/?demo=oscuramento) o [automazioni su tre PDF](https://pdfdelta.vercel.app/?demo=automazioni).
 
 ### Dalla home al PDF firmato
@@ -61,6 +71,7 @@ Su due PDF sintetici leggeri da 48 pagine, la mediana per vedere le prime due mi
 | [Esportazione Office](docs/OFFICE.md) | Confronto visivo e prove in Word, Excel e PowerPoint sul PC |
 | [Qualità OCR](docs/OCR-QUALITY.md) | 60 prove abbinate su una lettera sintetica con diversi angoli e livelli di compressione |
 | [Architettura](docs/CODEBASE-MAP.md) | Moduli, responsabilità e percorso dei documenti |
+| [Memoria e cronologia](docs/HISTORY-BENCHMARK.md) | Uso di risorse su 120 pagine, rimozione delle versioni e chiusura |
 | [Design](docs/DESIGN.md) | Identità visiva e interazioni |
 | [Verifica degli output](docs/OUTPUT-VERIFICATION.md) | Un caso sintetico per ciascuno dei 79 strumenti |
 | [Verifica browser](docs/BROWSER-VERIFICATION.md) | Percorsi coperti e limiti delle prove |
@@ -82,7 +93,9 @@ Per le verifiche di integrazione serve Chrome o Chromium. Imposta `CHROME_PATH` 
 npm run verify
 npm run test:browsers:install
 npm run test:browsers
+npm run test:accessibility
 npm run benchmark
+npm run benchmark:history
 npm run benchmark:free
 npm run benchmark:ocr
 npm run test:upgrade

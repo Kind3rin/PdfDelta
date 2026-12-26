@@ -18,9 +18,11 @@ Il marchio a triangolo richiama la piega della carta dell'illustrazione. Il ross
 
 ## Interazioni da conservare
 
-- La ricerca si apre con `/`. Si può favorire uno strumento anche come ospite.
+- La ricerca si apre con `/`. Freccia giù raggiunge il primo risultato ed Esc azzera la ricerca. Si può aggiungere uno strumento ai preferiti anche come ospite.
 - Sulla griglia, Maiusc estende la selezione. I pulsanti di spostamento offrono un'alternativa al trascinamento. Scaricare la selezione mantiene la sessione.
 - L'anteprima ha zoom e navigazione con le frecce. Alla chiusura il focus torna al comando di apertura.
+- La [cronologia](COMPARISON.md) permette di esplorare i passaggi senza modificare il documento attivo. **In uso** distingue il passaggio corrente dalla selezione. Il confronto testuale indica **Prima** e **Dopo** anche senza colore.
+- Dopo il primo tocco su una miniatura compaiono le azioni disponibili. Su telefono il riepilogo di un singolo file segue le pagine, così il documento si vede prima.
 - Nell'editor, testo e firme si possono spostare. La cronologia delle aggiunte è separata dalla cronologia delle pagine. Le scorciatoie di annullamento rispettano i campi di testo.
 - Su schermi stretti le azioni si dispongono su più righe. Verificare anche la pagina a zoom elevato, il tema scuro, gli errori di importazione e i nomi lunghi.
 

@@ -1,5 +1,27 @@
 # PdfDelta — piano di prodotto
 
+## 2.3.0 · Ritrovare una modifica e verificarne l'effetto
+
+La [demo del preventivo](https://pdfdelta.vercel.app/?demo=confronto) mostra
+due ore di stampa in più, il nuovo totale e lo slittamento della consegna.
+La [cronologia](docs/COMPARISON.md) conserva fino a 51 versioni nella scheda.
+Il [test dei report](tests/browser/comparison-files.spec.mjs) cambia una sola
+cifra, controlla il contenuto dei due HTML e distingue una pagina senza testo
+da una mancante. Il [benchmark](docs/HISTORY-BENCHMARK.md) misura quante
+risorse restano dopo aver rimosso le versioni e svuotato la sessione.
+In cinque cicli con 120 pagine, il censimento di fine sessione ha rilevato
+zero PDF, file e worker PDF.js. Fra la prima e la decima chiusura di una
+serie separata, la memoria privata del processo di rendering è cresciuta
+di 99,82 MiB. Anche il controllo con sola apertura da disco è cresciuto
+di 48,68 MiB. Restano da verificare la causa e il comportamento su sessioni
+più lunghe.
+
+Il controllo automatico a tre larghezze copre 33 viste. Servono ancora prove
+con lettori di schermo, dispositivi fisici e persone che non conoscono
+il prodotto. Il confronto segue la posizione delle pagine, quindi un inserimento
+può spostare tutte le corrispondenze successive. La verifica di documenti
+complessi, OCR e conversione da Office a PDF resta aperta.
+
 ## 2.2.2 · Stili del testo nelle esportazioni
 
 La prova PowerPoint su WebKit mobile in CI ha rilevato una scritta in
@@ -158,9 +180,9 @@ non certificano ogni opzione, documento complesso o proprietà semantica dei rep
 
 - [x] Workspace centrato sul documento: miniature, selezione e riordino pagine.
 - [x] Azioni principali evidenti; impostazioni avanzate solo quando necessarie.
-- [ ] Anteprima risultato, confronto prima/dopo, undo/redo e azioni concatenate.
-  Disponibili anteprima pagine, confronto rotazione, cronologia, editor integrato e risultati applicati automaticamente.
-  Confronto completo e annullamento delle trasformazioni degli strumenti restano da ampliare.
+- [x] Anteprima risultato, confronto prima/dopo, undo/redo e azioni concatenate.
+  I risultati PDF applicati si possono ripristinare, confrontare ed esportare.
+  I download diretti di altri formati restano fuori dalla cronologia.
 - [ ] Avanzamento reale, annullamento e messaggi di recupero utilizzabili.
   Disponibili in import/export workspace; da estendere agli strumenti storici.
 - [ ] Tastiera, focus, contrasto, touch e layout mobile verificati.

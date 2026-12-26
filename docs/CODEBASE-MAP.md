@@ -1,4 +1,4 @@
-# PdfDelta 2.2 · Mappa del codice
+# PdfDelta 2.3 · Mappa del codice
 
 [Diagramma interattivo](diagrams/pdfdelta.html) · [Sorgente Archify](diagrams/pdfdelta.architecture.json) · [Case study e benchmark](CASE-STUDY.md) · [Design](DESIGN.md) · [Dipendenze e Graphify](GRAPH_REPORT.md)
 
@@ -14,11 +14,16 @@ per lasciare disponibili gli strumenti anche senza connessione al servizio.
 | [home.mjs](../home.mjs) | Ricerca, categorie, preferiti, scelta dello strumento e ripresa del lavoro |
 | [tool-catalog.mjs](../tool-catalog.mjs) | Formati accettati, numero di file, opzioni e disponibilità di ogni operazione |
 | [icons.mjs](../icons.mjs) | Icone SVG condivise da home, catalogo, comandi, lettore e account |
-| [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF e preventivo con testo, grafica e tabella per le prove Office |
+| [demo.mjs](../demo.mjs) | Proposta, lotto di tre PDF e due versioni di un preventivo per conversioni Office e confronto |
 | [workspace-flow.mjs](../workspace-flow.mjs) | Coordina lo strumento scelto, gli input, l'editor, la cronologia e il risultato tramite `workspaceBridge` |
 | [workspace.mjs](../workspace.mjs) | Sorgenti e lettori in memoria, selezione, miniature, nome del download ed esportazione completa o parziale |
 | [workspace-model.mjs](../workspace-model.mjs) | Ordine, rotazioni, duplicazione e cronologia dei descrittori di pagina |
-| [workspace-reader.mjs](../workspace-reader.mjs) | Lettore con ricerca nel testo, zoom, navigazione da tastiera e confronto prima/dopo |
+| [workspace-reader.mjs](../workspace-reader.mjs) | Lettore con ricerca, zoom, tastiera e accesso alla vista di confronto |
+| [workspace-history.mjs](../workspace-history.mjs) | Selezione, anteprima, confronto, ripristino e download di una versione |
+| [workspace-comparison.mjs](../workspace-comparison.mjs) | Cursore, pagine affiancate, differenze nei pixel e confronto del testo |
+| [comparison-pixels.mjs](../comparison-pixels.mjs) | Differenze di colore e trasparenza tra due pagine renderizzate |
+| [comparison-text.mjs](../comparison-text.mjs) | Confronto delle righe estratte e delle parole cambiate |
+| [comparison-report.mjs](../comparison-report.mjs) | Report HTML locale delle pagine diverse e di quelle da verificare |
 | [app.js](../app.js) | Stato dei file e degli strumenti, opzioni, gestori delle operazioni, editor ed emissione dei risultati |
 | [office-export.mjs](../office-export.mjs) | Analisi delle pagine selezionate e scelta del generatore Word, Excel o PowerPoint |
 | [ocr.mjs](../ocr.mjs) | Scelta di lingua e pagine, revisione delle parole, copia del testo e generazione di un PDF ricercabile |
@@ -61,12 +66,50 @@ dedicati a qpdf e OCR hanno un ciclo di vita separato.
   per lato, contando gli arrotondamenti. Anche il JPG lungo verifica l'area
   cumulativa prima della composizione. Il lettore annulla il disegno superato
   e rilascia il canvas alla chiusura.
-- La prima importazione è lo stato iniziale. La cronologia conserva fino
-  a 50 modifiche. I lettori delle sorgenti uscite dalla cronologia vengono
-  rilasciati. `pdfdelta-history` riallinea l'elenco file senza riaprire i PDF.
-- Il confronto mostra la rotazione originaria o la pagina nella stessa posizione
-  prima dell'ultima trasformazione, quando il numero di pagine coincide e la
-  sorgente precedente è ancora disponibile. È un confronto visivo per indice.
+- `PageHistory` registra da quale posizione le pagine differiscono e conserva
+  fino a 51 stati nella scheda. Ritornare a uno stato precedente mantiene
+  le versioni successive finché non viene registrata un’altra modifica.
+  `pdfdelta-history` riallinea l’elenco file senza riaprire i PDF.
+- La cronologia consente di consultare e scaricare una versione senza
+  ripristinarla. Dopo la conferma di rimozione, `discardOthers()` conserva
+  solo lo stato attivo. I lettori delle sorgenti uscite dalla cronologia
+  vengono rilasciati. I file sul dispositivo rimangono intatti.
+
+### Confronto fra versioni o file
+
+`?demo=confronto` genera due preventivi, li registra nella cronologia
+e apre **Prima / dopo**. Questo comando confronta lo stato precedente
+con quello corrente a partire dalla prima pagina selezionata o dalla
+prima posizione cambiata. Dalla cronologia si può scegliere un altro
+stato da confrontare con quello attivo. Per due PDF aperti, `compareFiles()`
+raggruppa le pagine correnti per sorgente, mantenendo le modifiche.
+
+Le pagine sono abbinate per posizione. Il cursore e le due anteprime
+affiancate consentono un controllo visivo. Le pagine presenti in un
+solo documento sono segnalate a parte. Due moduli servono sia la vista
+interattiva sia il report.
+
+- `comparePixels()` confronta strisce dell’immagine alla stessa scala.
+  L’anteprima campiona circa 2 milioni di pixel al massimo, con lato
+  fino a 2.048 pixel. Un cambio di trasparenza o una variazione di almeno
+  12 unità su un canale RGB colora il pixel di rosso. Il report permette
+  di scegliere la sensibilità. Piccole differenze di resa possono incidere
+  sul conteggio.
+- `compareText()` confronta le righe in ordine di estrazione PDF.js e usa
+  una sottosequenza comune massima per allinearle. I limiti per pagina
+  sono 40.000 caratteri, 16.000 frammenti e 800 righe. La finestra mostra
+  le prime 100 variazioni. Testo assente o estrazione incompleta richiedono
+  una verifica visiva. Il livello di testo può includere dati nascosti.
+
+Per due file, **Scarica report HTML** carica `comparison-report.mjs` su
+richiesta e valuta una pagina alla volta. Il report elenca le pagine diverse
+o da controllare e può contenere nomi e testo riservati. Le sezioni hanno
+un limite complessivo di 12 milioni di unità UTF-16. Il confronto non
+verifica metadati, allegati o firme.
+
+[Test della cronologia](../tests/browser/history.spec.mjs) ·
+[Viste di confronto](../tests/browser/comparison.spec.mjs) ·
+[Due file e report](../tests/browser/comparison-files.spec.mjs).
 
 ### Ricerca nel PDF
 
@@ -302,14 +345,14 @@ interna al sito, anche se il browser ha già aperto lo stesso link con parametri
 Se la rete manca o l’hosting risponde con un errore 5xx, recupera la pagina
 senza parametri dalla cache dell’app. L’indirizzo originale resta nella barra.
 
-Il modulo di avvio verifica le tre librerie globali e le regole dei sei fogli
+Il modulo di avvio verifica le tre librerie globali e le regole dei sette fogli
 di stile locali. Una risorsa ancora in arrivo al momento del controllo può
 completarsi fino a 900 ms dopo l’evento `load`. Se le dipendenze sono pronte
 si parte subito. Il [test di avvio](../tests/browser/startup.spec.mjs)
 ritarda la disponibilità delle risorse e simula anche un CSS irraggiungibile.
 
-Il service worker installa 260 URL, inclusi i sei moduli Office, l’interfaccia OCR
-e gli stili per ricerca, OCR, oscuramento e automazioni. Il worker Tesseract,
+Il service worker installa 266 URL, compresi i sei moduli Office, l’interfaccia
+OCR e i cinque moduli per cronologia e confronto. Il worker Tesseract,
 il motore JS e WASM e le due lingue sono cinque risorse aggiuntive scaricate
 su richiesta dalla stessa origine. Per il riconoscimento offline servono
 ancora in cache il motore e le lingue già usate nella versione attiva.
@@ -331,6 +374,11 @@ sul sito pubblicato restano distinti dai test locali.
   editor, strumenti multifile, compressione e anteprime. Le viewport mobili
   simulano le dimensioni dello schermo. Restano da verificare i dispositivi
   reali, i documenti complessi e l'usabilità con persone non tecniche.
+- [Audit axe-core](../scripts/check-accessibility.mjs) con `npm run test:accessibility`
+  in Chromium a 1.440, 390 e 320 pixel. Distingue violazioni automatiche e
+  verifiche manuali. [I test da tastiera](../tests/browser/accessibility.spec.mjs)
+  controllano ricerca, preferiti, scelta degli strumenti e focus nell’editor.
+  Restano da verificare le interazioni con lettori di schermo reali.
 - [Benchmark riproducibile](../scripts/benchmark-workspace.mjs) con controllo
   del testo e delle rotazioni dopo il download.
 
@@ -364,7 +412,7 @@ Ripetere il conteggio degli import dopo ogni modifica al perimetro di
 ## Archify
 
 Il [diagramma interattivo](diagrams/pdfdelta.html) mostra i percorsi
-logici della 2.2 con **30 componenti, 31 collegamenti, 5 viste guidate
+logici della 2.3 con **34 componenti, 36 collegamenti, 5 viste guidate
 e 3 schede**. Il [JSON](diagrams/pdfdelta.architecture.json) contiene
 etichette, spiegazioni, coordinate e percorsi. Per verificare sorgente
 e diagramma dalla radice del progetto usare la CLI di Archify.

@@ -1,5 +1,12 @@
 # Cronologia delle versioni
 
+## 2.3.0 · 26 dicembre 2026
+
+- **Cronologia** con anteprima, download e ripristino di un passaggio. Fino a 51 versioni nella scheda. Prima di rimuovere le altre viene richiesta una conferma.
+- **[Confronto interattivo](https://pdfdelta.vercel.app/?demo=confronto)** tra due PDF o tra versioni della stessa sessione. Cursore, affiancamento, pixel evidenziati e differenze nel testo, anche con numeri di pagine diversi.
+- Report HTML utilizzabili offline. Una singola cifra può occupare meno dello 0,2% del foglio. Il report visivo ora indica anche questi piccoli cambiamenti. Quello testuale segnala le pagine senza testo estraibile.
+- Su telefono i comandi di modifica appaiono dopo la selezione. Migliorata la navigazione da tastiera fra catalogo, preferiti, editor e finestre di confronto. Controlli automatici di accessibilità inclusi nella CI.
+
 ## 2.2.2 · 26 dicembre 2026
 
 - Corretto il caso in cui l’esportazione Office perdeva grassetto e corsivo quando il browser completava il caricamento dei caratteri dopo l’estrazione del testo.

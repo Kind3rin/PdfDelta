@@ -1,12 +1,12 @@
-# PdfDelta 2.2 · Dipendenze del browser
+# PdfDelta 2.3 · Dipendenze del browser
 
 [Flussi e responsabilità](CODEBASE-MAP.md) · [Diagramma interattivo](diagrams/pdfdelta.html)
 
 ## Moduli dell’app
 
-Verifica locale del 26 dicembre 2026 sui sorgenti della 2.2.
-Dai **34 moduli applicativi** elencati in [sw.js](../sw.js) risultano **57
-collegamenti interni**. Sono 41 import statici, 15 import dinamici e il worker
+Verifica locale del 26 dicembre 2026 sui sorgenti della 2.3.
+Dai **39 moduli applicativi** elencati in [sw.js](../sw.js) risultano **69
+collegamenti interni**. Sono 52 import statici, 16 import dinamici e il worker
 qpdf. Tutti i moduli sono raggiungibili da [bootstrap.mjs](../bootstrap.mjs)
 senza cicli. La raggiungibilità comprende percorsi opzionali come l’account
 e gli strumenti interattivi.
@@ -14,14 +14,17 @@ e gli strumenti interattivi.
 | File sorgente | Import statici | Import dinamici o worker |
 | --- | --- | --- |
 | `bootstrap` | — | `app.js`, `workspace`, `workspace-flow`, `account` |
-| `app.js` | `icons`, `tool-catalog`, `editor-renderer`, `editor-geometry`, `editor-history`, `pdf-compress`, `tool-progress` | `office-export` |
+| `app.js` | `icons`, `tool-catalog`, `editor-renderer`, `editor-geometry`, `editor-history`, `pdf-compress`, `tool-progress` | `office-export`, `comparison-report` |
 | `office-export` | `pdf-engine`, `office-page` | `office-docx`, `office-xlsx`, `office-pptx` |
 | `office-page` | `pdf-engine` | — |
 | `office-docx` | `tool-progress`, `office-tables` | — |
 | `office-xlsx` | `office-tables`, `tool-progress` | — |
 | `office-pptx` | `tool-progress` | — |
-| `workspace` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo` | `ocr-document` per la scansione di prova |
-| `workspace-reader` | `pdf-engine`, `icons` | — |
+| `workspace` | `workspace-model`, `pdf-engine`, `workspace-reader`, `demo`, `workspace-history` | `ocr-document` per la scansione di prova |
+| `workspace-reader` | `pdf-engine`, `icons`, `workspace-comparison` | — |
+| `workspace-history` | `pdf-engine`, `icons` | — |
+| `workspace-comparison` | `comparison-pixels`, `pdf-engine`, `icons`, `comparison-text` | — |
+| `comparison-report` | `pdf-engine`, `comparison-pixels`, `comparison-text` | — |
 | `workspace-flow` | `home`, `icons`, `tool-catalog` | `workflow`, `redaction`, `ocr` |
 | `home` | `tool-catalog`, `icons` | — |
 | `pdf-engine` | — | `pdf-unlock` |
@@ -41,7 +44,7 @@ percorre il grafo a partire da `bootstrap.mjs`.
 
 Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
 
-- **Esempi locali.** `workspace-flow.mjs` riconosce i valori `proposta`,
+- **Esempi locali.** `workspace-flow.mjs` riconosce i valori `proposta`, `confronto`,
   `firma`, `oscuramento`, `ocr`, `automazioni`, `word`, `excel` e `powerpoint`
   del parametro `?demo`.
   Il link `?demo=automazioni` attiva lo stesso pulsante **Prova con 3 PDF
@@ -50,6 +53,12 @@ Alcuni collegamenti passano per eventi, parametri o funzioni condivise.
   [demo.mjs](../demo.mjs) genera i tre PDF sul dispositivo. L’utente
   decide quando avviare l’elaborazione. Per le tre conversioni Office,
   `createOfficeDemo()` prepara lo stesso preventivo con testo, grafica e tabella.
+- **Versioni e confronto.** Con `?demo=confronto` il workspace apre due
+  versioni del preventivo. La finestra di cronologia riceve `compare`
+  tramite callback. Per le differenze a video e i report HTML dei due PDF
+  si usano gli stessi moduli [pixel](../comparison-pixels.mjs) e
+  [testo](../comparison-text.mjs). Solo il download richiede
+  [comparison-report.mjs](../comparison-report.mjs).
 - **Ricerca e scansioni.** Se il lettore non trova testo, il pulsante OCR
   chiude l’anteprima e attiva `#quickOcr`. Il coordinatore risponde a
   `pdfdelta-interactive`. Non serve un import diretto dal lettore a `ocr.mjs`.
@@ -76,9 +85,9 @@ e verificato l’esistenza dei percorsi nel progetto.
 | --- | ---: | --- |
 | `PAGES` | 3 | Radice, `index.html` e `privacy.html` |
 | `STATIC` | 3 | Manifesto e due icone di installazione |
-| `BUNDLE` | 254 | 203 risorse PDF.js e 51 voci esplicite, inclusi i 34 moduli, sei CSS, qpdf e il client account |
-| `ASSETS` | **260** | URL distinti richiesti in fase di installazione |
-| `ASSET_URLS` | **265** | I precedenti più cinque risorse OCR recuperabili su richiesta |
+| `BUNDLE` | 260 | 203 risorse PDF.js e 57 voci esplicite, inclusi i 39 moduli, sette CSS, qpdf e il client account |
+| `ASSETS` | **266** | URL distinti richiesti in fase di installazione |
+| `ASSET_URLS` | **271** | I precedenti più cinque risorse OCR recuperabili su richiesta |
 
 Il worker OCR, il codice JavaScript e WASM del motore e i due modelli
 linguistici sono in [vendor/ocr](../vendor/ocr/README.md).
@@ -92,21 +101,21 @@ le richieste di una specifica sessione.
 ## Graphify
 
 Estrazione locale con `graphifyy==0.9.18` in modalità `--code-only` e
-raggruppamento `--no-label`. Il corpus include i 34 moduli della tabella,
+raggruppamento `--no-label`. Il corpus include i 39 moduli della tabella,
 comprese le destinazioni, e `sw.js`. Restano esclusi librerie distribuite,
 test, script di build, CSS, pagine HTML e documentazione.
 
 | Misura | Valore |
 | --- | ---: |
-| File di codice | 35 |
-| Nodi | 448 |
-| Relazioni | 1.317 |
-| Relazioni estratte | 1.148 |
-| Relazioni inferite | 169 |
-| Comunità nell’ultima esecuzione | 20 |
+| File di codice | 40 |
+| Nodi | 480 |
+| Relazioni | 1.393 |
+| Relazioni estratte | 1.226 |
+| Relazioni inferite | 167 |
+| Comunità nell’ultima esecuzione | 21 |
 
-I simboli con più collegamenti sono `downloadBlob()` (73), `getPdfFiles()`
-(69), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).
+I simboli con più collegamenti sono `downloadBlob()` (72), `getPdfFiles()`
+(68), `sanitizeFileName()` (57), `savePdfBytes()` (56) e `zipOutputs()` (52).
 Per valutare una modifica ai download conviene verificare sia i gestori
 storici di `app.js` sia i salvataggi diretti in `workflow.mjs` e `ocr.mjs`.
 
