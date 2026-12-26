@@ -86,15 +86,101 @@ test('Word, Excel and PowerPoint can all be reviewed, downloaded separately and 
   for (const item of Object.values(zip.files)) pages.push(...await extract(page, await item.async('uint8array')));
   expect(pages).toHaveLength(4);
   expect(pages[0]).toContain('Preventivo');
+  expect(pages[0]).toMatch(/Pagina\s*1\s*di\s*1/);
   expect(pages[1]).toContain('4.990,00');
+  expect(pages[1]).not.toContain('Nota interna');
   expect(pages[2]).toContain('Festival Forma');
   expect(pages[3]).toContain('Il programma');
+  expect(pages[3]).toContain('Ore per settimana');
+  expect(await extract(page, await download(page, '#officeJoin', 'Documenti-uniti.pdf'))).toEqual(pages);
   await page.locator('#officeOpen').click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('#wsMerge li')).toHaveCount(3);
   const merged = await download(page, '#wsExport', 'Documenti-uniti.pdf');
   expect(await extract(page, merged)).toEqual(pages);
   expect(errors).toEqual([]);
+});
+
+test('print area, order and excluded pages agree across separate files, ZIP, merge and editor', async ({ page }) => {
+  await visit(page, 'office');
+  await expect(page.locator('#officeSummary')).toContainText('4 pagine', { timeout: 30000 });
+  const rows = page.locator('#officeList button');
+  await rows.nth(1).click();
+  const area = page.locator('#officeArea');
+  await expect(area).toHaveValue('print');
+  await area.selectOption('all');
+  await expect(page.locator('#officeAreaHint')).toContainText('fuori');
+  const full = await extract(page, await download(page, '#officeSingle', 'Calcolo-Forma.pdf'));
+  expect(full[0]).toContain('Nota interna');
+  await area.selectOption('print');
+  await expect(page.locator('#officeSheet canvas')).toBeVisible();
+  await rows.last().click();
+  await expect(page.locator('#officeNumber')).toHaveText('1 / 2');
+  await page.locator('#officeInclude').uncheck();
+  await expect(page.locator('#officeSummary')).toContainText('3 pagine');
+  await page.locator('#officeNext').click();
+  await expect(page.locator('#officeInclude')).toBeChecked();
+  await page.locator('#officeInclude').click();
+  await expect(page.locator('#officeReport')).toContainText('almeno una pagina');
+  await page.locator('#officeRestore').click();
+  await expect(page.locator('#officeSummary')).toContainText('4 pagine');
+  await page.locator('#officePrevious').click();
+  await expect(page.locator('#officeNumber')).toHaveText('1 / 2');
+  await page.locator('#officeInclude').uncheck();
+  await page.locator('#officeEarlier').click();
+  await page.locator('#officeEarlier').click();
+  await expect(page.locator('#officeEarlier')).toBeDisabled();
+  await expect(rows.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows.first()).toContainText('1 di 2');
+  const slides = await extract(page, await download(page, '#officeSingle', 'Presentazione-Forma.pdf'));
+  expect(slides).toHaveLength(1);
+  expect(slides[0]).toContain('Ore per settimana');
+  expect(slides[0]).not.toContain('Festival Forma');
+  await rows.last().click();
+  await expect(area).toHaveValue('print');
+  await rows.first().click();
+  await expect(page.locator('#officeInclude')).not.toBeChecked();
+  const zip = await JSZip.loadAsync(await download(page, '#officeSave', 'Documenti-Office.zip'), { checkCRC32: true });
+  expect(Object.keys(zip.files)).toEqual(['Presentazione-Forma.pdf', 'Proposta-Forma.pdf', 'Calcolo-Forma.pdf']);
+  const pages = [];
+  for (const item of Object.values(zip.files)) pages.push(...await extract(page, await item.async('uint8array')));
+  expect(pages).toHaveLength(3);
+  expect(pages[0]).toBe(slides[0]);
+  expect(pages[1]).toContain('Preventivo');
+  expect(pages[2]).toContain('4.990,00');
+  expect(pages[2]).not.toContain('Nota interna');
+  expect(await extract(page, await download(page, '#officeJoin', 'Documenti-uniti.pdf'))).toEqual(pages);
+  await page.locator('#officeOpen').click();
+  await expect(page.locator('#wsMerge li')).toHaveCount(3);
+  expect(await extract(page, await download(page, '#wsExport', 'Documenti-uniti.pdf'))).toEqual(pages);
+});
+
+test('unreadable print area cannot leak the previous full Excel PDF after changing back', async ({ page }) => {
+  await visit(page);
+  const xml = await page.evaluate(async () => {
+    const { officeExample } = await import(new URL('./office-examples.mjs', document.getElementById('entry').src).href);
+    const file = await officeExample('xlsx', new AbortController().signal);
+    const archive = await window.JSZip.loadAsync(file);
+    const path = 'xl/workbook.xml';
+    const contents = await archive.file(path).async('string');
+    archive.file(path, contents.replace('$A$1:$D$7', '#REF!'));
+    return [...await archive.generateAsync({ type: 'uint8array' })];
+  });
+  await page.locator('#wsFiles').setInputFiles([
+    await paragraphs('valido.docx'),
+    { name: 'dati.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(xml) },
+  ]);
+  const problem = page.locator('#officeProblem');
+  await expect(problem).toContainText('area di stampa');
+  await page.locator('#officeArea').selectOption('all');
+  await expect(page.locator('#officeSummary')).toContainText('2 di 2');
+  await page.locator('#officeArea').selectOption('print');
+  await expect(problem).toContainText('area di stampa');
+  await expect(page.locator('#officeSummary')).toContainText('1 di 2');
+  await expect(page.locator('#officeSheet canvas')).toHaveCount(0);
+  await expect(page.locator('#officeJoin')).toBeHidden();
+  await expect(page.locator('#officeSingle')).toBeHidden();
+  expect(await extract(page, await download(page, '#officeSave', 'valido.pdf'))).toEqual(['Prova']);
 });
 
 test('direct Office import appends to rotated PDF, failed files are isolated and undo restores the original', async ({ page }) => {

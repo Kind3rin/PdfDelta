@@ -79,9 +79,15 @@ async function checkViewport(browser, width, height) {
   await page.locator('#officeList button').nth(1).click();
   await page.locator('#officeSheet canvas').waitFor();
   await inspect(page, 'Impostazioni Excel');
+  await page.locator('#officeArea').selectOption('all');
+  await page.locator('#officeSave').waitFor();
+  await page.locator('#officeSheet canvas').waitFor();
+  await inspect(page, 'Celle fuori stampa');
   await page.locator('#officeList button').nth(2).click();
   await page.locator('#officeSheet canvas').waitFor();
   await inspect(page, 'Diapositive PowerPoint');
+  await page.locator('#officeInclude').uncheck();
+  await inspect(page, 'Pagina esclusa');
   await load('/');
   await page.locator('[data-home-tool="scan-to-pdf"]').click();
   await page.locator('#scanPick').waitFor();

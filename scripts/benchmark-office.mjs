@@ -33,7 +33,7 @@ async function fixtures(page) {
     const xml = await archive.file(path).async('string');
     assert.ok(xml.includes(title));
     const label = 'Forma ' + String(i + 1).padStart(2, '0');
-    archive.file(path, xml.replace(title, label));
+    archive.file(path, xml.replaceAll(title, label));
     const buffer = await archive.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
     files.push({ label, input: { name: label + '.' + ext, mimeType: type, buffer }, pages: ext === 'pptx' ? 2 : 1 });
   }
@@ -83,19 +83,32 @@ async function check(browser, base, profile, name) {
     const archive = await JSZip.loadAsync(bytes, { checkCRC32: true });
     assert.deepEqual(Object.keys(archive.files), files.map(f => f.label + '.pdf'));
     const expected = [];
-    for (const { label, pages } of files) {
+    for (const { label, pages, input } of files) {
       const data = await archive.file(label + '.pdf').async('nodebuffer');
       assert.equal((await PDFLib.PDFDocument.load(data)).getPageCount(), pages);
       const content = await inspect(page, data);
       assert.ok(content[0].text.includes(label), label);
+      if (input.name.endsWith('.xlsx')) {
+        assert.match(content[0].text, /4\.990,00/);
+        assert.doesNotMatch(content[0].text, /Nota interna/);
+      } else if (input.name.endsWith('.docx')) {
+        assert.match(content[0].text, /Pagina\s*1\s*di\s*1/);
+      } else {
+        assert.match(content[1].text, /Ore per settimana/);
+        assert.match(content[1].text, /S1 S2 S3 S4 S5 S6/);
+      }
       expected.push(...content);
     }
+    const mergeStart = performance.now();
+    const direct = await download(page, '#officeJoin');
+    const delay = Math.round(performance.now() - mergeStart);
+    assert.deepEqual(await inspect(page, direct), expected);
     await page.click('#officeOpen');
     const joined = await download(page, '#wsExport');
     assert.equal(expected.length, 13);
     assert.deepEqual(await inspect(page, joined), expected);
     assert.deepEqual(errors, []);
-    console.log(name, '· 10 PDF nello ZIP in', ms, 'ms ·', bytes.length, 'byte · 13 pagine unite in ordine');
+    console.log(name, '· 10 PDF nello ZIP in', ms, 'ms ·', bytes.length, 'byte · 13 pagine unite in ordine in', delay, 'ms');
   } finally { await ctx.close(); }
 }
 

@@ -108,5 +108,5 @@ export async function convertOffice(input, options = {}) {
   const name = pdfFilename(input.name.replace(/\.[^.]*$/, '')) || 'Documento.pdf';
   const file = new File([bytes], name, { type: 'application/pdf' });
   progress?.('PDF pronto', 1);
-  return { file, warnings: [...messages] };
+  return { file, pageCount: doc.getPageCount(), warnings: [...messages] };
 }

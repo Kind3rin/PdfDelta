@@ -1,6 +1,7 @@
 import { icon, toolIcon } from './icons.mjs';
 import { loadTask, readBytes, viewportAtScale } from './pdf-engine.mjs';
 import { convertOffice } from './office-import.mjs';
+import { officeResult, selectedCount } from './office-results.mjs';
 import { writeArchive } from './tool-progress.mjs';
 import { pdfFilename } from './workspace-model.mjs';
 
@@ -21,7 +22,7 @@ function makeDialog() {
   dialog.innerHTML = `
     <header>
       <div><h2 id="officeTitle" tabindex="-1" autofocus>Office in PDF</h2>
-      <p id="officeSummary">Word, Excel e PowerPoint</p></div>
+      <p id="officeSummary" aria-live="polite">Word, Excel e PowerPoint</p></div>
       <button id="officeClose" class="icon-button" aria-label="Chiudi">${icon('close')}</button>
     </header>
     <input id="officeInput" type="file" accept=".docx,.xlsx,.pptx" multiple hidden>
@@ -46,19 +47,33 @@ function makeDialog() {
           <span id="officeNumber" aria-live="polite"></span>
           <button id="officeNext" class="icon-button" aria-label="Pagina successiva">${icon('right')}</button>
           <button id="officeZoom" aria-label="Zoom anteprima" aria-pressed="false">${icon('search')}<span>Zoom</span></button>
+          <label id="officeSelection" hidden><input type="checkbox" id="officeInclude" aria-label="Includi questa pagina nel PDF"><span></span></label>
         </div>
       </section>
       <aside>
         <div class="office-queue-head"><h3 id="officeFilesTitle">Documenti</h3>
+          <div id="officeOrder" role="group" aria-label="Ordine dei documenti" hidden>
+            <button id="officeEarlier" class="icon-button" title="Sposta prima" aria-label="Sposta il documento prima">${icon('back')}</button>
+            <button id="officeLater" class="icon-button" title="Sposta dopo" aria-label="Sposta il documento dopo">${icon('next')}</button>
+          </div>
           <button id="officeAdd">${icon('plus')}Aggiungi</button>
         </div>
         <div id="officeList" role="group" aria-labelledby="officeFilesTitle"></div>
         <div id="officeDetail">
-          <label id="officeOrientation" hidden>Pagina Excel
-            <select id="officeLayout">
-              <option value="auto">Automatica</option><option value="portrait">Verticale</option><option value="landscape">Orizzontale</option>
-            </select>
-          </label>
+          <div id="officeOrientation" hidden>
+            <label>Contenuto
+              <select id="officeArea" aria-describedby="officeAreaHint">
+                <option value="print">Area di stampa</option><option value="all">Tutte le celle visibili</option>
+              </select>
+            </label>
+            <label>Orientamento
+              <select id="officeLayout">
+                <option value="auto">Automatico</option><option value="portrait">Verticale</option><option value="landscape">Orizzontale</option>
+              </select>
+            </label>
+            <p id="officeAreaHint"></p>
+          </div>
+          <button id="officeRestore" hidden>${icon('redo')}Reincludi tutte le pagine</button>
           <p id="officeProblem" hidden></p>
           <details id="officeWarnings" hidden><summary></summary><ul></ul></details>
           <div class="office-item-actions">
@@ -76,11 +91,12 @@ function makeDialog() {
       <p id="officeNotice">${icon('shield')}I file restano sul dispositivo.</p>
       <button id="officeOpen" class="button" hidden>Apri e modifica</button>
       <button id="officeSave" class="button primary" hidden></button>
+      <button id="officeJoin" class="button primary" hidden>${icon('download')}Unisci in PDF</button>
     </footer>`;
   return dialog;
 }
 
-function preview($) {
+function preview($, onPage) {
   let source, task, drawing, current = 1, revision = 0, zoomed = false;
   function clear() {
     revision++;
@@ -121,6 +137,7 @@ function preview($) {
       const pdf = await task.promise;
       if (revision !== id) return;
       current = Math.max(1, Math.min(index, pdf.numPages));
+      onPage(current);
       $('Number').textContent = current + ' / ' + pdf.numPages;
       $('Previous').disabled = current === 1;
       $('Next').disabled = current === pdf.numPages;
@@ -162,8 +179,11 @@ function preview($) {
 export async function openOffice({ files = [], example, download, add }) {
   const dialog = makeDialog();
   const $ = id => dialog.querySelector('#office' + id);
-  const reader = preview($);
   let rows = [], selected, active, applying = false;
+  const reader = preview($, index => {
+    selected.page = index;
+    selection();
+  });
   const ready = () => rows.filter(row => row.output);
   const closed = new Promise(resolve => dialog.onclose = resolve);
   function message(text = '', error = false) {
@@ -183,21 +203,46 @@ export async function openOffice({ files = [], example, download, add }) {
     $('Close').disabled = loading;
     $('Notice').hidden = loading || !!count;
     $('Open').hidden = $('Save').hidden = loading || !count;
+    $('Join').hidden = loading || count < 2;
     $('Open').textContent = count > 1 ? 'Apri ' + count + ' PDF' : 'Apri e modifica';
-    $('Save').innerHTML = icon('download') + (count > 1 ? 'Scarica ZIP' : 'Scarica PDF');
+    $('Save').classList.toggle('primary', count < 2);
+    $('Save').innerHTML = count > 1 ? 'Scarica ZIP' : icon('download') + 'Scarica PDF';
     $('Add').disabled = rows.length >= 10;
+  }
+  function selection() {
+    const row = selected;
+    $('Selection').hidden = !row?.output || row.pageCount < 2;
+    const excluded = row?.excluded.has(row.page);
+    $('Include').checked = !excluded;
+    $('Selection').querySelector('span').textContent = excluded ? 'Esclusa' : 'Includi';
+    $('Paper').classList.toggle('office-excluded', !!excluded);
+    $('Restore').hidden = !row?.excluded.size;
+    $('Area').disabled = $('Layout').disabled = !!row?.excluded.size;
+    $('AreaHint').textContent = row?.excluded.size ? 'Reincludi tutte le pagine per cambiare le impostazioni.' :
+      row?.printArea === 'all' ? 'Il PDF include anche i dati visibili fuori dall’area di stampa.' :
+        'Per i fogli senza area di stampa si usano tutte le celle visibili.';
+  }
+  function order() {
+    const index = rows.indexOf(selected);
+    $('Order').hidden = rows.length < 2;
+    $('Earlier').disabled = index <= 0;
+    $('Later').disabled = index === rows.length - 1;
+    selected?.button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function select(row) {
     selected = row;
-    if (row && row.button.isConnected) row.button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    order();
+    selection();
     for (const item of rows) item.button.setAttribute('aria-pressed', String(item === row));
     $('Detail').hidden = !row;
     $('Paper').classList.toggle('office-unavailable', !row?.output);
-    void reader.display(row?.output);
+    $('Paper').classList.toggle('office-excel', !!row && extension(row.input) === 'xlsx');
+    void reader.display(row?.output, row?.page);
     if (!row) return;
     $('Problem').setAttribute('role', row.error ? 'alert' : 'status');
     $('Orientation').hidden = extension(row.input) !== 'xlsx';
     $('Layout').value = row.orientation;
+    $('Area').value = row.printArea;
     $('Single').hidden = !row.output || ready().length < 2;
     $('Problem').hidden = !row.error;
     $('Problem').textContent = row.error || '';
@@ -212,18 +257,24 @@ export async function openOffice({ files = [], example, download, add }) {
       return item;
     }));
   }
+  function summary() {
+    const count = ready().reduce((n, item) => n + selectedCount(item), 0);
+    $('Summary').textContent = !rows.length ? 'Word, Excel e PowerPoint' :
+      ready().length + ' di ' + rows.length + ' file · ' + count + (count === 1 ? ' pagina' : ' pagine') + ' nel PDF';
+    for (const item of rows) {
+      const pages = item.excluded.size ? selectedCount(item) + ' di ' + item.pageCount : item.pageCount;
+      item.button.querySelector('small').textContent = item.error ? 'Da verificare' :
+        item.output ? pages + (item.pageCount === 1 ? ' pagina' : ' pagine') +
+          (item.excluded.size ? '' : ' · ' + size(item.output.size)) + (item.warnings.length ? ' · Note' : '') : 'In attesa';
+      item.button.classList.toggle('office-issue', !!item.error);
+    }
+  }
   function render(row) {
     $('Welcome').hidden = !!rows.length;
     $('Review').hidden = !rows.length;
     dialog.classList.toggle('office-loaded', !!rows.length);
     dialog.classList.toggle('office-batch', rows.length > 1);
-    $('Summary').textContent = !rows.length ? 'Word, Excel e PowerPoint' :
-      ready().length + ' di ' + rows.length + ' · Verifica l’impaginazione';
-    for (const item of rows) {
-      item.button.querySelector('small').textContent = item.error ? 'Da verificare' :
-        item.output ? size(item.output.size) + (item.warnings.length ? ' · Note' : ' · PDF') : 'In attesa';
-      item.button.classList.toggle('office-issue', !!item.error);
-    }
+    summary();
     $('List').replaceChildren(...rows.map(item => item.button));
     select(row || ready()[0] || rows[0]);
     buttons();
@@ -232,7 +283,8 @@ export async function openOffice({ files = [], example, download, add }) {
     const button = document.createElement('button');
     button.innerHTML = artwork(extension(input)) + '<span><b></b><small></small></span>';
     button.querySelector('b').textContent = button.title = input.name;
-    const row = { input, button, output: null, warnings: [], orientation: 'auto' };
+    const row = { input, button, output: null, warnings: [], orientation: 'auto', printArea: 'print',
+      page: 1, pageCount: 0, excluded: new Set() };
     button.onclick = () => select(row);
     return row;
   }
@@ -268,13 +320,14 @@ export async function openOffice({ files = [], example, download, add }) {
         row.button.querySelector('small').textContent = 'Conversione…';
         try {
           const result = await convertOffice(row.input, {
-            signal, orientation: row.orientation,
+            signal, orientation: row.orientation, printArea: row.printArea,
             progress: (text, fraction) => progress((i + 1) + '/' + list.length + ' · ' + text, (i + fraction) / list.length),
           });
           signal.throwIfAborted();
           const retained = ready().reduce((sum, item) => item === row ? sum : sum + item.output.size, 0);
           if (retained + result.file.size > 100 * MiB) throw new Error('I risultati superano 100 MiB. Rimuovi qualche file e riprova.');
           row.output = result.file;
+          row.pageCount = result.pageCount;
           row.warnings = result.warnings;
           row.button.querySelector('small').textContent = 'Pronto';
         } catch (error) {
@@ -323,29 +376,70 @@ export async function openOffice({ files = [], example, download, add }) {
       return name;
     });
   }
-  $('Save').onclick = () => job(async signal => {
+  function save(list, name) {
+    return job(async signal => {
+      const file = await officeResult(list, signal, progress);
+      signal.throwIfAborted();
+      download(file, name || file.name);
+      message('Download avviato.');
+    });
+  }
+  $('Join').onclick = () => save(ready());
+  $('Single').onclick = () => save([selected]);
+  $('Save').onclick = () => {
     const results = ready(), filenames = names();
-    if (results.length === 1) download(results[0].output, filenames[0]);
-    else {
+    if (results.length === 1) return save(results, filenames[0]);
+    return job(async signal => {
       const zip = new window.JSZip();
       for (const [index, item] of results.entries()) {
-        signal.throwIfAborted();
-        zip.file(filenames[index], await item.output.arrayBuffer());
+        const file = await officeResult([item], signal, progress);
+        zip.file(filenames[index], await file.arrayBuffer());
       }
       signal.throwIfAborted();
       const blob = await writeArchive(zip, { signal, update: (text, done, total) => progress(text, done / total) });
       signal.throwIfAborted();
       download(blob, 'Documenti-Office.zip');
+      message('Download avviato.');
+    });
+  };
+  $('Open').onclick = () => job(async signal => {
+    const filenames = names(), inputs = [];
+    for (const [i, row] of ready().entries()) {
+      const file = await officeResult([row], signal, progress);
+      inputs.push(new File([file], filenames[i], { type: 'application/pdf' }));
     }
-    message('Download avviato.');
-  });
-  $('Open').onclick = () => job(async () => {
-    progress('Apertura dei PDF…', 0);
-    const filenames = names();
-    await add(ready().map((row, i) => new File([row.output], filenames[i], { type: 'application/pdf' })));
+    progress('Apertura dei PDF…', 1);
+    await add(inputs);
     dialog.close();
   }, true);
-  $('Single').onclick = () => download(selected.output, selected.output.name);
+  function move(delta) {
+    const from = rows.indexOf(selected);
+    const to = from + delta;
+    if (from < 0 || !rows[to]) return;
+    [rows[from], rows[to]] = [rows[to], rows[from]];
+    $('List').replaceChildren(...rows.map(item => item.button));
+    order();
+    message('Documento spostato in posizione ' + (to + 1) + ' di ' + rows.length + '.');
+  }
+  $('Earlier').onclick = () => move(-1);
+  $('Later').onclick = () => move(1);
+  $('Include').onchange = () => {
+    if ($('Include').checked) selected.excluded.delete(selected.page);
+    else if (selectedCount(selected) === 1) {
+      $('Include').checked = true;
+      return message('Conserva almeno una pagina oppure rimuovi il documento.', true);
+    } else selected.excluded.add(selected.page);
+    message();
+    selection();
+    summary();
+  };
+  $('Restore').onclick = () => {
+    selected.excluded.clear();
+    message();
+    selection();
+    summary();
+    $('Include').focus();
+  };
   $('Retry').onclick = () => job(signal => convert([selected], signal));
   $('Remove').onclick = () => {
     rows = rows.filter(item => item !== selected);
@@ -353,10 +447,16 @@ export async function openOffice({ files = [], example, download, add }) {
     render();
     (selected?.button || $('Pick')).focus({ preventScroll: true });
   };
-  $('Layout').onchange = () => {
+  $('Layout').onchange = $('Area').onchange = () => {
     selected.orientation = $('Layout').value;
+    selected.printArea = $('Area').value;
+    // Drop the previous copy before trying the new scope, even on failure
+    // or cancellation. It may include data outside the print area.
     selected.output = null;
+    selected.page = 1;
+    selected.pageCount = 0;
     selected.warnings = [];
+    select(selected);
     job(signal => convert([selected], signal));
   };
   $('Pick').onclick = $('Add').onclick = () => $('Input').click();
@@ -381,12 +481,15 @@ export async function openOffice({ files = [], example, download, add }) {
   };
   document.body.append(dialog);
   dialog.showModal();
+  const queueResize = new ResizeObserver(order);
+  queueResize.observe($('List'));
   try {
     if (example) await examples(example);
     else if (files.length) await job(signal => receive(files, signal));
     await closed;
   } finally {
     active?.abort();
+    queueResize.disconnect();
     dialog.remove();
     await reader.release();
   }

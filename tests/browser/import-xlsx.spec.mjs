@@ -16,15 +16,16 @@ const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const text = (ref, value, style = 0) => '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t>' + value + '</t></is></c>';
 
-async function fixture({ data, from1904 = false, summary = false }) {
+async function fixture({ data, from1904 = false, summary = false, sheet = 'Consegne', definitions = '' }) {
   const zip = new JSZip();
   zip.file('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
     '<Default Extension="xml" ContentType="application/xml"/></Types>');
   zip.file('xl/workbook.xml', '<workbook xmlns="' + main + '" xmlns:r="' + office + '">' +
     '<workbookPr date1904="' + Number(from1904) + '"/><sheets>' +
-    '<sheet name="Consegne" r:id="main" sheetId="1"/>' +
+    '<sheet name="' + sheet + '" r:id="main" sheetId="1"/>' +
     '<sheet name="Privato" r:id="private" sheetId="2" state="veryHidden"/>' +
-    (summary ? '<sheet name="Sintesi" r:id="last" sheetId="3"/>' : '') + '</sheets></workbook>');
+    (summary ? '<sheet name="Sintesi" r:id="last" sheetId="3"/>' : '') + '</sheets>' +
+    (definitions ? '<definedNames>' + definitions + '</definedNames>' : '') + '</workbook>');
   zip.file('xl/_rels/workbook.xml.rels', '<Relationships xmlns="' + pkg + '">' +
     ['main', 'private', 'last'].map(id => '<Relationship Type="' + office + '/worksheet" Id="' + id +
       '" Target="worksheets/' + id + '.xml"/>').join('') +
@@ -42,13 +43,13 @@ async function fixture({ data, from1904 = false, summary = false }) {
     '<rPh><t>OMESSO</t></rPh></si></sst>');
   for (const [id, body] of Object.entries({
     main: data, private: '<sheetData><row r="1">' + text('A1', 'OMESSO') + '</row></sheetData>',
-    last: '<sheetData><row r="1">' + text('A1', 'Riepilogo finale') + '</row></sheetData>',
+    last: '<sheetData><row r="1">' + text('A1', 'Riepilogo finale') + text('B1', 'Altri dati') + '</row></sheetData>',
   })) zip.file('xl/worksheets/' + id + '.xml', '<worksheet xmlns="' + main + '">' + body + '</worksheet>');
   return zip.generateAsync({ type: 'base64', compression: 'DEFLATE' });
 }
 
-async function convert(page, contents, orientation = 'auto') {
-  return page.evaluate(async ({ contents, orientation }) => {
+async function convert(page, contents, orientation = 'auto', printArea) {
+  return page.evaluate(async ({ contents, orientation, printArea }) => {
     const source = document.querySelector('#entry').src;
     const { convertOffice } = await import(new URL('./office-import.mjs', source).href);
     const signal = new AbortController().signal;
@@ -65,7 +66,7 @@ async function convert(page, contents, orientation = 'auto') {
         height: 12, size: 12, angle: 0, bold: !i })));
       input = await makeXlsx([{ number: 7, width: 595, height: 842, runs }], { signal, mode: 'tables', progress() {} });
     }
-    const { file, warnings } = await convertOffice(new File([input], 'esempio.xlsx'), { orientation, signal });
+    const { file, warnings } = await convertOffice(new File([input], 'esempio.xlsx'), { orientation, signal, printArea });
     const task = pdfjsLib.getDocument({ data: await file.arrayBuffer(), owner: 'workspace' });
     const pages = [];
     try {
@@ -81,6 +82,7 @@ async function convert(page, contents, orientation = 'auto') {
         await sheet.render({ canvasContext: context, viewport }).promise;
         const pixel = [...context.getImageData(35, 65, 1, 1).data];
         pages.push({ text: items.map(item => item.str).join(' '), pixel, links: (await sheet.getAnnotations()).length,
+          width: viewport.width, height: viewport.height,
           landscape: viewport.width > viewport.height, inside: items.every(item => item.transform[4] >= 28 &&
             item.transform[4] + item.width <= viewport.width - 26 && item.transform[5] > 28) });
         canvas.width = canvas.height = 0;
@@ -88,8 +90,101 @@ async function convert(page, contents, orientation = 'auto') {
       }
     } finally { await task.destroy(); }
     return { name: file.name, pages, warnings };
-  }, { contents, orientation });
+  }, { contents, orientation, printArea });
 }
+
+const area = (ref, id = 0) => `<definedName name="_xlnm.Print_Area" hidden="1" localSheetId="${id}">${ref}</definedName>`;
+const titles = ref => `<definedName name="_xlnm.Print_Titles" localSheetId="0">${ref}</definedName>`;
+const row = (n, cells, extra = '') => `<row r="${n}" ${extra}>${cells}</row>`;
+
+test('disjoint areas, quoted names and hidden sheet positions keep unprinted data out of the PDF', async ({ page }) => {
+  const sheet = "L'anno, 2026";
+  const name = "'L''anno, 2026'!";
+  const definitions = area(name + '$A$2:$C$4,' + name + '$E$2:$E$4') + titles(name + '$1:$1') +
+    area('Privato!$A$1', 1) + area('Sintesi!$B$1', 2);
+  const data = '<cols><col min="2" max="2" hidden="1"/></cols><sheetData>' +
+    row(1, text('A1', 'FUORITITOLO')) +
+    row(2, text('A2', 'Alfa') + text('B2', 'NASCOSTA') + text('C2', 'Beta') + text('D2', 'INTERNO') + text('E2', 'Gamma')) +
+    row(3, text('A3', 'Unita') + text('D3', 'ESTERNA') + text('E3', 'COPERTA')) +
+    row(4, text('A4', 'NASCOSTA') + text('E4', 'NASCOSTA'), 'hidden="true"') +
+    row(5, text('E5', 'RISERVATO') + '<c r="F5"><f>1+1</f></c>') + '</sheetData>' +
+    '<mergeCells><mergeCell ref="A3:C3"/><mergeCell ref="D3:E3"/></mergeCells>' +
+    '<pageSetup paperSize="8" orientation="landscape"/>';
+  const source = await fixture({ data, sheet, summary: true, definitions });
+  const { pages, warnings } = await convert(page, source);
+  expect(pages).toHaveLength(3);
+  expect(pages[0]).toMatchObject({ width: 1191, height: 842, inside: true });
+  expect(pages[0].text).toContain(sheet);
+  expect(pages[0].text).toContain('Alfa Beta Unita');
+  expect(pages[0].text).not.toContain('Gamma');
+  expect(pages[1].text).toContain('Gamma');
+  expect(pages[1].text).not.toContain('Alfa');
+  expect(pages[2].text).toContain('Altri dati');
+  expect(pages.map(p => p.text).join(' ')).not.toMatch(/NASCOSTA|OMESSO|INTERNO|ESTERNA|COPERTA|FUORITITOLO|RISERVATO|Riepilogo/);
+  expect(warnings.join(' ')).toContain('titoli fuori');
+  expect(warnings.join(' ')).not.toContain('formule');
+  const all = await convert(page, source, 'portrait', 'all');
+  expect(all.pages).toHaveLength(2);
+  expect(all.pages[0]).toMatchObject({ width: 842, height: 1191 });
+  for (const word of ['INTERNO', 'ESTERNA', 'FUORITITOLO', 'RISERVATO']) expect(all.pages[0].text).toContain(word);
+  expect(all.pages[1].text).toContain('Riepilogo finale');
+  expect(all.pages.map(p => p.text).join(' ')).not.toMatch(/NASCOSTA|OMESSO|COPERTA/);
+  expect(all.warnings.join(' ')).toContain('fuori dalle aree');
+});
+
+test('unreadable print areas fail closed unless all visible cells were explicitly selected', async ({ page }) => {
+  const data = '<sheetData>' + row(1, text('A1', 'Visibile') + text('C1', 'FUORI')) + '</sheetData>';
+  for (const definitions of [
+    area(''), area('Consegne!#REF!'), area('OFFSET(Consegne!$A$1,0,0,1,1)'),
+    area('Consegne!A1,Consegne!#REF!'), area('Consegne!$A$1,'), area('Consegne!$XFE$1'),
+    area('Consegne!$A$1048577'), area('Consegne!B2:A1'), area('Privato!A1'), area('Consegne!A1', 9),
+    area("'[1]Consegne'!A1"), area('A1') + area('C1'),
+  ]) {
+    const input = await fixture({ data, definitions });
+    await expect(convert(page, input)).rejects.toThrow(/area di stampa/i);
+  }
+  const invalid = await fixture({ data, definitions: area('#REF!') });
+  await expect(convert(page, invalid, 'auto', 'ALL')).rejects.toThrow(/area di stampa/i);
+  const explicit = await convert(page, invalid, 'auto', 'all');
+  expect(explicit.pages[0].text).toContain('FUORI');
+  await expect(convert(page, await fixture({ data, definitions: area('D3:F9') }))).rejects.toThrow(/celle visibili/);
+  const mismatch = '<sheetData>' + row(1, text('A8', 'FUORI')) + '</sheetData>';
+  await expect(convert(page, await fixture({ data: mismatch, definitions: area('A1') }))).rejects.toThrow(/coordinate/);
+});
+
+test('whole rows or columns, literal local references, and unconfigured sheets keep independent bounds', async ({ page }) => {
+  const data = '<sheetData>' + row(1, text('A1', 'P01') + text('B1', 'P02')) +
+    row(2, text('A2', 'P03') + text('B2', 'OMESSO')) +
+    row(3, '<c r="B3" t="s"><v>999</v></c>') + '</sheetData>' +
+    '<pageSetup orientation="portrait" paperSize="1"/>';
+  const result = await convert(page, await fixture({ data, definitions: area('=$A:$A,$1:$1'), summary: true }));
+  expect(result.pages).toHaveLength(3);
+  expect(result.pages[0]).toMatchObject({ width: 612, height: 792 });
+  expect(result.pages[0].text).toContain('P01 P03');
+  expect(result.pages[1].text).toContain('P01 P02');
+  expect(result.pages[2].text).toContain('Riepilogo finale Altri dati');
+  expect(result.pages.every(p => !p.text.includes('OMESSO'))).toBe(true);
+});
+
+test('printed rows and columns repeat across bands and page breaks without bringing outside cells back', async ({ page }) => {
+  const fields = Array.from({ length: 22 }, (_, i) => text(String.fromCharCode(65 + i) + '1', 'Col' + (i + 1)));
+  const rows = Array.from({ length: 38 }, (_, i) => {
+    const n = i + 3;
+    return row(n, text('A' + n, 'ID' + n) + text('V' + n, 'END' + n) + text('W' + n, 'FUORI'));
+  });
+  const data = '<sheetData>' + row(1, fields.join('')) + row(2, text('A2', 'Codice') + text('B2', 'Serie')) +
+    rows.join('') + '</sheetData><pageSetup orientation="portrait" paperSize="11"/>';
+  const definitions = area('Consegne!$A$1:$V$40') + titles('Consegne!$A:$B,Consegne!$1:$2');
+  const result = await convert(page, await fixture({ data, definitions }));
+  expect(result.pages.length).toBeGreaterThan(3);
+  for (const p of result.pages) {
+    expect(p).toMatchObject({ inside: true, width: 420, height: 595 });
+    expect(p.text).toContain('Col1 Col2');
+    expect(p.text).toContain('Codice Serie');
+    expect(p.text).not.toContain('FUORI');
+  }
+  expect(result.pages.at(-1).text).toContain('END40');
+});
 
 test('visible sheets keep merged title, repeated headings, wrapped text, formatted numbers and cached values', async ({ page }) => {
   const calls = [];

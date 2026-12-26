@@ -1,3 +1,5 @@
+import { createHeaders } from './import-docx-headers.mjs';
+
 // Walk only visible WordprocessingML content. In particular, text from a
 // deleted revision, an old formatting snapshot or a field instruction must
 // never appear just because it is a descendant of a paragraph.
@@ -40,6 +42,11 @@ function paragraphStyle(node, base) {
   if (!node) return base;
   const result = { ...base };
   const indent = child(node, 'ind'), spacing = child(node, 'spacing'), list = child(node, 'numPr');
+  if (child(node, 'tabs')) {
+    result.tabs = nodes(child(node, 'tabs'), 'tab').filter(stop => attr(stop) !== 'clear')
+      .map(stop => ({ align: attr(stop), position: numeric(attr(stop, 'pos')) / 20 }))
+      .sort((a, b) => a.position - b.position);
+  }
   if (value(node, 'jc')) result.align = value(node, 'jc');
   for (const key of ['keepNext', 'keepLines', 'pageBreakBefore']) {
     if (child(node, key)) result[key] = enabled(child(node, key));
@@ -148,7 +155,6 @@ function paper(section, ctx) {
   let height = bounded(numeric(attr(size, 'h'), 16838) / 20, 72, 1584);
   if (attr(size, 'orient') === 'landscape' && height > width) [width, height] = [height, width];
   if (numeric(attr(child(section, 'cols'), 'num'), 1) > 1) ctx.warn('Colonne del testo riunite in una sola colonna.');
-  if (child(section, 'headerReference') || child(section, 'footerReference')) ctx.warn('Intestazioni e piè di pagina non inclusi.');
   if (value(section, 'type') && value(section, 'type') !== 'nextPage') ctx.warn('Le sezioni Word iniziano su nuove pagine.');
   const edge = (side, extent) => bounded(numeric(attr(margin, side), 1440) / 20, 0, (extent - 36) / 2);
   const top = edge('top', height), bottom = height - edge('bottom', height);
@@ -265,10 +271,22 @@ function wrap(spans, extent, format, font, marker, measure, nowrap) {
     chunks.push(item);
     used += item.width;
   }
-  for (const span of spans) {
+  for (const [i, span] of spans.entries()) {
     if (span.break) {
       if (chunks.length || span.break !== 'page') commit(true);
       if (span.break === 'page') lines.push({ page: true });
+    } else if (span.tab) {
+      const stop = span.tab === 'next' && format.tabs?.find(s => s.position > x + used + 1);
+      const align = stop?.align || span.tab;
+      const target = Math.min(extent, stop?.position ?? (align === 'center' ? extent / 2 : extent));
+      let following = 0;
+      for (let j = i + 1; j < spans.length && !spans[j].break && !spans[j].tab; j++) {
+        following += spans[j].image ? spans[j].width : measure(spans[j].text, spans[j].style);
+      }
+      const anchor = align === 'center' ? following / 2 : align === 'right' ? following : 0;
+      const gap = stop || span.tab !== 'next' ? target - anchor - x - used : 12;
+      if (gap > 0) add({ width: gap, text: '' });
+      else if (used) commit();
     } else if (span.image) add(span);
     else {
       const { style, shift } = span;
@@ -348,14 +366,14 @@ function drawAnchor(page, item, sheet, top, print, ctx) {
   }
 }
 
-function paragraphs(ctx, styles, label, relationships, measure) {
+function paragraphs(ctx, styles, label, relationships, measure, band = false) {
   let characters = 0, drawings = 0;
   async function picture(drawing, extent, maxHeight, nested) {
     const anchor = child(drawing, 'anchor');
     const box = anchor || child(drawing, 'inline');
     if (!box || nested) { ctx.warn('Alcuni disegni Word complessi non sono inclusi.'); return null; }
     const meta = child(box, 'docPr');
-    if (['true', '1'].includes(attr(meta, 'hidden'))) return null;
+    if ([box, meta, inside(box, 'cNvPr')].some(node => ['true', '1', 'on'].includes(attr(node, 'hidden')))) return null;
     if (++drawings > 10000) throw excessive();
     const size = child(box, 'extent');
     const item = {
@@ -393,7 +411,11 @@ function paragraphs(ctx, styles, label, relationships, measure) {
     if (!item.image) return null;
     item.width ||= item.image.width * .75;
     item.height ||= item.image.height * .75;
-    if (!anchor) {
+    if (band && anchor) {
+      ctx.warn('Immagini mobili in intestazioni e piè di pagina allineate al testo.');
+      item.anchored = false;
+    }
+    if (!item.anchored) {
       const scale = Math.min(1, extent / item.width, maxHeight / (item.height * 1.15));
       item.width *= scale;
       item.height *= scale;
@@ -412,7 +434,7 @@ function paragraphs(ctx, styles, label, relationships, measure) {
       const shift = style.position === 'superscript' ? -.32 * style.size :
         style.position === 'subscript' ? .18 * style.size : 0;
       if (shift) style = { ...style, size: style.size * .7 };
-      for (const token of visible(r, ['t', 'br', 'cr', 'tab', 'noBreakHyphen', 'drawing', 'fldChar', 'instrText'], ctx)) {
+      for (const token of visible(r, ['t', 'br', 'cr', 'tab', 'ptab', 'noBreakHyphen', 'drawing', 'fldChar', 'instrText'], ctx)) {
         if (token.localName === 'fldChar') {
           const type = attr(token, 'fldCharType');
           if (type === 'begin') field.push(false);
@@ -426,10 +448,12 @@ function paragraphs(ctx, styles, label, relationships, measure) {
         if (token.localName === 'drawing') {
           const drawing = await picture(token, extent, maxHeight, nested);
           if (drawing) (drawing.anchored ? anchors : spans).push(drawing);
+        } else if (band && ['tab', 'ptab'].includes(token.localName)) {
+          spans.push({ tab: attr(token, 'alignment') || 'next' });
         } else if (['br', 'cr'].includes(token.localName)) {
           spans.push({ break: attr(token, 'type') === 'page' ? 'page' : 'line' });
         } else {
-          const raw = token.localName === 'tab' ? '    ' : token.localName === 'noBreakHyphen' ? '-' : token.textContent;
+          const raw = ['tab', 'ptab'].includes(token.localName) ? '    ' : token.localName === 'noBreakHyphen' ? '-' : token.textContent;
           characters += raw.length;
           length += raw.length;
           if (length > 100000 || characters > 1000000) throw excessive();
@@ -459,7 +483,10 @@ async function table(tbl, flow, paragraph, print, ctx, fraction) {
     24, sheet.inner) : sheet.inner;
   const offset = value(props, 'jc') === 'center' ? (sheet.inner - width) / 2 :
     value(props, 'jc') === 'right' ? sheet.inner - width : 0;
-  const rows = [...visible(tbl, ['tr'], ctx)].filter(row => !child(child(row, 'trPr'), 'del'));
+  const rows = [...visible(tbl, ['tr'], ctx)].filter(row => {
+    const options = child(row, 'trPr');
+    return !child(options, 'del') && !enabled(child(options, 'hidden'));
+  });
   if (!rows.length) return;
   const span = cell => bounded(Math.floor(numeric(value(child(cell, 'tcPr'), 'gridSpan'), 1)), 1, 128);
   const grid = nodes(child(tbl, 'tblGrid'), 'gridCol').map(el => Math.max(1, numeric(attr(el, 'w'), 1)));
@@ -503,7 +530,7 @@ async function table(tbl, flow, paragraph, print, ctx, fraction) {
     }
     if (!cells.length) continue;
     const wanted = Math.max(10, ...cells.map(cell => cell.lines.reduce((h, line) => h + line.height, 0))) + 2 * padding;
-    if (flow.used && (breakBefore || flow.y + wanted > sheet.bottom)) flow.next();
+    if (flow.used && (breakBefore || flow.y + wanted > sheet.bottom)) await flow.next();
     do {
       const available = sheet.bottom - flow.y - 2 * padding;
       let height = 10;
@@ -534,9 +561,51 @@ async function table(tbl, flow, paragraph, print, ctx, fraction) {
       flow.y += height;
       flow.used = true;
       if (cells.every(cell => cell.index === cell.lines.length)) break;
-      flow.next();
+      await flow.next();
     } while (true);
   }
+}
+
+// Measure headers with the body renderer, including inline logos and tables.
+// The temporary page records drawing commands rather than appending PDF pages.
+function bandLayout(ctx, styles, measure, print) {
+  return async (root, relationships, original) => {
+    const sheet = { ...original, top: 0, bottom: 1e9 };
+    const paragraph = paragraphs(ctx, styles, () => null, relationships, measure, true);
+    const commands = [];
+    const surface = {
+      getHeight: () => 0,
+      drawImage(image, opts) {
+        commands.push((page, top) => page.drawImage(image, { ...opts, y: page.getHeight() - top + opts.y }));
+      },
+      drawRectangle(opts) {
+        commands.push((page, top) => page.drawRectangle({ ...opts, y: page.getHeight() - top + opts.y }));
+      },
+    };
+    const record = (_, text, style, x, y) => commands.push((page, top) => print(page, text, style, x, top + y));
+    const flow = { sheet, page: surface, used: false, y: 0, next() { ctx.warn('Interruzioni nelle intestazioni ignorate.'); } };
+    for (const block of visible(root, ['p', 'tbl'], ctx)) {
+      if (block.localName === 'tbl') {
+        await table(block, flow, paragraph, record, { ...ctx, tick: () => ctx.signal.throwIfAborted() }, 0);
+      } else {
+        const { lines, anchors } = await paragraph(block, sheet.inner, sheet.height * .35);
+        if (anchors.length) {
+          ctx.warn('Caselle di testo nelle intestazioni riportate nel flusso.');
+          for (const item of anchors) lines.push(...item.lines);
+        }
+        for (const line of lines) {
+          if (line.page) continue;
+          drawLine(surface, line, sheet.left, flow.y, record);
+          flow.y += line.height;
+        }
+      }
+      if (flow.y > sheet.height) break;
+    }
+    return {
+      height: commands.length ? flow.y : 0,
+      draw(page, top) { for (const command of commands) command(page, top); },
+    };
+  };
 }
 
 export async function renderDocx(ctx) {
@@ -551,7 +620,10 @@ export async function renderDocx(ctx) {
   const styles = stylesheet(await ctx.xml('word/styles.xml'), ctx);
   const label = listLabels(await ctx.xml('word/numbering.xml'), ctx);
   const { width, print } = typography(ctx);
-  const paragraph = paragraphs(ctx, styles, label, await ctx.rels(ctx.main), width);
+  const relationships = await ctx.rels(ctx.main);
+  const paragraph = paragraphs(ctx, styles, label, relationships, width);
+  const headers = await createHeaders(ctx, relationships, bandLayout(ctx, styles, width, print),
+    { attr, child, nodes, enabled, visible });
   const blocks = [...visible(body, ['p', 'tbl', 'sectPr'], ctx)];
   // In Word a section describes all preceding paragraphs up to the previous
   // section boundary. Assign dimensions before wrapping any text.
@@ -563,11 +635,13 @@ export async function renderDocx(ctx) {
       section = block.localName === 'sectPr' ? block : child(child(block, 'pPr'), 'sectPr');
     }
     const sheet = paper(section, ctx);
+    const reserve = headers.section(section, sheet);
     const flow = {
       sheet, page: null, used: false, y: sheet.top,
-      next() {
+      async next() {
         ctx.signal.throwIfAborted();
         this.page = ctx.page(sheet.width, sheet.height);
+        await reserve(this.page);
         this.used = false;
         this.y = sheet.top;
       },
@@ -577,7 +651,7 @@ export async function renderDocx(ctx) {
       if (block.localName === 'sectPr') continue;
       const fraction = index / blocks.length;
       await ctx.tick('Impaginazione del documento Word…', fraction);
-      if (!flow.page) flow.next();
+      if (!flow.page) await flow.next();
       if (block.localName === 'tbl') {
         await table(block, flow, paragraph, print, ctx, fraction);
         continue;
@@ -586,7 +660,7 @@ export async function renderDocx(ctx) {
       const height = layout.keepLines ? lines.reduce((n, line) => n + (line.height || 0), 0) : lines[0]?.height || 0;
       const needed = height + (layout.keepNext ? 15 : 0);
       if (flow.used && (layout.pageBreakBefore || (needed <= sheet.bottom - sheet.top && flow.y + needed > sheet.bottom))) {
-        flow.next();
+        await flow.next();
         if (lines[0]?.items && layout.before) {
           lines[0].height -= layout.before;
           lines[0].baseline -= layout.before;
@@ -595,8 +669,8 @@ export async function renderDocx(ctx) {
       for (const anchor of anchors) drawAnchor(flow.page, anchor, sheet, flow.y, print, ctx);
       if (anchors.length) flow.used = true;
       for (const line of lines) {
-        if (line.page) { flow.next(); continue; }
-        if (flow.used && flow.y + line.height > sheet.bottom + .01) flow.next();
+        if (line.page) { await flow.next(); continue; }
+        if (flow.used && flow.y + line.height > sheet.bottom + .01) await flow.next();
         if (line.height > sheet.bottom - sheet.top) ctx.warn('Alcune righe sono più alte dello spazio disponibile.');
         drawLine(flow.page, line, sheet.left, flow.y, print);
         flow.y += line.height;
@@ -604,5 +678,6 @@ export async function renderDocx(ctx) {
       }
     }
   }
+  await headers.finish();
   await ctx.tick('Documento Word impaginato', 1);
 }

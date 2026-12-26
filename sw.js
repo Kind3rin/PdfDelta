@@ -7,7 +7,7 @@ const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v63');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v64');
 const PAGES = [
   "./",
   "./index.html",
@@ -39,6 +39,10 @@ const BUNDLE = [
   "./office-package.mjs",
   "./office-dialog.mjs",
   "./office-examples.mjs",
+  "./office-results.mjs",
+  "./import-xlsx-print.mjs",
+  "./import-docx-headers.mjs",
+  "./import-pptx-chart.mjs",
   "./import-docx.mjs",
   "./import-xlsx.mjs",
   "./import-pptx.mjs",

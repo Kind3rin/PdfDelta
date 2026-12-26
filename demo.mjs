@@ -78,7 +78,7 @@ export async function createDemo() {
 }
 
 // The same source exercises text, graphics and columns in every Office export.
-export async function createOfficeDemo(revised = false) {
+export async function createOfficeDemo(revised = false, { reserveFooter = false } = {}) {
   const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
   const doc = await PDFDocument.create();
   doc.setTitle('Studio Delta | Preventivo Forma');
@@ -116,7 +116,8 @@ export async function createOfficeDemo(revised = false) {
   for (let i = 0; i < 5; i++) box(394 + i * 27, 694 - i * 13, 19, 40 + i * 13, i % 2 ? pink : red);
   text(revised ? 'Sette settimane' : 'Sei settimane', 64, 661, 23, bold, rgb(1, 1, 1));
   text('Dal primo incontro alla consegna.', 64, 692, 15, normal, pink);
-  text('Documento di esempio', 44, 800, 12, normal, muted);
+  if (reserveFooter) page.setCropBox(0, 84, 595, 758);
+  else text('Documento di esempio', 44, 800, 12, normal, muted);
   return new File([await doc.save()], 'Preventivo-Forma.pdf', { type: 'application/pdf' });
 }
 

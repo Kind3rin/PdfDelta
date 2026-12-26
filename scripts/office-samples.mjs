@@ -1,5 +1,5 @@
 // Recreate the downloadable examples from the real UI for interoperability checks.
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import verification from '../verify-local.js';
@@ -36,6 +36,18 @@ try {
   await page.click('#wsOtherFormats');
   await page.click('[data-export-tool="pdf-to-word"]');
   await save('#runTool', 'rotated.docx');
+  await page.goto(site.origin + '/?demo=office');
+  await page.waitForSelector('#officeJoin', { timeout: 30000 });
+  await save('#officeJoin', 'Forma.pdf');
+  await save('#officeSave', 'Forma.zip');
+  for (const ext of ['docx', 'xlsx', 'pptx']) {
+    const bytes = await page.evaluate(async ext => {
+      const { officeExample } = await import(new URL('./office-examples.mjs', document.getElementById('entry').src).href);
+      const source = await officeExample(ext, new AbortController().signal);
+      return [...new Uint8Array(await source.arrayBuffer())];
+    }, ext);
+    await writeFile(join(folder, 'Forma.' + ext), Uint8Array.from(bytes));
+  }
 } finally {
   site.server.close();
   await browser.close();

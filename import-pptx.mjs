@@ -1,5 +1,7 @@
 // PresentationML. Measure in PDF points and keep every nested transform local.
 // Only the presentation's slide list is followed, never notes, actions or scripts.
+import { drawChart } from './import-pptx-chart.mjs';
+
 const EMU = 12700;
 const children = (node, name) => Array.from(node?.children || []).filter(child => child.localName === name);
 const child = (node, name) => children(node, name)[0];
@@ -23,7 +25,7 @@ const aliases = { bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' };
 const presets = { black: '000000', white: 'FFFFFF', red: 'FF0000', blue: '0000FF', green: '008000', yellow: 'FFFF00' };
 const rgb = hex => window.PDFLib.rgb(...[0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255));
 const unknown = 'Alcuni colori, motivi o sfumature sono stati semplificati.';
-const complex = 'Grafici, SmartArt e oggetti incorporati non sono riprodotti. Verifica le diapositive.';
+const complex = 'SmartArt e oggetti incorporati non sono riprodotti. Verifica le diapositive.';
 const approximation = 'I caratteri sono sostituiti con quelli PDF. Dimensioni e ritorni a capo possono cambiare.';
 // DrawingML tints and shades are mixed in linear light.
 const linear = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
@@ -385,11 +387,17 @@ async function drawTree(env, tree, links, height, inheritedLayer, depth = 0) {
     const x = points(off, 'x'), y = points(off, 'y');
     const rot = number(attr(transform, 'rot')) / 60000;
     const flipH = on(attr(transform, 'flipH')), flipV = on(attr(transform, 'flipV'));
-    const tbl = tag === 'graphicFrame' && path(shape, 'graphic', 'graphicData', 'tbl');
+    let drawFrame;
     if (tag === 'graphicFrame') {
-      if (!tbl) { env.warn(complex); continue; }
+      const data = path(shape, 'graphic', 'graphicData');
+      const tbl = child(data, 'tbl'), chart = child(data, 'chart');
+      if (tbl) drawFrame = (left, bottom) => table(env, tbl, w, h, left, bottom);
+      else if (chart) {
+        const target = links.get(rel(chart, 'id'));
+        drawFrame = (left, bottom) => drawChart(env, target, left, bottom, w, h, paint);
+      } else { env.warn(complex); continue; }
       if (!rot && !flipH && !flipV) {
-        await table(env, tbl, w, h, x, height - y - h);
+        await drawFrame(x, height - y - h);
         continue;
       }
     }
@@ -402,8 +410,8 @@ async function drawTree(env, tree, links, height, inheritedLayer, depth = 0) {
         env.page.pushOperators(pdf.scale(w / width, h / space), pdf.translate(-points(start, 'x'), points(start, 'y')));
         await drawTree(env, shape, links, space, inheritedLayer, depth + 1);
       }
-    } else if (tag === 'graphicFrame') {
-      await table(env, tbl, w, h, 0, 0);
+    } else if (drawFrame) {
+      await drawFrame(0, 0);
     } else {
       const style = first(chain, 'style');
       if (number(attr(child(style, 'effectRef'), 'idx')) || first(props, 'effectLst')?.childElementCount || first(props, 'sp3d')) {
@@ -446,6 +454,7 @@ export async function renderPptx(ctx) {
   const tables = (await xml('ppt/tableStyles.xml'))?.documentElement;
   const measure = document.createElement('canvas').getContext('2d');
   const parts = new Map();
+  const charts = { count: 0 };
   async function part(target, type) {
     if (!target) return {};
     if (!parts.has(target)) {
@@ -485,7 +494,7 @@ export async function renderPptx(ctx) {
     const colorFile = await related(master, 'theme', 'theme');
     if (!layout.root || !master.root) warn('Layout o schema non disponibile. Controlla posizione e stile degli elementi.');
     const page = ctx.page(width, height);
-    const env = { ...ctx, page, tables, step, consume, measure, master: master.root, defaultText: child(presentation, 'defaultTextStyle'),
+    const env = { ...ctx, page, tables, charts, step, consume, measure, master: master.root, defaultText: child(presentation, 'defaultTextStyle'),
       ...theme(master.root, layout.root, slide.root, colorFile.root, warn),
       masterPh: master.placeholders || [], layoutPh: layout.placeholders || [] };
     const source = [slide, layout, master].find(item => path(item.root, 'cSld', 'bg'));

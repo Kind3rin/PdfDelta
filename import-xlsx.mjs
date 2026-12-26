@@ -1,5 +1,7 @@
 // Read the visible worksheet data only. Never evaluate formulas, follow
 // hyperlinks, or use workbook text as a selector, path or PDF action.
+import { address, printPage, printSettings } from './import-xlsx-print.mjs';
+
 const child = (el, tag) => el && Array.from(el.children).find(n => n.localName === tag);
 const nodes = (el, tag) => el ? Array.from(el.getElementsByTagNameNS('*', tag)) : [];
 const first = (el, tag) => el?.getElementsByTagNameNS('*', tag)[0];
@@ -10,15 +12,6 @@ const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const tooLarge = () => new Error('Il foglio è troppo esteso per il PDF. Prova con meno righe o colonne.');
 const unsupported = 'Alcuni formati numerici non sono riproducibili. Verifica i valori nel PDF.';
 const integer = (text, fallback) => /^\d+$/.test(text) ? Number(text) : fallback;
-
-function address(text) {
-  const match = /^\$?([A-Z]{1,3})\$?(\d{1,7})$/i.exec(text || '');
-  if (!match) return;
-  let col = 0;
-  for (const letter of match[1].toUpperCase()) col = 26 * col + letter.charCodeAt(0) - 64;
-  const row = Number(match[2]);
-  if (col <= 16384 && row >= 1 && row <= 1048576) return { col, row };
-}
 
 function stringValue(element) {
   // Ignore phonetic guides. Escaped underscores must only be decoded once.
@@ -210,7 +203,31 @@ function heading(xml, rows) {
   });
 }
 
-async function sheetData(xml, book, tick) {
+// A merged rectangle displays only its top-left cell. Ignore any residual
+// values stored in covered cells, even if the anchor is outside the selection.
+const cellKey = (row, col) => (row - 1) * 16384 + col;
+function mergedCells(xml, tables) {
+  const merges = nodes(first(xml, 'mergeCells'), 'mergeCell').map(merge =>
+    (attr(merge, 'ref') || '').split(':').map(address)).filter(([a, b]) =>
+    a && b && a.col <= b.col && a.row <= b.row);
+  if (merges.length * tables.length > 1000000) throw tooLarge();
+  const covered = new Set();
+  let count = 0;
+  for (const [a, b] of merges) {
+    for (const { area } of tables) {
+      const top = Math.max(a.row, area?.top ?? a.row), bottom = Math.min(b.row, area?.bottom ?? b.row);
+      const left = Math.max(a.col, area?.left ?? a.col), right = Math.min(b.col, area?.right ?? b.col);
+      if (bottom < top || right < left) continue;
+      if ((count += (bottom - top + 1) * (right - left + 1)) > 500000) throw tooLarge();
+      for (let r = top; r <= bottom; r++) {
+        for (let c = left; c <= right; c++) if (r !== a.row || c !== a.col) covered.add(cellKey(r, c));
+      }
+    }
+  }
+  return { merges, covered };
+}
+
+async function sheetData(xml, book, tick, print) {
   const { ctx, styles } = book;
   if (first(xml, 'drawing') || first(xml, 'legacyDrawing') || first(xml, 'picture')) {
     ctx.warn('Grafici, immagini, disegni e note del foglio non sono inclusi.');
@@ -219,58 +236,82 @@ async function sheetData(xml, book, tick) {
     ctx.warn('Formattazione condizionale e stili automatici delle tabelle possono mancare.');
   }
   if (first(xml, 'hyperlinks')) ctx.warn('I collegamenti nelle celle restano testo semplice.');
-  const config = columnInfo(xml), used = new Set(), rows = [];
+  const config = columnInfo(xml);
+  const tables = (print.areas || [null]).map(area => ({ area, rows: [], used: new Set(), config }));
+  const { merges, covered } = mergedCells(xml, tables);
   const all = nodes(first(xml, 'sheetData'), 'row');
   if (all.length > 200000) throw tooLarge();
+  const badAddress = () => new Error('Le coordinate delle celle non consentono di applicare l’area di stampa. Controlla il foglio in Excel.');
   let index = 0;
   for (const [i, row] of all.entries()) {
     if (i % 80 === 0) await tick(.35 * i / all.length);
-    index = integer(attr(row, 'r'), index + 1);
+    const next = integer(attr(row, 'r') ?? index + 1, 0);
+    if (print.areas && (next <= index || next > 1048576)) throw badAddress();
+    index = next;
     if (flag(row, 'hidden') || Number(attr(row, 'ht') ?? 18) === 0) continue;
-    const cells = new Map();
-    let col = 0, content = false;
+    const targets = print.areas ? tables.filter(({ area }) => index >= area.top && index <= area.bottom) : tables;
+    if (!targets.length) continue;
+    const height = clamp(Number(attr(row, 'ht')) || 18, 12, 409);
+    let col = 0;
     for (const el of row.children) {
       if (el.localName !== 'c') continue;
       if (++book.total > 200000) throw tooLarge();
-      col = address(attr(el, 'r'))?.col || col + 1;
+      const ref = attr(el, 'r'), point = address(ref);
+      if (print.areas && ref !== null && (point?.row !== index || point.col <= col)) throw badAddress();
+      col = point?.col || col + 1;
       const column = config.get(col);
-      if (column?.hidden) continue;
+      if (column?.hidden || covered.has(cellKey(index, col))) continue;
+      // Check membership before reading text, shared strings or cached formulas.
+      // Do not turn a disjoint selection into its bounding rectangle.
+      const selected = print.areas ? targets.filter(({ area }) => col >= area.left && col <= area.right) : targets;
+      if (!selected.length) continue;
       const id = integer(attr(el, 's') ?? attr(row, 's') ?? column?.style, 0);
       const style = styles[id] || styles[0];
       const { text, number } = cellValue(el, style, book);
       if (!text && !id) continue;
-      if ((book.characters += text.length) > 4000000 || text.length > 32767) throw tooLarge();
+      if ((book.characters += text.length * selected.length) > 4000000 || text.length > 32767 ||
+        (book.copies += selected.length) > 300000) throw tooLarge();
       const lines = text.split(/\r\n?|\n/).map(ctx.clean);
-      if (text) { used.add(col); content = true; }
-      cells.set(col, { text, lines, number, style });
+      for (const target of selected) {
+        if (target.rows.at(-1)?.index !== index) target.rows.push({ index, height, cells: new Map() });
+        const record = target.rows.at(-1);
+        if (text) { target.used.add(col); record.content = true; }
+        record.cells.set(col, { text, lines, number, style });
+      }
     }
-    if (content) rows.push({ index, height: clamp(Number(attr(row, 'ht')) || 18, 12, 409), cells });
   }
+  return tables.map(table => finishTable(xml, book, print, table, merges));
+}
+
+function finishTable(xml, book, print, table, merges) {
+  const { config, used, area } = table;
+  const rows = table.rows.filter(row => row.content);
   if (!rows.length) return;
   const indices = new Map(rows.map((row, i) => [row.index, i]));
-  let area = 0;
-  for (const merge of nodes(first(xml, 'mergeCells'), 'mergeCell')) {
-    const [a, b] = (attr(merge, 'ref') || '').split(':').map(address);
-    if (!a || !b || b.col < a.col || b.row < a.row) continue;
+  for (const [a, b] of merges) {
     const start = indices.get(a.row), cell = rows[start]?.cells.get(a.col);
     if (!cell?.text) continue;
-    if ((area += (b.row - a.row + 1) * (b.col - a.col + 1)) > 500000) throw tooLarge();
+    const bottom = Math.min(b.row, area?.bottom ?? b.row), right = Math.min(b.col, area?.right ?? b.col);
     let end = start;
-    while (end + 1 < rows.length && rows[end + 1].index <= b.row) end++;
+    while (end + 1 < rows.length && rows[end + 1].index <= bottom) end++;
     cell.end = end;
-    cell.last = b.col;
-    for (let c = a.col; c <= b.col; c++) {
+    cell.last = right;
+    for (let c = a.col; c <= right; c++) {
       if (!config.get(c)?.hidden) used.add(c);
-      for (let i = start; i <= end; i++) if (i !== start || c !== a.col) rows[i].cells.delete(c);
     }
   }
   const columns = [...used].sort((a, b) => a - b);
   if (columns.length > 512 || (book.slots += columns.length * rows.length) > 300000) throw tooLarge();
-  return { rows, columns, config, header: heading(xml, rows) };
+  const { titles } = print;
+  if (area && ((titles?.rows && (titles.rows.top < area.top || titles.rows.bottom > area.bottom)) ||
+    (titles?.cols && (titles.cols.left < area.left || titles.cols.right > area.right)))) {
+    book.ctx.warn('Le celle dei titoli fuori dall’area di stampa sono escluse.');
+  }
+  return { rows, columns, config, titles, header: heading(xml, rows) };
 }
 
 const margin = 30, top = 60;
-function measure(data, ctx) {
+function measure(data, ctx, pageSetup) {
   const { rows, columns, config, header } = data;
   const widths = columns.map(col => {
     const desired = config.get(col)?.width;
@@ -291,16 +332,24 @@ function measure(data, ctx) {
     return { col, ideal: Math.max(min, ideal), min };
   });
   const total = widths.reduce((n, c) => n + c.ideal, 0);
-  const orientation = ctx.options.orientation || 'auto';
-  const landscape = orientation === 'landscape' || (orientation === 'auto' && total > 595 - 2 * margin);
-  const width = landscape ? 842 : 595, height = landscape ? 595 : 842;
+  const { width, height } = printPage(pageSetup, total + 2 * margin, ctx);
   const capacity = width - 2 * margin, bands = [];
+  const titleCols = data.titles?.cols;
+  const fixed = titleCols ? widths.filter(c => c.col >= titleCols.left && c.col <= titleCols.right) : [];
+  const fixedWidth = fixed.reduce((sum, item) => sum + item.min, 0);
   let band = [], occupied = 0;
   for (const item of widths) {
     if (occupied + item.min > capacity) {
       bands.push(band);
       band = [];
       occupied = 0;
+      if (fixed.length) {
+        if (item.col > fixed.at(-1).col && fixedWidth + item.min <= capacity) {
+          // Each band needs its own x positions and fitted widths.
+          band = fixed.map(c => ({ ...c }));
+          occupied = fixedWidth;
+        } else ctx.warn('Non c’è spazio per ripetere tutte le colonne dei titoli di stampa.');
+      }
     }
     band.push(item);
     occupied += item.min;
@@ -381,11 +430,12 @@ function layout(rows, band, header, ctx) {
   return result;
 }
 
-async function renderTable(ctx, table, title, size, header, part, tick) {
+async function renderTable(ctx, table, title, size, data, part, tick) {
   const { rgb } = window.PDFLib;
   const ink = rgb(.12, .17, .24), muted = rgb(.33, .39, .46), border = rgb(.78, .82, .86);
   const light = rgb(.92, .95, .98), marker = rgb(.06, .44, .36);
   const { width, height } = size;
+  const { header, titles, rows } = data;
   const total = size.bands.length;
   const bold = ctx.font(true), font = ctx.font();
   const caption = ctx.clean(title);
@@ -430,7 +480,13 @@ async function renderTable(ctx, table, title, size, header, part, tick) {
     }
   }
   let page = start(), y = height - top;
-  let repeat = null;
+  const titleRows = titles?.rows;
+  const repeated = titleRows ? table.filter(({ index }) => rows[index].index >= titleRows.top &&
+    rows[index].index <= titleRows.bottom) : header >= 0 ? [table[header]] : [];
+  const lastTitle = repeated.at(-1)?.index;
+  const titleHeight = repeated.reduce((sum, row) => sum + row.height, 0);
+  const crossing = repeated.length && table.some(row =>
+    (row.index < repeated[0].index && row.end >= repeated[0].index) || (row.index <= lastTitle && row.end > lastTitle));
   for (let i = 0; i < table.length;) {
     await tick(i / table.length);
     let end = i, need = 0;
@@ -444,12 +500,15 @@ async function renderTable(ctx, table, title, size, header, part, tick) {
     if (y - need < margin) {
       page = start();
       y = height - top;
-      if (repeat && y - repeat.height - need >= margin) {
-        draw(page, repeat, y);
-        y -= repeat.height;
+      if (repeated.length && i > lastTitle) {
+        if (!crossing && y - titleHeight - need >= margin) {
+          for (const row of repeated) {
+            draw(page, row, y);
+            y -= row.height;
+          }
+        } else if (titleRows) ctx.warn('Non è stato possibile ripetere tutti i titoli di stampa su ogni pagina.');
       }
     }
-    if (i === header && end === i) repeat = table[i];
     for (; i <= end; i++) {
       draw(page, table[i], y);
       y -= table[i].height;
@@ -460,16 +519,16 @@ async function renderTable(ctx, table, title, size, header, part, tick) {
 export async function renderXlsx(ctx) {
   const workbook = await ctx.xml(ctx.main, true);
   const relations = await ctx.rels(ctx.main);
-  if (nodes(first(workbook, 'definedNames'), 'definedName').some(item => attr(item, 'name') === '_xlnm.Print_Area')) {
-    ctx.warn('Il PDF include tutte le celle visibili anche fuori dalle aree di stampa di Excel.');
-  }
-  const sheets = nodes(first(workbook, 'sheets'), 'sheet').filter(el => !['hidden', 'veryHidden'].includes(attr(el, 'state')));
+  const allSheets = nodes(first(workbook, 'sheets'), 'sheet');
+  // localSheetId is a zero-based workbook position, including hidden sheets.
+  const settings = printSettings(workbook, allSheets, ctx);
+  const sheets = allSheets.filter(el => !['hidden', 'veryHidden'].includes(attr(el, 'state')));
   if (!sheets.length) throw new Error('Non ci sono fogli visibili da convertire.');
   if (sheets.length > 500) throw tooLarge();
   await ctx.tick('Lettura degli stili Excel…', 0);
   const shared = await ctx.xml('xl/sharedStrings.xml');
   const book = { ctx, from1904: flag(first(workbook, 'workbookPr'), 'date1904'),
-    strings: nodes(shared, 'si').map(stringValue), total: 0, characters: 0, slots: 0,
+    strings: nodes(shared, 'si').map(stringValue), total: 0, characters: 0, copies: 0, slots: 0,
     styles: styles(await ctx.xml('xl/styles.xml'), await ctx.xml('xl/theme/theme1.xml'), ctx.warn) };
   for (const [i, sheet] of sheets.entries()) {
     const tick = fraction => ctx.tick('Foglio ' + (i + 1) + ' di ' + sheets.length, (i + fraction) / sheets.length);
@@ -482,14 +541,25 @@ export async function renderXlsx(ctx) {
       ctx.warn('I fogli grafico e quelli privi di celle compatibili sono esclusi.');
       continue;
     }
-    const data = await sheetData(xml, book, tick);
-    if (!data) continue;
+    const print = settings.get(sheet);
+    const tables = await sheetData(xml, book, tick, print);
     await tick(.36);
-    const size = measure(data, ctx);
-    for (const [b, band] of size.bands.entries()) {
-      const table = layout(data.rows, band, data.header, ctx);
-      await renderTable(ctx, table, attr(sheet, 'name') || 'Foglio ' + (i + 1), size, data.header, b + 1,
-        fraction => tick(.4 + .6 * (b + fraction) / size.bands.length));
+    for (const [index, data] of tables.entries()) {
+      if (!data) {
+        if (print.areas) ctx.warn('Le aree di stampa prive di celle visibili sono escluse.');
+        continue;
+      }
+      const size = measure(data, ctx, first(xml, 'pageSetup'));
+      const title = (attr(sheet, 'name') || 'Foglio ' + (i + 1)) +
+        (tables.length > 1 ? ' · Area ' + (index + 1) + '/' + tables.length : '');
+      for (const [b, band] of size.bands.entries()) {
+        const table = layout(data.rows, band, data.header, ctx);
+        await renderTable(ctx, table, title, size, data, b + 1,
+          fraction => tick(.4 + .6 * (index + (b + fraction) / size.bands.length) / tables.length));
+      }
     }
+  }
+  if (!ctx.doc.getPageCount() && sheets.some(sheet => settings.get(sheet).areas)) {
+    throw new Error('Le aree di stampa di Excel non contengono celle visibili. Controlla la selezione nel foglio.');
   }
 }
