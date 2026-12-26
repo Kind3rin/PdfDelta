@@ -36,7 +36,7 @@ function worker({ cached, response, offline = false, quota = false } = {}) {
       skipWaiting: async () => {},
     },
     caches: {
-      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v61'],
+      keys: async () => ['another-app-v1', 'pdfdelta-static-v37', 'pdfdelta-static-v60', 'pdfdelta-static-v62'],
       delete: async (key) => deleted.push(key),
       open: async () => cache,
     },
@@ -89,6 +89,14 @@ test('query links load the latest page online and never persist query values', a
 test('a temporary hosting failure falls back to the last installed application', async () => {
   const cached = new Response('installed');
   const sw = worker({ response: new Response('Unavailable', { status: 503 }), cached });
+  assert.equal(await sw.request('https://example.com/PdfDelta/?fbclid=demo', 'GET', 'navigate'), cached);
+  assert.deepEqual(sw.reads, ['https://example.com/PdfDelta/']);
+  assert.deepEqual(sw.writes, []);
+});
+
+test('an installed copy still opens when the host throttles a tracked link', async () => {
+  const cached = new Response('installed');
+  const sw = worker({ response: new Response('Limit', { status: 429 }), cached });
   assert.equal(await sw.request('https://example.com/PdfDelta/?fbclid=demo', 'GET', 'navigate'), cached);
   assert.deepEqual(sw.reads, ['https://example.com/PdfDelta/']);
   assert.deepEqual(sw.writes, []);

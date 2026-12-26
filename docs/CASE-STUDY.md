@@ -11,6 +11,37 @@ in **648 ms** contro i **2.374 ms** della versione iniziale, in mediana su quest
 | 3 | `f49519c` | 487 ms | 223 ms | 523 ms |
 | 3 | Nuovo workspace | 379 ms | 152 ms | 398 ms |
 
+## Installare l’app con meno richieste
+
+Su un profilo pulito la versione 2.6.0 richiedeva 168 file separati per le mappe
+dei caratteri di PDF.js. Ora il [processo di build](../scripts/build-site.mjs)
+li raggruppa in un file da 1.165.667 byte. Il [service worker](../sw.js) restituisce
+l’intervallo richiesto dal lettore. I file singoli restano accessibili se il browser
+sta ancora installando il sito. Il [test offline](../scripts/check-offline-protection.mjs)
+confronta tutti i segmenti byte per byte con le mappe di origine.
+
+| Misura locale | 2.6.0 | 2.7.0 |
+| --- | ---: | ---: |
+| Home pronta, mediana | 516 ms | 528 ms |
+| App disponibile offline, mediana | 3.873 ms | 2.128 ms |
+| Richieste GET al server | 327 | 169 |
+| Totale corpi delle risposte | 11.489.318 byte | 11.571.580 byte |
+| Voci nella cache dell’app | 282 | 122 |
+
+Il 26 dicembre 2026 il [benchmark](../scripts/benchmark-install.mjs) ha alternato
+quattro profili puliti per versione su Windows ARM64 e Chromium 153 headless a
+1440 × 1000. Il server HTTP/1.1 locale aggiungeva 25 ms per richiesta, senza
+compressione. L’attivazione del service worker ha richiesto il 45% di tempo
+in meno. I byte complessivi sono aumentati dello 0,72%. I tempi della home
+si sovrappongono, con intervalli di 509–530 e 518–544 ms.
+
+Per ripetere la misura, prepara due build in cartelle distinte. La prima
+deve contenere la versione `6faa638` e la seconda la 2.7.0. Esegui
+`node scripts/benchmark-install.mjs dist/precedente dist/site 4 25`.
+La prova riapre la pagina offline cambiando il parametro di tracciamento
+e verifica che la cache non lo conservi. Su reti pubbliche e dispositivi
+fisici le latenze possono essere diverse.
+
 ## Dove si perdeva tempo
 
 La [versione iniziale](https://github.com/Kind3rin/PdfDelta/blob/f49519c9f2035e8f06c703257e449a073c620ff0/workspace.mjs)

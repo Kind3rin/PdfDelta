@@ -1,10 +1,13 @@
 // The build puts all dependent assets under the same content-addressed URL.
 // In development the directory is empty and modules are served from the root.
 const BUILD = '';
+// The production build combines 168 small character maps into a single
+// offline download. Development uses the individual files as before.
+const CMAP_SIZES = [];
 const ASSET_ROOT = BUILD ? './' + BUILD + '/' : './';
 importScripts(ASSET_ROOT + 'vendor/pdfjs-assets.js');
 const CACHE_PREFIX = "pdfdelta-static-";
-const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v61');
+const CACHE_NAME = CACHE_PREFIX + (BUILD || 'v62');
 const PAGES = [
   "./",
   "./index.html",
@@ -93,6 +96,17 @@ const BUNDLE = [
 ];
 const ASSETS = [...PAGES, ...STATIC, ...BUNDLE.map(path => ASSET_ROOT + path.slice(2))];
 const ASSET_URLS = new Set(ASSETS.map((asset) => new URL(asset, self.registration.scope).href));
+const CMAP_PACK = new URL(ASSET_ROOT + 'vendor/pdfjs/cmaps.bin', self.registration.scope).href;
+const cmaps = new Map();
+let packSize = 0;
+const INSTALL_ASSETS = CMAP_SIZES.length ? [CMAP_PACK, ...ASSETS.filter(path => {
+  if (!path.endsWith('.bcmap')) return true;
+  const length = CMAP_SIZES[cmaps.size];
+  cmaps.set(new URL(path, self.registration.scope).href, [packSize, packSize + length]);
+  packSize += length;
+  return false;
+})] : ASSETS;
+
 // Optional OCR downloads are fetched and cached only when the user requests them.
 for (const name of ['worker.min.js', 'tesseract-core-simd-lstm.js', 'tesseract-core-simd-lstm.wasm', 'ita.traineddata.gz', 'eng.traineddata.gz']) {
   ASSET_URLS.add(new URL(ASSET_ROOT + 'vendor/ocr/' + name, self.registration.scope).href);
@@ -100,7 +114,7 @@ for (const name of ['worker.min.js', 'tesseract-core-simd-lstm.js', 'tesseract-c
 const PAGE_URLS = new Set(PAGES.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", (event) => {
-  const freshAssets = ASSETS.map(asset => new Request(new URL(asset, self.registration.scope), { cache: 'reload' }));
+  const freshAssets = INSTALL_ASSETS.map(asset => new Request(new URL(asset, self.registration.scope), { cache: 'reload' }));
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(freshAssets)).then(() => self.skipWaiting()));
 });
 
@@ -128,7 +142,7 @@ self.addEventListener("fetch", (event) => {
         // A shared link can be fresh in the HTTP cache for minutes after a
         // deploy. Always request the current HTML. Assets remain cache-first.
         const response = await fetch(event.request, { cache: 'no-store' });
-        if (response.status < 500) return response;
+        if (response.status < 500 && response.status !== 429) return response;
         const cache = await caches.open(CACHE_NAME);
         return await cache.match(assetUrl.href) || response;
       } catch {
@@ -142,6 +156,14 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
+      const range = cmaps.get(assetUrl.href);
+      if (range) {
+        const packed = await cache.match(CMAP_PACK);
+        if (packed) {
+          const blob = await packed.blob();
+          if (blob.size === packSize) return new Response(blob.slice(...range, 'application/octet-stream'));
+        }
+      }
       const cached = await cache.match(event.request);
       // Keep each deployed shell coherent: activation switches the entire version.
       if (cached) return cached;

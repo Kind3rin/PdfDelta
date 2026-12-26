@@ -56,6 +56,19 @@ for (const file of pages) {
   });
   writeFileSync(resolve(out, file), html);
 }
-if (!worker.includes("const BUILD = '';")) throw new Error('Versione cache mancante');
-writeFileSync(resolve(out, 'sw.js'), worker.replace("const BUILD = '';", "const BUILD = '" + build + "';"));
+// Match the exact order used by PDF.js in the service worker. Keep the
+// individual URLs available for the first visit and browsers without a worker.
+const manifest = readFileSync(resolve(vendor, 'pdfjs-assets.js'), 'utf8');
+const ordered = JSON.parse(manifest.slice(manifest.indexOf('['), manifest.lastIndexOf(']') + 1));
+const maps = ordered.filter(path => path.endsWith('.bcmap')).map(path => {
+  if (!/^\.\/vendor\/pdfjs\/cmaps\/[\w.-]+\.bcmap$/.test(path)) throw new Error('Percorso CMap non valido');
+  return readFileSync(resolve(root, path));
+});
+if (!maps.length || !worker.includes("const BUILD = '';") || !worker.includes('const CMAP_SIZES = [];')) {
+  throw new Error('Versione cache o mappe PDF.js mancanti');
+}
+writeFileSync(resolve(directory, 'vendor/pdfjs/cmaps.bin'), Buffer.concat(maps));
+writeFileSync(resolve(out, 'sw.js'), worker
+  .replace("const BUILD = '';", "const BUILD = '" + build + "';")
+  .replace('const CMAP_SIZES = [];', 'const CMAP_SIZES = ' + JSON.stringify(maps.map(buf => buf.length)) + ';'));
 console.log('PdfDelta · dist/site/' + build);
