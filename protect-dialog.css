@@ -1,0 +1,90 @@
+#protectDialog {
+  --side: 24px;
+  width: min(500px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+}
+#protectDialog p { margin: 0 }
+#protectDialog header, #protectDialog footer, .protect-actions, .protect-note,
+#protectShow, .protect-actions button { display: flex; align-items: center; gap: 10px }
+#protectDialog header { padding: 17px var(--side); border-bottom: 1px solid var(--line) }
+#protectDialog h2 { flex: 1; padding: 0; font-size: 22px }
+.protect-badge {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: none;
+  border-radius: 12px; color: var(--green); background: color-mix(in srgb,var(--green) 10%,var(--surface));
+}
+.protect-badge .icon { width: 22px; height: 22px }
+#protectClose { width: 44px; height: 44px; margin-right: -6px }
+.protect-body { min-width: 0; padding: 18px var(--side) 20px }
+#protectSummary { font-size: 15px; color: var(--ink) }
+.protect-field { display: grid; gap: 7px; margin-top: 16px }
+.protect-field label { font-weight: 750 }
+.protect-field input {
+  width: 100%; min-height: 48px; font: 16px/1.35 ui-monospace, Consolas, monospace;
+  border: 1px solid var(--subtle); padding: 11px 12px; scroll-margin-block: 36px;
+}
+.protect-field input:focus { border-color: var(--ink) }
+.protect-field input[aria-invalid=true] { border-color: var(--accent-ink) }
+.protect-entry { position: relative; min-width: 0 }
+#protectPassword { padding-right: 114px }
+#protectShow {
+  position: absolute; inset: 2px 2px 2px auto; min-width: 104px; min-height: 44px;
+  justify-content: center; font-size: 13px; gap: 6px; border-radius: 7px;
+}
+#protectShow:focus-visible { outline-offset: -3px }
+#protectShow:hover, .protect-actions button:enabled:hover { background: var(--soft) }
+#protectDialog #protectHint { font-size: 13px }
+.protect-actions { margin: 5px -7px; justify-content: space-between; gap: 2px }
+.protect-actions button { min-height: 44px; padding: 0 7px; gap: 7px }
+#protectGenerate { color: var(--accent-ink) }
+#protectError, #protectStatus { font-weight: 650; scroll-margin-block: 12px }
+#protectError:not(:empty), #protectStatus:not(:empty) { padding: 3px 0 12px }
+#protectError { color: var(--accent-ink) }
+#protectStatus { color: var(--green) }
+.protect-note {
+  background: var(--soft); border-radius: 11px; align-items: flex-start; padding: 13px 15px;
+}
+.protect-note .icon { color: var(--green); margin-top: 1px }
+#protectDialog #protectNotice { color: var(--ink); font-size: 13px }
+#protectNotice strong { letter-spacing: 0 }
+#protectDialog footer {
+  border-top: 1px solid var(--line); padding: 16px var(--side); justify-content: flex-end;
+}
+#protectDialog footer button { min-height: 46px }
+@media (max-width: 480px) {
+  #protectDialog { --side: 16px; width: calc(100vw - 16px); border-radius: 16px }
+  #protectDialog header { padding-block: 11px }
+  #protectDialog h2 { font-size: 20px }
+  .protect-body { padding-block: 14px }
+  #protectSummary { font-size: 14px }
+  .protect-field { position: relative; margin-top: 13px }
+  .protect-field label[for=protectPassword] { padding-top: 8px }
+  .protect-entry { position: static }
+  #protectShow { inset: -10px -8px auto auto; min-width: 98px }
+  #protectPassword { padding-right: 12px }
+  #protectDialog footer { padding-block: 13px; gap: 8px }
+  #protectDialog footer button { padding: 10px; font-size: 13px; gap: 6px }
+  #protectSubmit { flex: 1 }
+  .protect-actions button { font-size: 13px }
+}
+@media (max-width: 355px) {
+  #protectDialog { --side: 13px }
+  #protectSubmit .icon { display: none }
+  #protectDialog .protect-field input { padding-inline: 8px; letter-spacing: -.025em }
+}
+@media (max-height: 620px) {
+  #protectDialog { --side: 16px }
+  #protectDialog header, #protectDialog footer { padding-block: 7px }
+  #protectDialog footer { position: sticky; bottom: 0; z-index: 1; background: var(--surface) }
+  #protectDialog { scroll-padding-bottom: 65px }
+  .protect-body { padding-block: 10px }
+  .protect-field { margin-top: 10px; gap: 5px }
+  .protect-actions { margin-block: 2px }
+  .protect-note { padding: 8px 11px }
+  #protectError:not(:empty), #protectStatus:not(:empty) { padding-bottom: 8px }
+}

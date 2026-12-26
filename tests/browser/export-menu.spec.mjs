@@ -39,7 +39,7 @@ test('export formats require PDF pages and share the PDF download lock', async (
   await expect(page.locator('#wsFormatPicker')).toBeHidden();
 });
 
-test('keyboard and pointer open the four format tools without starting an export', async ({ page }) => {
+test('keyboard and pointer open the format tools without starting an export', async ({ page }) => {
   await page.locator('#homeDemo').click();
   const trigger = page.getByRole('button', { name: 'Esporta in un altro formato' });
   const picker = page.getByRole('dialog', { name: 'Esporta come' });
@@ -49,7 +49,7 @@ test('keyboard and pointer open the four format tools without starting an export
   await expect(trigger).toBeEnabled();
   await trigger.focus();
   await page.keyboard.press('Enter');
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(5);
   await expect(rows.first()).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(rows.last()).toBeFocused();
@@ -65,6 +65,10 @@ test('keyboard and pointer open the four format tools without starting an export
     await expect(page.locator('#toolOptions select').first()).toBeFocused();
     await expect(page.locator('#runTool')).toBeEnabled();
   }
+  await trigger.click();
+  await picker.locator('[data-export-tool="protect"]').click();
+  await expect(page.locator('#protectPassword')).toBeFocused();
+  await page.locator('#protectCancel').click();
   expect(downloads).toEqual([]);
 });
 
@@ -88,7 +92,7 @@ test('the split control and dark dialog fit a 320 pixel viewport', async ({ page
   await trigger.click();
   const dialog = page.locator('#wsFormatPicker');
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.tool-art')).toHaveCount(4);
+  await expect(dialog.locator('.tool-art')).toHaveCount(5);
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
   await dialog.getByRole('button', { name: 'Chiudi' }).click();
   await expect(trigger).toBeFocused();

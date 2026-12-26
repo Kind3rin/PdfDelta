@@ -4,7 +4,8 @@ import { icon, toolIcon } from './icons.mjs';
 const active = tools.filter(tool => ['attivo', 'parziale'].includes(tool.status));
 const popular = [
   'merge', 'split', 'compress-scan', 'edit-pdf', 'office-to-pdf', 'images-to-pdf',
-  'ocr', 'redact', 'workflow', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint',
+  'ocr', 'protect', 'redact', 'workflow', 'pdf-to-word', 'pdf-to-excel',
+  'pdf-to-powerpoint', 'pdf-to-jpg', 'rotate', 'watermark',
 ].map(id => active.find(tool => tool.id === id));
 const labels = {
   merge: ['Unisci PDF', 'Combina più file in un unico PDF.'],
@@ -23,6 +24,7 @@ const labels = {
   watermark: ['Filigrana', 'Inserisci un testo in sovrimpressione.'],
   'clean-metadata': ['Pulisci metadati', 'Rimuovi autore, titolo e altri dettagli.'],
   ocr: ['Riconosci testo', 'Rendi ricercabile una scansione con OCR.'],
+  protect: ['Proteggi PDF', 'Aggiungi una password di apertura.'],
   redact: ['Oscura dati', 'Elimina le aree sensibili dalla copia.'],
   workflow: ['Automazioni', 'Ripeti più operazioni su tanti PDF.'],
 };

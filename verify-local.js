@@ -558,6 +558,10 @@ async function main() {
       const sample = await officeExample('docx', signal);
       const converted = await fromOffice(sample, { signal });
       await report('office-to-pdf', converted.file);
+      const { protectPdf } = await modules('./pdf-protect.mjs');
+      const password = crypto.randomUUID();
+      const sealed = await protectPdf(source, { password, signal });
+      outputChecks.protect = await validateOutput('protect', { blob: sealed, filename: sealed.name, password });
       await report('workflow', await processPdf(source, examples[2], 'bozza.pdf', signal, () => {}));
       const redaction = pdfjsLib.getDocument({ data: threePages.slice(), owner: 'workspace' });
       try {
@@ -659,8 +663,8 @@ async function main() {
 
     if (!value.libs.pdfLib || !value.libs.jszip || !value.libs.pdfjs || !value.libs.qrcode) failures.push("librerie mancanti");
     if (value.worker !== `${staticSite.origin}${bundle}/vendor/pdfjs/build/pdf.worker.min.mjs`) failures.push("worker PDF.js non locale");
-    const popular = ['merge', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'];
-    if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 12 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !popular.every(id => value.initialUx.popularTools.includes(id)) || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("80 strumenti")) failures.push("UX iniziale non riuscita");
+    const popular = ['protect', 'merge', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint'];
+    if (value.initialUx.firstHeading !== "Il tuo spazio PDF." || !value.initialUx.homeVisible || value.initialUx.popularCount !== 16 || value.initialUx.editorReady || !value.initialUx.editorEmpty || !popular.every(id => value.initialUx.popularTools.includes(id)) || !value.initialUx.roadmapHidden || !value.initialUx.catalogInsights.includes("81 strumenti")) failures.push("UX iniziale non riuscita");
     if (value.merge !== "Documenti-uniti.pdf") failures.push("merge non riuscito");
     if (value.guidedUx.selected !== value.merge || value.guidedUx.runText !== "Unisci e scarica" ||
       !value.guidedUx.singleAction || value.guidedUx.pages !== 2 ||

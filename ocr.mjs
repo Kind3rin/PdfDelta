@@ -3,7 +3,7 @@ import { readScans, pageRange, addTextLayer } from './ocr-document.mjs';
 import { viewportFor, readBytes } from './pdf-engine.mjs';
 import { createReview } from './ocr-review.mjs';
 
-export async function openOcr(file, { onApply, mixed = false }) {
+export async function openOcr(file, { onApply, mixed = false, confirmExport = () => true }) {
   const panel = document.createElement('dialog');
   panel.id = 'ocr';
   panel.setAttribute('aria-labelledby', 'ocrTitle');
@@ -224,6 +224,7 @@ export async function openOcr(file, { onApply, mixed = false }) {
   });
   const joined = () => entries.map(text).join('\n\n');
   $('ocrTxt').onclick = () => {
+    if (!confirmExport()) return;
     const anchor = document.createElement('a');
     anchor.download = file.name.replace(/\.pdf$/i, '') + '.txt';
     anchor.href = URL.createObjectURL(new Blob([joined()], { type: 'text/plain;charset=utf-8' }));

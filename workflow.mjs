@@ -57,7 +57,7 @@ function archive(files, signal, report) {
   });
 }
 
-export function openWorkflow({ files = [], onApply, onExample } = {}) {
+export function openWorkflow({ files = [], onApply, onExample, confirmExport = () => true } = {}) {
   const open = document.querySelector('#workflow[open]');
   if (open) return open;
   const dialog = document.createElement('dialog');
@@ -147,7 +147,7 @@ export function openWorkflow({ files = [], onApply, onExample } = {}) {
     item.detail = detail;
     const tools = row.querySelector('.wf-tools');
     if (item.output) {
-      const save = button('Scarica ' + item.output.name, 'download', () => download(item.output));
+      const save = button('Scarica ' + item.output.name, 'download', () => confirmExport() && download(item.output));
       save.dataset.download = '';
       tools.append(save);
       if (onApply) {
@@ -460,7 +460,7 @@ export function openWorkflow({ files = [], onApply, onExample } = {}) {
   $('Run').onclick = () => run(queue.filter(item => !item.output));
   $('Cancel').onclick = stop;
   $('Zip').onclick = async () => {
-    if (active || !ready().length) return;
+    if (active || !ready().length || !confirmExport()) return;
     const signal = lock('zip');
     notice('Creazione dello ZIP…');
     try {

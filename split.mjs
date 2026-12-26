@@ -260,7 +260,7 @@ export async function openSplit(file, { download }) {
           });
           signal.throwIfAborted();
           if (index !== undefined) {
-            download(output[0].blob, names[index]);
+            if (download(output[0].blob, names[index]) === false) return status('Download annullato.');
             status('Download avviato · ' + names[index]);
             return;
           }
@@ -290,7 +290,7 @@ export async function openSplit(file, { download }) {
           name = names[index ?? 0];
         }
         signal.throwIfAborted();
-        download(blob, name);
+        if (download(blob, name) === false) return status('Download annullato.');
         status('Download avviato · ' + name);
       } catch (error) {
         status(signal.aborted ? 'Operazione annullata.' : error.message || 'Impossibile creare i PDF.', !signal.aborted);

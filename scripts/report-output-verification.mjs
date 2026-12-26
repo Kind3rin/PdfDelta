@@ -11,6 +11,7 @@ const rows = active.map(tool => {
   let evidence = 'Contenuto testuale non vuoto';
   if (check.format === 'pdf') {
     evidence = check.pages === 1 ? '1 pagina riaperta e renderizzata' : `${check.pages} pagine riaperte e renderizzate`;
+    if (tool.id === 'protect') evidence = 'Password richiesta e 3 pagine riaperte in ordine con la password corretta';
   } else if (check.format === 'zip') {
     const n = check.entries.length;
     evidence = n === 1 ? '1 file interno riaperto con CRC valido' : `${n} file interni riaperti con CRC valido`;
@@ -29,6 +30,7 @@ ${active.length}/${active.length} strumenti attivi con almeno un caso sintetico 
 Generato da verify-local.js e scripts/report-output-verification.mjs.
 
 I PDF sono riaperti con pdf-lib e PDF.js, verificati nel numero di pagine e renderizzati.
+Per il PDF cifrato viene usato PDF.js sia senza password sia con quella generata per la prova.
 Controlli mirati verificano ordine/estrazione pagine, testo della firma e dei moduli,
 metadati, annotazioni, allegati e suddivisioni ZIP. L'export finale senza modifiche
 alle pagine è verificato anche byte per byte dalla suite workspace.

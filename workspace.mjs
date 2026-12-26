@@ -4,6 +4,11 @@ import { createPageReader, createComparison, iconButton } from './workspace-read
 import { createDemo, createDemoBatch, createOfficeDemo, createMixedDemo, createSplitDemo } from './demo.mjs';
 import { createHistory } from './workspace-history.mjs';
 
+async function requestPassword(options) {
+  const { askForPassword } = await import('./password-dialog.mjs');
+  return askForPassword(options);
+}
+
 export function initWorkspace(bridge) {
   const host = document.querySelector('#visualWorkspace');
   const $ = id => host.querySelector('#' + id);
@@ -35,6 +40,7 @@ export function initWorkspace(bridge) {
   });
   host.querySelector('.ws-toolbar').append(historyButton);
   const getFiles = () => [...new Set(history.pages.map(page => sources.get(page.source).file))];
+  const getDocuments = (pages = history.pages) => [...new Set(pages.map(page => sources.get(page.source).doc))];
   const publishFiles = () => window.dispatchEvent(new CustomEvent('pdfdelta-history', { detail: getFiles() }));
   let serial = 0, busy = false, cancel = false, generation = 0, limit = 60;
   let selectedAnchor, outputName = '';
@@ -149,11 +155,15 @@ export function initWorkspace(bridge) {
   async function job(action) {
     if (busy) return;
     busy = true; cancel = false; jobAbort = new AbortController(); $('wsError').hidden = true; controls();
-    try { await action(); return true; } catch (error) { if (error.name === 'AbortError') status(error.message); else showError(error.message); return false; }
+    try { await action(jobAbort.signal); return true; } catch (error) { if (error.name === 'AbortError') status(error.message); else showError(error.message); return false; }
     finally { busy = false; controls(); }
   }
-  function open(files, replace = false, options = {}) {
-    return job(() => importFiles(files, replace, options));
+  async function open(files, replace = false, options = {}) {
+    const success = await job(() => importFiles(files, replace, options));
+    if (!success && !busy && $('wsError').hidden) {
+      (history.pages.length ? $('wsImport') : $('flowOpen'))?.focus({ preventScroll: true });
+    }
+    return success;
   }
   async function importFiles(files, replace, { operation } = {}) {
     const incoming = [...files];
@@ -170,7 +180,7 @@ export function initWorkspace(bridge) {
       for (const [i, original] of incoming.entries()) {
         checkCancelled();
         status(`Apertura documento ${i + 1} di ${incoming.length}: ${original.name}`);
-        const { file, document: doc } = await readEditableSource(original, { signal: jobAbort.signal });
+        const { file, document: doc, hadPassword } = await readEditableSource(original, { signal: jobAbort.signal, requestPassword });
         checkCancelled();
         preparedTotal += file.size - original.size;
         if (preparedTotal > 200 * 1024 * 1024) throw new Error('Le copie modificabili superano 200 MB. Apri meno documenti insieme.');
@@ -182,7 +192,7 @@ export function initWorkspace(bridge) {
         });
         const reader = await task.promise;
         const key = `source-${++serial}`;
-        staged.push({ key, file, doc, reader, task, rotations });
+        staged.push({ key, file, doc, reader, task, rotations, hadPassword });
         rotations.forEach((rotation, index) => pages.push({ id: `${key}-${index}`, source: key, index, rotation }));
       }
       checkCancelled();
@@ -403,7 +413,10 @@ export function initWorkspace(bridge) {
     void job(async () => {
       const file = await compose(pages);
       checkCancelled();
-      bridge.download(file, name.replace(/\.pdf$/i, '-versione-' + (index + 1) + '.pdf'));
+      const filename = name.replace(/\.pdf$/i, '-versione-' + (index + 1) + '.pdf');
+      if (!await bridge.exportWorkspace(file, filename, getDocuments(pages), jobAbort.signal)) {
+        status('Download annullato. I file sono invariati.'); return;
+      }
       status('Versione scaricata. Il documento aperto è invariato.');
     });
   }
@@ -531,7 +544,9 @@ export function initWorkspace(bridge) {
     void job(async () => {
       const file = await compose(pages);
       checkCancelled();
-      bridge.download(file, filename);
+      if (!await bridge.exportWorkspace(file, filename, getDocuments(pages), jobAbort.signal)) {
+        status('Download annullato. I file sono invariati.'); return;
+      }
       status(selectionOnly ? 'Selezione scaricata. Il documento è rimasto intatto.' : 'PDF esportato. Le modifiche restano disponibili.');
     });
   }
@@ -598,6 +613,9 @@ export function initWorkspace(bridge) {
   render();
   return {
     isBusy: () => busy,
+    runJob: job,
+    getDocuments,
+    get hasPasswordFiles() { return history.pages.some(page => sources.get(page.source).hadPassword); },
     open,
     clear,
     retainFiles,

@@ -64,14 +64,24 @@ export async function validateOutput(tool, output) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const extension = filename.split('.').pop().toLowerCase();
   if (extension === 'pdf') {
-    const doc = await window.PDFLib.PDFDocument.load(bytes);
-    require(doc.getPageCount() > 0, 'PDF senza pagine');
-    const task = window.pdfjsLib.getDocument({ data: bytes.slice(), owner: 'workspace' });
+    const sealed = tool === 'protect';
+    let doc;
+    if (sealed) {
+      const locked = window.pdfjsLib.getDocument({ data: bytes.slice(), owner: 'workspace' });
+      try {
+        const refused = await locked.promise.then(() => false, error => error.name === 'PasswordException' && error.code === 1);
+        require(refused, 'la copia deve richiedere la password');
+      } finally { await locked.destroy(); }
+    } else {
+      doc = await window.PDFLib.PDFDocument.load(bytes);
+      require(doc.getPageCount() > 0, 'PDF senza pagine');
+    }
+    const task = window.pdfjsLib.getDocument({ data: bytes.slice(), owner: 'workspace', password: output.password });
     let reader;
     const texts = [];
     try {
       reader = await task.promise;
-      require(reader.numPages === doc.getPageCount(), 'lettori discordanti sul numero di pagine');
+      if (doc) require(reader.numPages === doc.getPageCount(), 'lettori discordanti sul numero di pagine');
       for (let index = 1; index <= reader.numPages; index++) {
         const page = await reader.getPage(index);
         texts.push((await page.getTextContent()).items.map(item => item.str).join(' '));
@@ -80,7 +90,7 @@ export async function validateOutput(tool, output) {
         await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
         canvas.width = canvas.height = 0;
       }
-      const counts = { merge: 2, 'merge-mixed': 3, interleave: 2, 'cover-page': 2, 'poster-tiles': 4, 'duplicate-pages': 2, 'contact-sheet': 1, 'extract-by-text': 1, 'remove-by-text': 1, 'remove-duplicates': 1, 'edit-pdf': 1 };
+      const counts = { protect: 3, merge: 2, 'merge-mixed': 3, interleave: 2, 'cover-page': 2, 'poster-tiles': 4, 'duplicate-pages': 2, 'contact-sheet': 1, 'extract-by-text': 1, 'remove-by-text': 1, 'remove-duplicates': 1, 'edit-pdf': 1 };
       if (counts[tool]) require(reader.numPages === counts[tool], `attese ${counts[tool]} pagine, trovate ${reader.numPages}`);
       const joined = texts.join('\n');
       if (tool === 'workflow') require(texts.length === 3 && texts.every(text => text.includes('BOZZA')), 'filigrana incompleta');
@@ -101,7 +111,7 @@ export async function validateOutput(tool, output) {
         require(attachments.has('attach-logo.png') && attachments.has('note.txt'), 'nomi allegati errati');
         require(new TextDecoder().decode(await reader.getAttachmentContent('note.txt')) === 'nota allegata', 'contenuto allegato alterato');
       }
-      const orderedText = { 'extract-pages': ['Pagina 2', 'Pagina 3'], 'remove-pages': ['Pagina 1', 'Pagina 3'], 'reorder-pages': ['Pagina 3', 'Pagina 1', 'Pagina 2'], 'reverse-pages': ['Pagina 3', 'Pagina 2', 'Pagina 1'] };
+      const orderedText = { protect: ['Pagina 1', 'Pagina 2', 'Pagina 3'], 'extract-pages': ['Pagina 2', 'Pagina 3'], 'remove-pages': ['Pagina 1', 'Pagina 3'], 'reorder-pages': ['Pagina 3', 'Pagina 1', 'Pagina 2'], 'reverse-pages': ['Pagina 3', 'Pagina 2', 'Pagina 1'] };
       if (orderedText[tool]) require(texts.length === orderedText[tool].length && texts.every((text, i) => text.includes(orderedText[tool][i])), 'ordine o selezione pagine errati');
       if (tool === 'rotate') require(doc.getPages().every(page => page.getRotation().angle === 90), 'rotazione non applicata');
       if (tool === 'nup') require(doc.getPageCount() === 2 && joined.includes('Pagina 3'), 'impaginazione N-up errata');
@@ -109,7 +119,7 @@ export async function validateOutput(tool, output) {
       const extraText = { watermark: 'Copia di prova', 'sign-text': 'Firma di prova', 'text-to-pdf': 'Testo di prova', 'flatten-forms': 'Nome di prova' };
       if (extraText[tool]) require(joined.includes(extraText[tool]), 'testo applicato mancante');
       if (tool === 'flatten-forms') require(doc.getForm().getFields().length === 0, 'campi ancora modificabili');
-      return { format: 'pdf', pages: reader.numPages, rendered: true, textChecked: !!expectedText[tool] };
+      return { format: 'pdf', pages: reader.numPages, rendered: true, textChecked: !!(expectedText[tool] || orderedText[tool]) };
     } finally { await task.destroy(); }
   }
   if (['zip', 'docx', 'xlsx', 'pptx'].includes(extension)) {

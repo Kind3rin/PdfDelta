@@ -777,6 +777,10 @@ function downloadBlob(blob, filename, options = {}) {
   activeJob?.close();
   const { summary, unchanged = false } = options;
   const apply = !unchanged && /\.pdf$/i.test(filename) && (state.busy || options.apply === true);
+  if (!apply && !unchanged && !options.protectedCopy && !options.confirmed && !workspaceBridge.confirmExport()) {
+    resultPanel.textContent = 'Download annullato. I file sono invariati.';
+    return false;
+  }
   const operation = apply && state.selectedTool?.name;
   window.dispatchEvent(new CustomEvent('pdfdelta-output', { detail: { blob, filename, apply, summary, unchanged, operation } }));
   if (state.lastDownloadUrl) URL.revokeObjectURL(state.lastDownloadUrl);
@@ -3560,6 +3564,7 @@ export const workspaceBridge = {
     renderTools();
   },
   setWorkspaceBusy(check) { workspaceBusy = check; },
+  confirmExport: () => true,
   beforeRun: async () => null,
   isBusy: () => state.busy,
   hasAnnotations: () => Boolean(state.editor.marks.length || state.editor.strokes.length),

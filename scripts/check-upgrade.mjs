@@ -1,5 +1,6 @@
 // Run after npm run build. A cold browser or a second reload would miss this failure.
 import { checkOfflineSplit } from './check-offline-split.mjs';
+import { checkOfflineMaps, checkOfflineProtection } from './check-offline-protection.mjs';
 import { checkOfflineOffice } from './check-offline-office.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -61,7 +62,7 @@ async function home(page, url) {
   await expect(page.locator('#visualWorkspace')).toHaveAttribute('data-flow', 'ready', { timeout: 15_000 });
   await expect(page.locator('#bootNotice')).toHaveCount(0);
   await expect(page.locator('#homeTitle')).toBeVisible();
-  await expect(page.locator('[data-home-tool]')).toHaveCount(12);
+  await expect(page.locator('[data-home-tool]')).toHaveCount(16);
   await expect(page.locator('.home-grid')).toHaveCSS('display', 'grid');
   assert.equal(page.url(), url);
 }
@@ -127,8 +128,10 @@ async function check(browser) {
   assert.deepEqual(keys.filter(key => new URL(key).search), [], 'Unexpected query in Cache Storage');
   await checkOfflineSplit(page, base);
   await checkOfflineOffice(page, base);
+  await checkOfflineProtection(page, base);
+  await checkOfflineMaps(page);
   assert.deepEqual(errors, []);
-  console.log('Chromium mobile · legacy cache → tracked link → 12 tools → 3-page PDF → offline reload OK');
+  console.log('Chromium mobile · legacy cache → tracked link → 16 tools → 3-page PDF → offline reload OK');
 }
 
 await readFile(resolve(site, 'index.html'));

@@ -37,6 +37,7 @@ export function initFlow(bridge, workspace) {
     <button data-flow-tool="compress-scan">${icon('compress')}Comprimi PDF</button>
     <button data-flow-tool="pdf-to-jpg">${icon('image')}Converti in JPG</button>
     <button data-flow-tool="split">${icon('scissors')}Dividi PDF</button>
+    <button id="quickProtect" data-flow-tool="protect">${icon('shield')}Proteggi PDF</button>
     <button id="quickOcr" data-flow-tool="ocr">${icon('ocr')}Riconosci testo</button>
     <button id="quickRedact" data-flow-tool="redact">${icon('redact')}Oscura dati</button>
     <button id="quickWorkflow" data-flow-tool="workflow">${icon('workflow')}Automazioni</button>
@@ -129,6 +130,7 @@ export function initFlow(bridge, workspace) {
     ['pdf-to-excel', 'Excel', 'Foglio di calcolo XLSX'],
     ['pdf-to-powerpoint', 'PowerPoint', 'Presentazione PPTX'],
     ['pdf-to-jpg', 'JPG', 'Immagini in un file ZIP'],
+    ['protect', 'PDF con password', 'Tutte le pagine in un solo PDF'],
   ];
   const choices = exportFormats.map(([id, name, hint]) => {
     const button = document.createElement('button');
@@ -138,7 +140,9 @@ export function initFlow(bridge, workspace) {
       '<span>' + name + '<small>' + hint + '</small></span>' + icon('right');
     button.onclick = () => {
       formatPicker.close();
-      if (!busy() && !trigger.disabled) choose(id);
+      if (busy() || trigger.disabled) return;
+      if (id === 'protect') void protectCurrent(false);
+      else choose(id);
     };
     return button;
   });
@@ -358,7 +362,26 @@ export function initFlow(bridge, workspace) {
     if ($('editor').hidden && !document.querySelector('dialog[open]')) receiveFiles([...event.dataTransfer.files]);
   }, true);
 
+  // Keep the warning for derived documents, selections and older versions.
+  // Discard the flag once the whole workspace (including history) is closed.
+  let privateSession = false;
+  const confirmExport = () => !privateSession || window.confirm(
+    'Questo download sarà senza password. Per proteggere il PDF usa “Proteggi PDF”. Continuare senza password?');
+  bridge.confirmExport = confirmExport;
+
+  bridge.exportWorkspace = async (file, filename, documents, signal) => {
+    if (privateSession) {
+      const { chooseProtection, protectCopies } = await import('./protect-export.mjs');
+      const choice = await chooseProtection(signal);
+      if (choice === 'protected') return protectCopies([file], { filename, signal, documents, download: bridge.download });
+      if (choice !== 'plain') return false;
+    }
+    bridge.download(file, filename, { confirmed: true });
+    return true;
+  };
+
   function update(files) {
+    privateSession = Boolean(files.length && (privateSession || workspace.hasPasswordFiles));
     outcome.hidden = true;
     outcome.textContent = '';
     const loaded = files.length > 0;
@@ -561,6 +584,43 @@ export function initFlow(bridge, workspace) {
       inputError(error.message || 'Impossibile aprire il convertitore Office.');
     } finally { opening = false; }
   }
+  async function protectCurrent(separate) {
+    if (opening || busy()) return;
+    picker.close();
+    if (lastFiles.some(file => !isPdf(file))) return inputError('Converti prima le immagini o i testi in PDF.');
+    opening = true;
+    const origin = separate ? $('quickProtect') : trigger;
+    try {
+      const current = workspace.getFiles();
+      const { checkBatch, protectCopies } = await import('./protect-export.mjs');
+      if (busy() || host.hidden || !same(current, workspace.getFiles())) return;
+      const originals = workspace.getFiles();
+      if (separate) checkBatch(originals);
+      const documents = workspace.getDocuments();
+      const batch = separate && originals.length > 1;
+      const result = await workspace.prepareDocument({ separate: batch });
+      if (!result) return;
+      const files = batch ? result : [result];
+      const filename = batch ? undefined : $('wsTitle').textContent;
+      await workspace.runJob(async signal => {
+        if (!await protectCopies(files, { filename, signal, documents, download: bridge.download })) {
+          workspace.status('Protezione annullata. I file sono invariati.');
+          return;
+        }
+        privateSession = true;
+        restoreQuick();
+        outcome.textContent = (batch ? files.length + ' PDF protetti nello ZIP.' : 'Copia protetta scaricata.') +
+          ' La password serve per aprire il download. I file di lavoro restano qui.';
+        outcome.hidden = false;
+        workspace.status('Protezione completata. Puoi continuare a modificare le pagine.');
+        top();
+      });
+      if ($('wsError').hidden) origin.focus({ preventScroll: true });
+    } catch (error) {
+      inputError(error.message || 'Impossibile proteggere i documenti.');
+    } finally { opening = false; }
+  }
+
   let batchExample = false;
   let mixedScan = false;
   let repeatQuery = '';
@@ -573,6 +633,7 @@ export function initFlow(bridge, workspace) {
   window.addEventListener('pdfdelta-interactive', async event => {
     const tool = event.detail;
     if (tool === 'office-to-pdf') return importOffice();
+    if (tool === 'protect') return protectCurrent(true);
     if (opening || busy()) return;
     picker.close();
     if (lastFiles.some(file => !isPdf(file))) return inputError('Converti prima le immagini o i testi in PDF.');
@@ -583,7 +644,7 @@ export function initFlow(bridge, workspace) {
         const { openWorkflow } = await import('./workflow.mjs');
         const files = lastFiles.length ? await workspace.prepareDocument({ separate: true }) : [];
         if (files) {
-          const dialog = openWorkflow({ files, onApply, onExample: workspace.createDemoBatch });
+          const dialog = openWorkflow({ files, onApply, confirmExport, onExample: workspace.createDemoBatch });
           if (batchExample) dialog.querySelector('#wfDemo').click();
         }
         return;
@@ -602,7 +663,7 @@ export function initFlow(bridge, workspace) {
         const { openOcr } = await import('./ocr.mjs');
         let applied = false;
         await openOcr(file, {
-          mixed: mixedScan,
+          mixed: mixedScan, confirmExport,
           async onApply(output, summary) {
             applied = await onApply(output, summary);
             return applied;
@@ -649,7 +710,7 @@ export function initFlow(bridge, workspace) {
   } else {
     const id = new Map([
       ['ocr', 'ocr'], ['misto', 'ocr'], ['oscuramento', 'redact'], ['firma', 'edit-pdf'],
-      ['dividi', 'split'], ['word', 'pdf-to-word'], ['excel', 'pdf-to-excel'], ['powerpoint', 'pdf-to-powerpoint'],
+      ['proteggi', 'protect'], ['dividi', 'split'], ['word', 'pdf-to-word'], ['excel', 'pdf-to-excel'], ['powerpoint', 'pdf-to-powerpoint'],
     ]).get(demo);
     if (id) {
       home.querySelector('[data-home-tool="' + id + '"]').click();

@@ -51,7 +51,7 @@ async function main() {
       assert(!$('wsContinue'), 'No manual bridge');
       assert(pdfjsLib.version === '6.3.289', 'PDF.js version');
       assert(!$('toolHome').hidden && $('visualWorkspace').hidden, 'Home precedes empty workspace');
-      assert(document.querySelectorAll('[data-home-tool]').length === 12, 'Popular tools visible');
+      assert(document.querySelectorAll('[data-home-tool]').length === 16, 'Popular tools visible');
       $('homeSearch').value = 'firma'; $('homeSearch').dispatchEvent(new Event('input'));
       assert(document.querySelector('[data-home-tool="edit-pdf"]'), 'Home search finds signature');
       document.querySelector('[data-home-tool="edit-pdf"]').click();

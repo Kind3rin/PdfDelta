@@ -4,6 +4,7 @@ const base = new URL('./vendor/pdfjs/', import.meta.url);
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('build/pdf.worker.min.mjs', base).href;
 const tasks = new Set();
 const normalizedFiles = new WeakMap();
+const passwordCopies = new WeakSet();
 export const limits = Object.freeze({ fileBytes: 100 * 1024 * 1024, pages: 1000, canvasPixels: 16_000_000, canvasSide: 8192 });
 
 export function loadTask(options) {
@@ -39,25 +40,59 @@ export async function readBytes(file) {
   return bytes;
 }
 
-export async function readEditableSource(file, { signal } = {}) {
-  let source = normalizedFiles.get(file) || file;
+// A password authorizes opening, not removal of any other PDF permissions.
+// Validate the original with PDF.js before asking qpdf to make a local copy.
+async function openWithPassword(file, password, signal, normalizeEncryptedPdf) {
+  const data = await readBytes(file);
+  signal.throwIfAborted();
+  const task = loadTask({ data, password, owner: 'workspace', verbosity: 0 });
+  const stop = () => { void task.destroy(); };
+  signal.addEventListener('abort', stop, { once: true });
   try {
-    let document;
-    try {
-      document = await window.PDFLib.PDFDocument.load(await readBytes(source));
-    } catch (error) {
-      if (!/encrypt/i.test(error.message)) throw error;
-      const { normalizeEncryptedPdf } = await import('./pdf-unlock.mjs');
-      source = await normalizeEncryptedPdf(file, { password: '', signal });
-      document = await window.PDFLib.PDFDocument.load(await readBytes(source));
-      normalizedFiles.set(file, source);
+    const pdf = await task.promise;
+    const permissions = await pdf.getPermissions();
+    if (!permissions || !Object.values(pdfjs.PermissionFlag).every(flag => permissions.has(flag))) {
+      throw new Error('Il PDF ha restrizioni sui permessi. Per modificarlo, chiedi al proprietario una copia senza restrizioni.');
     }
-    if (document.getPageCount() > limits.pages) throw new Error('Il limite locale è 1000 pagine per documento.');
-    return { file: source, document };
   } catch (error) {
-    if (error.code === 'PASSWORD_REQUIRED') throw new Error('Questo PDF richiede una password di apertura. Apri una copia senza password per usarla qui.');
+    signal.throwIfAborted();
+    if (error.name === 'PasswordException') throw Object.assign(new Error('Password non corretta.'), { code: 'PASSWORD_REQUIRED' });
     throw error;
+  } finally {
+    signal.removeEventListener('abort', stop);
+    await task.destroy();
   }
+  signal.throwIfAborted();
+  return normalizeEncryptedPdf(file, { password, signal });
+}
+
+export async function readEditableSource(file, { signal, requestPassword } = {}) {
+  let source = normalizedFiles.get(file) || file;
+  let document;
+  try {
+    document = await window.PDFLib.PDFDocument.load(await readBytes(source));
+  } catch (error) {
+    if (!/encrypt/i.test(error.message)) throw error;
+    const { normalizeEncryptedPdf } = await import('./pdf-unlock.mjs');
+    try {
+      source = await normalizeEncryptedPdf(file, { password: '', signal });
+      normalizedFiles.set(file, source);
+    } catch (failure) {
+      if (failure.code !== 'PASSWORD_REQUIRED') throw failure;
+      if (!requestPassword) throw new Error('Questo PDF richiede una password di apertura. Aprilo prima nello spazio di lavoro.');
+      source = await requestPassword({
+        name: file.name, signal,
+        open: (password, attempt) => openWithPassword(file, password, attempt, normalizeEncryptedPdf),
+      });
+      // Remember only the origin of the working copy. Opening the original
+      // again always requires its password, even if it is the very same File.
+      passwordCopies.add(source);
+    }
+    signal?.throwIfAborted();
+    document = await window.PDFLib.PDFDocument.load(await readBytes(source));
+  }
+  if (document.getPageCount() > limits.pages) throw new Error('Il limite locale è 1000 pagine per documento.');
+  return { file: source, document, hadPassword: passwordCopies.has(source) };
 }
 
 export async function readEditable(file) { return (await readEditableSource(file)).document; }

@@ -1,6 +1,7 @@
 // Opt-in check against the two published sites. Uses clean, disposable browser
 // profiles, synthetic examples and read-only GETs, with no account or user file.
 import { checkOfflineSplit } from './check-offline-split.mjs';
+import { checkOfflineMaps, checkOfflineProtection } from './check-offline-protection.mjs';
 import { checkOfflineOffice } from './check-offline-office.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -51,7 +52,7 @@ async function check(browser, name) {
     });
     const first = await visit();
     assert.equal(first.fromServiceWorker(), false);
-    await expect(page.locator('[data-home-tool]')).toHaveCount(12);
+    await expect(page.locator('[data-home-tool]')).toHaveCount(16);
     await expect(page.locator('.home-grid')).toHaveCSS('display', 'grid');
     await page.evaluate(() => document.fonts.ready);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -96,6 +97,8 @@ async function check(browser, name) {
     assert.equal(pdf.getPageCount(), 2);
     await checkOfflineSplit(page, base);
     await checkOfflineOffice(page, base);
+    await checkOfflineProtection(page, base);
+    await checkOfflineMaps(page);
     assert.deepEqual(errors, []);
     console.log(name, build, '· avvio, OCR offline e ricerca verificati · PDF di 2 pagine,', file.length, 'byte');
   } finally { await context.close(); }

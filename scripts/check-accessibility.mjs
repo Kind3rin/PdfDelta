@@ -1,5 +1,6 @@
 // Automated checks on the local site. Gradient contrast, reading order and
 // actual assistive technology interactions still need manual verification.
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import verification from '../verify-local.js';
 
@@ -81,6 +82,24 @@ async function checkViewport(browser, width, height) {
   await page.locator('#officeList button').nth(2).click();
   await page.locator('#officeSheet canvas').waitFor();
   await inspect(page, 'Diapositive PowerPoint');
+  await load('/?demo=proteggi');
+  await page.locator('#protectPassword').waitFor();
+  await inspect(page, 'Protezione con password');
+  await page.locator('#protectSubmit').click();
+  await inspect(page, 'Errore password');
+  await page.locator('#protectGenerate').click();
+  await page.locator('#protectShow').click();
+  const saved = page.waitForEvent('download');
+  await page.locator('#protectSubmit').click();
+  const path = await (await saved).path();
+  await page.locator('#wsExport').click();
+  await page.locator('#saveProtected').waitFor();
+  await inspect(page, 'Scelta protezione copia');
+  await load('/');
+  const input = page.locator('#wsFiles');
+  await input.setInputFiles({ name: 'Esempio.pdf', mimeType: 'application/pdf', buffer: await readFile(path) });
+  await page.locator('#passwordInput').waitFor();
+  await inspect(page, 'Apertura con password');
   await load('/?demo=dividi');
   await page.locator('#splitOutline').click();
   await page.locator('#splitGrid canvas').first().waitFor();

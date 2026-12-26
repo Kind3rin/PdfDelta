@@ -38,7 +38,7 @@ test('home, example, rotation, undo/redo and downloaded PDF reopened', async ({ 
   page.on('pageerror', error => errors.push(error.message));
   await ready(page, site);
   await expect(page.locator('#homeTitle')).toBeVisible();
-  await expect(page.locator('[data-home-tool]')).toHaveCount(12);
+  await expect(page.locator('[data-home-tool]')).toHaveCount(16);
   await noHorizontalOverflow(page);
   await testInfo.attach('home', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
@@ -173,8 +173,11 @@ test('locally opens a restricted PDF and preserves it after a password-required 
   const choosingProtected = page.waitForEvent('filechooser');
   await activate(page.getByRole('button', { name: 'Aggiungi file', exact: true }));
   await (await choosingProtected).setFiles(protectedPdf);
-  await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.locator('#wsErrorMessage')).toContainText('password di apertura');
+  await expect(page.locator('#passwordDialog')).toBeVisible();
+  await page.locator('#passwordInput').fill('fixture-password');
+  await activate(page.locator('#passwordConfirm'));
+  await expect(page.locator('#wsErrorMessage')).toContainText('restrizioni sui permessi');
+  await expect(page.locator('#passwordDialog')).toHaveCount(0);
   await expect(page.locator('[data-page]')).toHaveCount(2);
   await expect(page.locator('#wsTitle')).toHaveText('owner-restricted.pdf');
   await expect(page.locator('#wsExport')).toBeEnabled();
